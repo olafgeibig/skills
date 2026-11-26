@@ -1,7 +1,7 @@
 ---
 name: dossier-project
 description: "Use when running a dossier-project: dossiers and cases."
-version: "0.6.1"
+version: "0.7.0"
 author: Olaf Geibig
 license: MIT
 metadata:
@@ -65,7 +65,7 @@ derivation    arrived document ─→ raw ─→ resources → analyses
 | `cases/` | `case` | the bounded matter | no |
 | `events/` | `event` | a happening without a document | **yes** |
 | `artifacts/` | `artifact` | a work product the project produced, held as evidence | **yes** |
-| `masterdata/` | `masterdata` | a free-form collection of values on one subject, the user's | no |
+| `masterdata/` | `masterdata` | values on one subject, the user's; `class:` is `contact`, `asset` or `schedule` | no |
 | root or `utility/` | `utility` | task hub, project chronology, other tools | no |
 
 Three notes live at the project root: the router `+<X>.md` (`moc`), the task hub `Aufgaben <X>.md` (`utility`, one `tasks` block scoped exactly to this project's `cases/` subtree) and the chronology `Chronologie <X>.md` (`utility`, milestones across all cases). Hub names read head-first in the project's language — for example `Aufgaben <X>.md`, not `<X> Aufgaben.md` — while the router keeps its `+<X>.md` shape. Everything else lives in a class folder. The task hub owns the block — a router rendering the same query again is the same five lines maintained twice.
@@ -87,7 +87,7 @@ Three notes live at the project root: the router `+<X>.md` (`moc`), the task hub
 | `extract` | is it one source, distilled? | replaced in place when the source changes |
 | `research` | many sources, no `raw` note? | appended; opens with its Prüftiefe — checked at which primary texts, what explicitly not; URLs under `Quellen:` |
 | `analysis` | is it my conclusion? | `status: draft \| final`; final is frozen |
-| `masterdata` | do I look this up? | **the user's** free-form collection: values replaced in place, no history, no tasks |
+| `masterdata` | do I look this up? | **the user's** values, replaced in place: no procedure, no history, no tasks; three `class:`es (`references/masterdata.md`) |
 | `utility` | is it a tool? | as needed |
 
 **The recording rule — the brake on note inflation.** An `event` earns a file only when it carries content: what was agreed, what was answered, what follows. A half-sentence belongs in the `## Stand` of the case or the dossier. And there is no event without a case: something too small for a case is not an event, it is a sentence in the dossier's `## Stand`.
@@ -160,7 +160,7 @@ The template carries the details.
 No session decides this again:
 
 ```
-values others cite            → masterdata/     cite it, never copy it; the user owns the value
+values others cite            → masterdata/     cite it, never copy it; the user owns the value — never a procedure
 pointers known before reading → AGENTS.md       with a reason ("open before …")
 rules that no longer fit      → conventions.md
 base facts held on hand       → conventions.md  persons, property, standing constraints — no lookup
@@ -190,10 +190,11 @@ The `Quellen:` footer mirrors `sources:` — the one footer the kind keeps, beca
 | Need | Reference |
 |---|---|
 | Something arrived, or an existing note turned out to be another class | `references/triage.md` |
+| Write, edit or classify a masterdata note; decide whether a fact is a lookup or a procedure | `references/masterdata.md` |
 | Rebuild what is generated, audit what is missing | `references/validate.md` |
 | A case is resolved, abandoned or superseded | `references/close-case.md` |
 | Set up a new project of this kind | `references/init-project.md` |
-| File mail without mailbox access, draft correspondence, verify an authority’s channel or request records | `references/correspondence.md` |
+| File mail (export, pasted text or mailbox pull), draft correspondence, verify an authority’s channel or request records | `references/correspondence.md` |
 | Adopt an existing `flat` project onto this kind | `references/migrate-existing-project.md` |
 | Retrieve candidates, inspect link chains or evaluate ranking | `references/search.md` |
 
