@@ -29,7 +29,7 @@ that arrived is never an extract, and something you derived never becomes an eve
 
 2) Neither arrived nor made — it is a fact or a matter:
 
-   a value other notes will cite                  → masterdata/   (the user owns it)
+   a value other notes will cite                  → masterdata/   (the user owns it; `class:` via `references/masterdata.md`)
    can I close it?                                → cases/,   type: case
    does it never end?                             → dossiers/, type: dossier
 ```
@@ -74,7 +74,7 @@ How the original and the note stay connected. Applies to a document arriving as 
 
 | Shape | Target |
 |---|---|
-| a value others will cite (date, number, reference) | `masterdata/`, values replaced in place |
+| a value others will cite (date, number, reference, channel) | `masterdata/`, values replaced in place — pick `class:` and note via `references/masterdata.md` |
 | the current state of a case or the subject | the `## Stand` of that case or dossier |
 | something that happened and left no document | an `event` — if it carries content |
 | a task | `## Aufgaben` of the case it serves, never of a dossier. If none fits, use the case-cut rule in `SKILL.md` → *The two hubs*; a lone task does not by itself create a case. |
