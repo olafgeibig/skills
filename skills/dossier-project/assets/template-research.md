@@ -1,9 +1,10 @@
 ---
 description: {{Welche Frage recherchiert wurde und was die Antwort ist — eine Zeile}}
 type: research
+as_of: {{YYYY-MM-DD}}
 created: {{YYYY-MM-DD}}
 updated: {{YYYY-MM-DD}}
-dossier: '[[{{Dossier}}]]'
+dossier_id: ""
 tags:
 - project/{{x}}
 topics:
@@ -12,16 +13,15 @@ topics:
 
 # {{Thema}}
 
-<!-- KOPF: KEIN `source:` — es gibt keine einzelne Quelle. Viele URLs, keine raw-Notiz.
-     ## Kurzfassung  was die Recherche ergeben hat, ohne Quellen zu lesen
+<!-- Datei: knowledge/distilled/<Thema>.md (kein case_id-Präfix).
+     KEIN `source:` — viele externe URLs, keine einzelne raw-Notiz.
+     ## Kurzfassung  was die Recherche ergeben hat + Prüftiefe (welche Primärtexte geprüft, was nicht)
      ## Befunde      je Befund die tragende URL direkt dahinter
-     Die URLs stehen unter `Quellen:`, nicht in einer Property: eine URL-Liste als Property
-     verliert, welche URL welchen Befund belegt.
-     Was du daraus schließt, ist eine `analysis` — nicht diese Notiz. -->
+     Dauerhafte Einzelfakten daraus in knowledge/kb/ (type: fact, status: draft) überführen. -->
 
 ## Kurzfassung
 
-{{Die Antwort in drei bis fünf Sätzen.}}
+{{Antwort und Prüftiefe in drei bis fünf Sätzen.}}
 
 ## Befunde
 

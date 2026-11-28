@@ -1,12 +1,10 @@
 ---
-description: {{Die Frage und die Antwort — eine Zeile}}
+description: {{Die Frage und das Ergebnis der Analyse — eine Zeile}}
 type: analysis
-status: draft
+as_of: {{YYYY-MM-DD}}
 created: {{YYYY-MM-DD}}
 updated: {{YYYY-MM-DD}}
-sources:
-- '[[{{raw-Version, die verwendet wurde}}]]'
-dossier: '[[{{Dossier}}]]'
+dossier_id: ""
 tags:
 - project/{{x}}
 topics:
@@ -15,17 +13,11 @@ topics:
 
 # {{Titel}}
 
-<!-- KOPF: Datei `analyses/YYYYMMDD-<thema>.md`. Das ist DEIN Schluss, nicht die Quelle.
-     `status: draft | final`. Final heißt eingefroren — dasselbe Thema nochmal denken
-     erzeugt eine NEUE Analyse mit neuem Datum, keine Änderung an dieser.
-     ## Kurzfassung  das Ergebnis vorweg
-     ## Analyse      die Herleitung, mit Verweisen auf `sources:`
-     ## Ergebnis     was daraus folgt — und was ausdrücklich offen bleibt
-     `sources:` nennt statt eines veränderlichen `extract` die EINGEFRORENE `raw`-Fassung,
-     auf der die Analyse beruht. Weitere Belege wie Fälle, Dossiers oder Stammdaten werden
-     verlinkt; ohne `raw` (etwa bei `research`): die konkreten URLs nennen. Bei einem wachsenden
-     Mailthread zusätzlich den verwendeten Originalexport mit relativem Pfad und SHA-256 im Text fixieren.
-     Keine Quelle erfinden: was nicht in `sources:` steht, ist Behauptung. -->
+<!-- Datei: knowledge/distilled/<Titel>.md (oder YYYY-MM-DD <Titel>.md bei wiederholter Analyse).
+     Für fallspezifische Analysen stattdessen in activities/<CASE-ID> YYYY-MM-DD <Titel>.md
+     mit `case_id:` und `topics: ["[[<CASE-ID> <Fall-Titel>]]"]`.
+     Quellen stehen im Footer `Quellen:` (Raw-Fassungen bzw. URLs; keine sources:-Liste im Frontmatter).
+     Obsolete Analysen direkt nach `archive/` verschieben. -->
 
 ## Kurzfassung
 
@@ -37,9 +29,9 @@ topics:
 
 ## Ergebnis
 
-{{Was folgt daraus, was bleibt offen.}}
+{{Was daraus folgt und was ausdrücklich offen bleibt.}}
 
 ---
 
 Quellen:
-- [[{{raw-Version, die verwendet wurde}}]]
+- [[{{raw-Notiz}}]]

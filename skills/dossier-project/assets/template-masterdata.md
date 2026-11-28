@@ -12,7 +12,8 @@ topics:
 
 # {{Thema}}
 
-<!-- KOPF: Stammdaten sind Werte, die weiter gelten, auch wenn nichts passiert (siehe references/masterdata.md).
+<!-- KOPF: Datei `knowledge/masterdata/<Thema>.md` (kein case_id-Präfix).
+     Stammdaten sind Werte, die weiter gelten, auch wenn nichts passiert (siehe references/masterdata.md).
      `class:` trennt `contact` (Gegenseiten & Erreichbarkeit), `asset` (Objekte, Verträge, Konten, laufende Kosten)
      und `schedule` (nur noch bevorstehende feste Termine).
      Struktur: `##` gruppiert nach Rolle der Gegenseite oder Teil des Objekts, `###` ist der einzelne Eintrag.

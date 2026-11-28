@@ -43,19 +43,24 @@ DEFAULT_WEIGHTS = {
     "status": 0.1,      # blocked / open / draft / final / closed
 }
 
-STATUS_SIGNAL = {"blocked": 1.0, "open": 0.6, "draft": 0.6, "final": 1.0, "closed": 0.2}
+STATUS_SIGNAL = {
+    "blocked": 1.0, "active": 0.9, "reviewed": 1.0,
+    "open": 0.6, "draft": 0.6, "final": 1.0, "disputed": 0.8,
+    "raw": 0.4, "closed": 0.2,
+}
 STATUS_DEFAULT = 0.5
 
 HEADINGS = {
-    "case": ("Stand",),
-    "dossier": ("Stand",),
+    "case": ("Stand", "Kontext & Grundlagen"),
+    "fact": ("Kurzfassung",),
     "extract": ("Kurzfassung",),
     "research": ("Kurzfassung",),
     "analysis": ("Kurzfassung",),
+    "note": ("Kurzfassung",),
 }
 HEAD_FALLBACK = ("Kurzfassung", "Stand")
 
-EDGE_FIELDS = ("sources", "cases", "dossier", "attachment", "topics")
+EDGE_FIELDS = ("sources", "attachment", "topics")
 
 TOKEN_RE = re.compile(r"[^\W_]+")
 RECENCY_HALF_LIFE_DAYS = 90.0
@@ -404,6 +409,7 @@ def main():
     ap.add_argument("--head-chars", type=int, default=320, help="head excerpt length (default 320)")
     ap.add_argument("--weights", help="JSON file overriding the default weights")
     ap.add_argument("--questions", help="question set for calibrate")
+    ap.add_argument("--include-archive", action="store_true", help="include notes under archive/")
     ap.add_argument("--json", action="store_true", help="machine-readable output")
     args = ap.parse_args()
     if args.limit < 1 or args.heads < 0 or args.head_chars < 0:
@@ -433,7 +439,10 @@ def main():
         origin = "file %s" % args.weights
     args.weights, args.weight_origin = weights, origin
 
-    corpus = Corpus(check.load_notes(args.project), args.project)
+    all_notes = check.load_notes(args.project)
+    if not args.include_archive:
+        all_notes = [n for n in all_notes if not n.archived]
+    corpus = Corpus(all_notes, args.project)
 
     if args.mode == "chain":
         result = cmd_chain(corpus, args)

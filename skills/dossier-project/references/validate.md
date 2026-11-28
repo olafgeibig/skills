@@ -1,104 +1,88 @@
-# Validate and Rebuild
+# Validate (`check.py` & TurboVault SQL)
 
-What is generated, what is curated, and what the check can and cannot see.
+Deterministic offline checks (`scripts/check.py`) paired with live TurboVault SQL and graph checks. Nothing auto-rewrites notes — both Case `## Log` and Dossier `## Fälle` are hand-maintained and completeness-checked.
 
 ## When to Load
 
-- After creating, moving, reclassifying or deleting a note
-- Before closing a case or handing the project over
-- When two notes disagree, or a list looks short
+- After creating, moving, reclassifying, closing, or archiving a note
+- Before a release, handover, or migration milestone
+- When a case or dossier looks out of sync
 
-## Generated versus curated
+## The Three Verification Layers
 
-**The test:** a section is generated only when its content follows completely from properties. As soon as a selection is needed, it is curated and nothing writes it but a human-reviewed edit.
-
-| Section | On | Generated from |
+| Layer | Question | Tool |
 |---|---|---|
-| `## Ereignisse` | case | notes whose `cases:` names this case and that record something that happened — `event`, `artifact`, `document`, `transcript`, sorted newest first. An `extract`, `research` or `analysis` naming the case is cited in `## Stand` instead: it is working knowledge, not an event |
-| `## Fälle` | dossier | all `case` notes whose `dossier:` names this dossier — as a table of link, `status:` and `description:` |
-| `Quellen:` footer | extract, analysis | the note's own `sources:` |
+| **Links** | Does every wikilink resolve across the vault? | TurboVault `graph_report(kind="broken_links")` + raw-text sweep after renames/moves |
+| **Shape & cohesion** | Valid folder/type/status/class, `case_id` & prefixes, review/superseded gates, export-ready `artifacts/`, Case `## Log` & Dossier `## Fälle` completeness, `archive/` isolation, unique basenames | `python3 scripts/check.py --report <vault>/projects/<x>` |
+| **Attention items** | `blocked` cases, `fact` notes awaiting review (`draft`/`stale`/`disputed`), orphans, task hub scope, `case_prefix` in `AGENTS.md` | `python3 scripts/check.py --audit <vault>/projects/<x>` |
 
-| Section | On | Why not generated |
-|---|---|---|
-| `## Stand` | case, dossier | prose about the current state |
-| `## Wissen` | dossier | which extraction matters is a judgement |
-| `## Dokumente` | dossier | which document to open first is a judgement |
-| `## Aufgaben` | case | tasks are decisions; a dossier holds a pointer to a case, not a task |
-| chronology | project root | "milestone" is a selection, not a filter |
-| `## Kurzfassung` | every knowledge note | the author's condensation |
-
-`--rebuild` proposes the first table and nothing else — it writes nothing at all. It never touches the second — a rebuild that overwrites a curated section destroys the review that produced it.
-
-## The three layers, and who owns each
-
-| Layer | Question | Owner |
-|---|---|---|
-| links | does every link resolve? | TurboVault — `graph_report(kind="broken_links")`, `get_links` |
-| shape | right type in the right folder, required headings, valid `status:`, unique basenames | `check.py --report` |
-| completeness | is something **missing**? | `check.py --audit` |
-
-The split matters. TurboVault already catches a link that no longer resolves; it cannot catch a link that was never written, a case no dossier names, or a fact that went stale. And a broken link is not a missing note — do not answer an audit finding with a link-repair sweep.
-
-## How to run it
-
-Run the script from this skill's `scripts/` directory (or by its full path) and pass the project
-directory — absolute, or relative to the current working directory:
+## Running `check.py`
 
 ```bash
-python3 check.py --report  <vault>/projects/<x>
-python3 check.py --audit   <vault>/projects/<x>
-python3 check.py --rebuild <vault>/projects/<x>     # proposes, writes nothing
+python3 scripts/check.py --report <vault>/projects/<x>
+python3 scripts/check.py --audit  <vault>/projects/<x>
 ```
 
-`--rebuild` prints a unified diff of every generated section that would change and stops. It never
-writes: the write goes through TurboVault (`edit_note`) after the user approves exactly those bytes,
-so the approval covers what was shown. Only after the reviewed edits are applied should a second run
-report `nothing to change`.
+`check.py` is strictly read-only and uses only Python's standard library.
 
-**A generated section is refused, not overwritten, when it holds anything that is not a row** —
-prose, a code block, a hand-written line. `--report` names the section; move the content to `## Stand`
-or to its own note, then rebuild. `Quellen:` is refused when it contains handwritten or ambiguous
-content, and a final analysis is never proposed for alteration. Review each diff: a handwritten line
-that exactly resembles a generated row cannot be distinguished by syntax alone.
+### What `--report` fails on (exit 1)
 
-`--report` exits non-zero on a hard finding: a folder that does not allow the `type:`; a missing
-required heading; an invalid `status:`; a generated section that is stale or holds hand-written
-content; a duplicate basename anywhere in the vault; `## Aufgaben` inside `masterdata/` or a
-`## Erledigt`/`## Verlauf` on a dossier or master data note; a `Quellen:` footer that disagrees
-with `sources:`, including an extra entry; a chronology note whose filename carries no `YYYYMMDD`
-prefix. Neither an unavailable original nor a missing checksum is a hard finding.
+- Note in `inbox/` carrying frontmatter, or note outside `inbox/` missing `type:` / using an unknown `type:` / sitting in a folder that does not allow its `type:`.
+- Missing required headings:
+  - `case`: `## Stand`, `## Kontext & Grundlagen`, `## Log`, `## Ziel & Abschlusskriterien`, `## Aufgaben`
+  - `dossier`: `## Fälle`, `## Grundlagenwissen`, `## Dokumente`
+  - `fact`, `extract`: `## Kurzfassung`, `## Fakten`
+  - `research`: `## Kurzfassung`, `## Befunde`
+  - `analysis`: `## Kurzfassung`, `## Analyse`, `## Ergebnis`
+- Invalid `status:` for the note's `type:`.
+- Missing `reviewed_on:` when `status: reviewed` (on `fact`).
+- `masterdata` missing valid `class:` (`contact | asset | schedule`).
+- Checkboxes (`- [ ]`, etc.) in `masterdata`, `dossier`, or inside a case's `## Ziel & Abschlusskriterien`; or `## Aufgaben` / `## Verlauf` / `## Erledigt` in `masterdata` or `dossier`.
+- `dossier_id` & `case_id` filename/relation rules:
+  - `dossiers/`: unique scalar `dossier_id` matching `<PREFIX>-D<NN>` (readable filename without ID prefix).
+  - `cases/`: unique scalar `case_id` matching `<PREFIX>-<NNN>`, filename starts with `<case_id> `, scalar `dossier_id:` required and resolves to an existing dossier.
+  - `activities/raw/`: scalar `case_id` required, date prefix (`YYYY-MM-DD` or `YYYYMMDD`) required, filename must **not** start with `<case_id>`.
+  - `activities/`: scalar `case_id` required, filename starts with `<case_id> ` followed by a date prefix.
+  - `artifacts/`: scalar `case_id` required, filename starts with `<case_id> `, body contains no `[[...]]` wikilinks, H1 does not contain `<case_id>`.
+  - `knowledge/*`: must **not** carry `case_id`; `knowledge/raw/` requires a date prefix.
+- Cohesion & completeness:
+  - Every active note with `case_id = X` (in `activities/`, `activities/raw/`, `artifacts/`) has an existing case `X` and is linked from that case's body.
+  - Every active `case` with `dossier_id = D` is linked from dossier `D`'s `## Fälle` section.
+- Evidence footer (`Quellen:`): required and non-empty on `fact`, `extract` (in `knowledge/distilled/`), and `knowledge/distilled/` `analysis` (no `sources:` array in frontmatter on `fact`/`distilled/`).
+- `archive/` isolation: every note inside `archive/` carries tag `archived`, and zero active notes outside `archive/` wikilink into `archive/`.
+- Vault-wide duplicate basename (case-insensitive NFC).
 
-`--audit` never fails the run — it lists what a human has to decide:
+### What `--audit` surfaces (always exits 0)
 
-| Finding | What to do |
-|---|---|
-| a `case` with no `dossier:` | decide the dossier, or make one |
-| a child with neither `cases:` nor `dossier:` | an orphan: file it, or delete it if it was never meant to stay |
-| a `blocked` case | confirm `## Stand` names the blocker — the script cannot read meaning |
-| a `dossier` with empty `## Wissen`/`## Dokumente` while material exists | propose the entries; the user confirms |
-| missing, duplicate or mis-scoped task hub | keep one root `utility` with one Tasks block using the anchored `cases/` filter in `assets/template-task-hub.md` |
-| no note carries a kind type | the project is not on the model yet |
+- `case` with `status: blocked` → confirm `## Stand` names the blocker.
+- `fact` with `status: draft` or `disputed` → needs user review or resolution.
+- Active non-raw notes with zero incoming links inside the project.
+- Missing, duplicate, or mis-scoped root task hub (`Aufgaben <X>.md` must scope its `tasks` block to `^projects/<x>/cases/`).
+- Missing `case_prefix:` declaration in `projects/<x>/AGENTS.md`.
+- Empty project (no dossier-project notes yet).
 
-## When to rebuild
+## Complementary TurboVault SQL Queries
 
-- after creating a note that names a parent
-- after moving or reclassifying a note
-- after closing a case (its last rows land in the chronology, not in the list)
-- after a bulk edit of `cases:`/`dossier:`/`sources:`
-- after editing a child's `description:` or `status:` — the parent's row renders exactly these two fields, and the staleness surfaces only in `--report`, not in any tool error
+Use `mcp__turbovault__query_frontmatter_sql` scoped to `WHERE path LIKE 'projects/<x>/%'`:
 
-Not after editing `## Stand` or a curated section: nothing generated depends on prose, so a rebuild proves nothing and rewrites rows the user may be mid-way through reviewing.
-
-## The rebuild is a render, not a second ledger
-
-Each row is one line: date, class, link, and the child's `description:` as the clause. The child states the fact; the parent shows it. If a row needs a sentence that is not the child's description, the child's description is wrong — not the generator.
-
-The date is parsed from the child's filename prefix only: a child whose folder carries no prefix (`resources/`, `cases/`, `masterdata/`) renders `????-??-??`. That is the render, not a defect in the note — never patch a date into a generated block. If the undated row matters, the question is whether the child belongs in `## Ereignisse` at all, and that question goes to the user.
+- **Next sequential `case_id`:**
+  ```sql
+  SELECT case_id, path FROM files WHERE path LIKE 'projects/<x>/cases/%' ORDER BY case_id
+  ```
+- **All files for one case (completeness check):**
+  ```sql
+  SELECT path, type, status FROM files WHERE path LIKE 'projects/<x>/%' AND case_id = 'ERBDI-001' ORDER BY path
+  ```
+- **All cases of one dossier:**
+  ```sql
+  SELECT case_id, status, path FROM files WHERE path LIKE 'projects/<x>/cases/%' AND dossier_id = 'ERBDI-D01' ORDER BY case_id
+  ```
+- **Unreviewed or disputed KB facts:**
+  ```sql
+  SELECT path, status, as_of FROM files WHERE path LIKE 'projects/<x>/knowledge/kb/%' AND type = 'fact' AND status != 'reviewed'
+  ```
 
 ## Pitfalls
 
-- Adding a row by hand. It will be gone after the next rebuild, or it will survive and contradict one.
-- Sorting `## Wissen` by date. It is curated: order it by what a reader needs first, not by when it was written.
-- Treating a clean `--report` as a correct project. It proves shape; only `--audit` and a human look at the content prove meaning.
-- Rebuilding before the links are repaired. A rebuild reads bare-name links; a note that is not yet visible to the index may drop out of the list.
-- Writing a proposal with different padding than shown. The proposed bytes include the blank lines an empty section keeps — a write that trims them leaves every later `--rebuild` proposing whitespace noise. Apply a proposal as the whole generated section, tail included: a row-level edit of one line never fixes another section's drifted padding. When a note untouched by the current edit shows a whitespace-only hunk, that is drift from an earlier row-level write — normalize that section in the same pass. Re-run `--rebuild` after writing and expect `nothing to change`: that run is the idempotence check on the write, not a formality.
+- Treating a clean `--report` as vault-wide link health — always pair it with `graph_report(kind="broken_links")` after moves or renames.
+- Adding a checkbox under `## Ziel & Abschlusskriterien` — use a numbered list (`1.`, `2.`, …) so the Obsidian Tasks plugin does not pick up criteria as open tasks.

@@ -6,8 +6,8 @@ and the most expensive to get wrong, so the decision what belongs in it has to b
 
 ## When to Load
 
-- A value is about to be written into `masterdata/`, or an existing entry is edited
-- A fact arrives and it is unclear whether it is a lookup or a procedure
+- A value is about to be written into `knowledge/masterdata/`, or an existing entry is edited
+- A fact arrives and it is unclear whether it is a lookup, a KB fact (`knowledge/kb/`), or a procedure
 - A masterdata note has grown prose, a task, a date or a status
 - A party is new and it is unclear which note takes it
 
@@ -33,7 +33,7 @@ A note is master data because the user looks things up in it, not because it hol
 
 ## The three classes
 
-`type: masterdata` stays the only type in `masterdata/`. A second property narrows it:
+`type: masterdata` stays the only type in `knowledge/masterdata/`. A second property narrows it:
 
 ```yaml
 type: masterdata
@@ -100,7 +100,7 @@ change or "previously".
 | status — "not yet decided", "not yet chosen", "still missing" | the `## Stand` of the case |
 | a task — "keys have to be returned" | `## Aufgaben` of a case |
 | history — a `## Verlauf`, an "erledigt" list, the old value | nowhere; the current value replaces it |
-| a document — a power of attorney, a contract, a letter | `raw/` as `document`, however many personal details it carries |
+| a document — a power of attorney, a contract, a letter | `knowledge/raw/` (baseline) or `activities/raw/` (case-bound) as `document`, however many personal details it carries |
 | the state of a matter | a case; a masterdata note with no value to look up is a case in the wrong folder |
 
 ## The project decides its notes
@@ -115,8 +115,7 @@ Where a case needs a value, it links the note — and when the note is long, the
 
 ## Checking
 
-`check.py` validates folder, `type:`, and the absence of tasks and history. It does not yet validate
-`class:` — until it does, a missing `class` is found by reading, not by the audit.
+`check.py --report` validates folder (`knowledge/masterdata/`), `type: masterdata`, `class:` (`contact | asset | schedule`), absence of `case_id:`, and absence of tasks and history.
 
 ## Pitfalls
 

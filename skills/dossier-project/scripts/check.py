@@ -1,21 +1,15 @@
 #!/usr/bin/env python3
-"""check.py — shape, completeness and generated sections for a dossier-project.
+"""check.py — shape, cohesion and completeness checks for a dossier-project (v1.0).
 
-    python3 check.py --report  <project-dir>   # hard findings, exit 1 on any
-    python3 check.py --audit   <project-dir>   # what a human has to decide
-    python3 check.py --rebuild <project-dir>   # propose the changes, write nothing
+    python3 check.py --report <project-dir>   # hard findings, exit 1 on any
+    python3 check.py --audit  <project-dir>   # attention items for a human, exit 0
 
-This script never writes. `--rebuild` prints a unified diff of every generated
-section that would change and stops; the write happens afterwards, through
-TurboVault, on the user's approval of exactly those bytes.
-
-Only stdlib. Frontmatter is read with a small parser that accepts what vault
-notes actually use: block lists at any indentation (including column 0), inline
-lists, quoted scalars.
+Strictly read-only, stdlib only. Frontmatter is read with a small parser that
+accepts what vault notes actually use: block lists at any indentation
+(including column 0), inline lists, quoted scalars, and YAML comments.
 """
 
 import argparse
-import difflib
 import json
 import os
 import re
@@ -25,59 +19,76 @@ import unicodedata
 # --- the model, as code -----------------------------------------------------
 
 FOLDER_TYPES = {
-    "inbox": set(),                       # no frontmatter expected at all
-    "raw": {"document", "transcript"},
-    "resources": {"extract", "research"},
-    "analyses": {"analysis"},
+    "": {"utility", "moc"},
+    "utility": {"utility"},
+    "inbox": set(),                                       # no frontmatter allowed
+    "knowledge/raw": {"document", "transcript"},
+    "knowledge/distilled": {"extract", "research", "analysis"},
+    "knowledge/kb": {"fact", "utility"},                  # fact + KB Log <X>.md
+    "knowledge/masterdata": {"masterdata"},
     "dossiers": {"dossier"},
     "cases": {"case"},
-    "events": {"event"},
+    "activities/raw": {"document", "transcript"},
+    "activities": {"extract", "research", "analysis", "note"},
     "artifacts": {"artifact"},
-    "masterdata": {"masterdata"},
-    "utility": {"utility"},
 }
 
-ROOT_TYPES = {"utility", "moc"}           # allowed directly in the project root
+ROOT_TYPES = {"utility", "moc"}
 NOT_NOTES = {"AGENTS.md", "conventions.md", "README.md", "INDEX.md"}
 
 REQUIRED_HEADINGS = {
-    "case": ["Stand", "Ereignisse", "Aufgaben"],
-    "dossier": ["Stand", "Wissen", "Dokumente", "Fälle", "Aufgaben"],
+    "case": ["Stand", "Kontext & Grundlagen", "Log", "Ziel & Abschlusskriterien", "Aufgaben"],
+    "dossier": ["Fälle", "Grundlagenwissen", "Dokumente"],
+    "fact": ["Kurzfassung", "Fakten"],
     "extract": ["Kurzfassung", "Fakten"],
     "research": ["Kurzfassung", "Befunde"],
     "analysis": ["Kurzfassung", "Analyse", "Ergebnis"],
 }
 
 STATUS_VALUES = {
-    "case": {"open", "blocked", "closed"},
-    "analysis": {"draft", "final"},
+    "case": {"open", "active", "blocked", "closed"},
+    "dossier": {"active", "archived"},
+    "document": {"raw"},
+    "transcript": {"raw"},
+    "fact": {"draft", "reviewed", "disputed"},
+    "artifact": {"draft", "final"},
 }
 
-ALL_TYPES = set().union(*FOLDER_TYPES.values(), ROOT_TYPES)
-CHILD_TYPES = {"event", "artifact", "document", "transcript", "extract", "research", "analysis"}
-EVENT_ROWS = {"event", "artifact", "document", "transcript"}   # what ## Ereignisse lists
-FOCUS_TYPES = set(ALL_TYPES) - {"utility", "moc"}
+MASTERDATA_CLASSES = {"contact", "asset", "schedule"}
 
-DATE_PREFIX = re.compile(r"^(\d{4})-?(\d{2})-?(\d{2})")
-UNKNOWN_DATE = "????-??-??"
+ALL_TYPES = set().union(*FOLDER_TYPES.values())
+FOCUS_TYPES = ALL_TYPES - ROOT_TYPES
+CASE_BOUND_FOLDERS = {"cases", "activities/raw", "activities", "artifacts"}
+KNOWLEDGE_FOLDERS = {"knowledge/raw", "knowledge/distilled", "knowledge/kb", "knowledge/masterdata"}
+
+CASE_ID_RE = re.compile(r"^[A-Z][A-Z0-9]{1,7}-\d{3,}$")
+DOSSIER_ID_RE = re.compile(r"^[A-Z][A-Z0-9]{1,7}-D\d{2,}$")
+DATE_PREFIX = re.compile(r"^(\d{4})-?(\d{2})-?(\d{2})(?:[\s_-]|$)")
 TASK_RE = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+\[[^\]\r\n]\](?:\s|$)")
 LINK_RE = re.compile(r"\[\[([^\]|#]+)")
+H1_RE = re.compile(r"^#\s+(.+?)\s*$")
+FENCE = re.compile(r"^\s*(```|~~~)")
 
 
 def name_key(text):
     return unicodedata.normalize("NFC", text.casefold())
 
 
+def is_archived_rel(rel_dir):
+    return rel_dir == "archive" or rel_dir.startswith("archive/")
+
+
 # --- reading ----------------------------------------------------------------
 
 class Note:
-    __slots__ = ("path", "rel", "folder", "name", "fm", "body", "raw", "stem")
+    __slots__ = ("path", "rel", "rel_dir", "folder", "name", "fm", "body", "raw", "stem")
 
     def __init__(self, path, rel, raw):
         self.path = path
-        self.rel = rel
+        self.rel = rel.replace(os.sep, "/")
         self.raw = raw
-        self.folder = os.path.basename(os.path.dirname(path))
+        self.rel_dir = os.path.dirname(self.rel)
+        self.folder = os.path.basename(self.rel_dir) if self.rel_dir else ""
         self.name = os.path.basename(path)[:-3]
         self.stem = self.name
         self.fm, self.body = parse_frontmatter(raw)
@@ -88,13 +99,21 @@ class Note:
         return v if isinstance(v, str) else None
 
     @property
-    def date(self):
-        """The date this note contributes to a chronology, or None.
+    def case_id(self):
+        v = self.fm.get("case_id")
+        return v.strip() if isinstance(v, str) and v.strip() else None
 
-        Only the filename carries it: the prefix is the date on the document,
-        the day of the happening or the day of dispatch. `created:` is never
-        used — it says when the note was written, not when the thing happened.
-        """
+    @property
+    def dossier_id(self):
+        v = self.fm.get("dossier_id")
+        return v.strip() if isinstance(v, str) and v.strip() else None
+
+    @property
+    def archived(self):
+        return is_archived_rel(self.rel_dir)
+
+    @property
+    def date(self):
         return date_from_name(self.name)
 
 
@@ -126,7 +145,6 @@ def parse_frontmatter(raw):
                 else:
                     fm[key] = clean(val)
                 continue
-        # list item: indented OR at column 0 (both occur in this vault)
         m = re.match(r"^\s*-\s+(.*)$", line)
         if m and key is not None:
             if not isinstance(fm.get(key), list):
@@ -229,25 +247,10 @@ def targets(values):
 
 
 def render_source(value):
-    """How one `sources:` entry appears in the footer — lossless.
-
-    A URL stays a URL (it is the only evidence for `research`), and an internal
-    link keeps its anchor and label: `[[Bericht#Frist|Frist]]` shortened to
-    `[[Bericht]]` would point somewhere else.
-    """
     v = str(value).strip()
     if is_url(v) or (v.startswith("[[") and v.endswith("]]")):
         return v
     return "[[%s]]" % v
-
-
-def footer_lines(note):
-    """What the note's `Quellen:` footer currently lists, verbatim."""
-    fb = footer_block(note.body)
-    if fb is None:
-        return None
-    return [l.strip()[2:].strip()
-            for l in note.body[fb[0]:fb[1]].splitlines()[1:] if l.strip().startswith("- ")]
 
 
 def date_from_name(name):
@@ -255,9 +258,6 @@ def date_from_name(name):
     if not m:
         return None
     return "-".join(m.groups())
-
-
-FENCE = re.compile(r"^\s*(```|~~~)")
 
 
 def scan(body):
@@ -285,8 +285,12 @@ def scan(body):
     return out
 
 
+def visible_text(body):
+    return "\n".join(line for line, vis in scan(body) if vis)
+
+
 def headings(body):
-    """`## ` headings that are neither in a fence nor in an HTML comment."""
+    """`## ` headings outside fences and HTML comments."""
     out = []
     for line, vis in scan(body):
         if not vis:
@@ -295,6 +299,16 @@ def headings(body):
         if m:
             out.append(m.group(1))
     return out
+
+
+def first_h1(body):
+    for line, vis in scan(body):
+        if not vis:
+            continue
+        m = H1_RE.match(line)
+        if m:
+            return m.group(1)
+    return None
 
 
 def section(body, heading):
@@ -321,11 +335,6 @@ def section(body, heading):
 
 
 def footer_block(body):
-    """(start, end) of a trailing `Quellen:` block, or None.
-
-    Only a `Quellen:` label followed exclusively by list items counts — a
-    `Quellen:` mentioned in prose must never be replaced.
-    """
     lines = body.splitlines(keepends=True)
     visible = [v for _, v in scan(body)]
     idx = None
@@ -338,26 +347,17 @@ def footer_block(body):
         s = ln.strip()
         if not s or re.match(r"^-\s+", s):
             continue
-        return None                       # something else follows — not a footer
+        return None
     start = sum(len(x) for x in lines[:idx])
     return start, len(body)
 
 
-def footer_problems(note, block):
-    """Reject ambiguous or handwritten footer content, not just tasks."""
-    labels = [line for line, visible in scan(note.body)
-              if visible and re.match(r"^Quellen:\s*$", line)]
-    if block is None:
-        return ["existing Quellen: is not a trailing list; preserve its content"] if labels else []
-    if len(labels) != 1:
-        return ["multiple Quellen: labels are ambiguous"]
-    bad = []
-    for value in footer_lines(note) or []:
-        wikilink = bool(re.fullmatch(r"\[\[[^\[\]\r\n]+\]\]", value))
-        url = is_url(value) and not any(ch.isspace() for ch in value)
-        if not (wikilink or url):
-            bad.append(value)
-    return bad
+def footer_lines(note):
+    fb = footer_block(note.body)
+    if fb is None:
+        return None
+    return [l.strip()[2:].strip()
+            for l in note.body[fb[0]:fb[1]].splitlines()[1:] if l.strip().startswith("- ")]
 
 
 # --- discovering ------------------------------------------------------------
@@ -374,8 +374,8 @@ def find_vault_root(project):
 def load_notes(project_dir):
     notes = []
     for dirpath, dirnames, filenames in os.walk(project_dir):
-        dirnames[:] = [d for d in dirnames if not d.startswith(".")]
-        for f in filenames:
+        dirnames[:] = sorted(d for d in dirnames if not d.startswith("."))
+        for f in sorted(filenames):
             if not f.endswith(".md") or f in NOT_NOTES:
                 continue
             p = os.path.join(dirpath, f)
@@ -393,303 +393,233 @@ def vault_basenames(root):
         dirnames[:] = [d for d in dirnames if not d.startswith(".") and d != ".turbovault"]
         for f in filenames:
             if f.endswith(".md") and f not in NOT_NOTES:
-                seen.setdefault(name_key(f[:-3]), []).append(os.path.relpath(os.path.join(dirpath, f), root))
+                seen.setdefault(name_key(f[:-3]), []).append(
+                    os.path.relpath(os.path.join(dirpath, f), root))
     return {k: v for k, v in seen.items() if len(v) > 1}
-
-
-def link_targets(note):
-    """Every note this one points at — body links and frontmatter links alike.
-
-    Only *notes* count as sources: conventions.md and AGENTS.md are not parsed,
-    so they can never be the reason a raw or artifact note looks reachable.
-    """
-    return text_targets(note.raw)
 
 
 def text_targets(text):
     return [name_key(t.strip().split("/")[-1]) for t in LINK_RE.findall(text)]
 
 
-def vault_stems(root):
-    """Every note name in the vault, lowercased — what a parent link may resolve to."""
-    seen = set()
-    for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = [d for d in dirnames if not d.startswith(".") and d != ".turbovault"]
-        for f in filenames:
-            if f.endswith(".md") and f not in NOT_NOTES:
-                seen.add(name_key(f[:-3]))
-    return seen
+def link_targets(note):
+    """Every note this one points at — frontmatter and visible body links."""
+    fm_links = []
+    for v in note.fm.values():
+        for item in as_list(v):
+            if isinstance(item, str):
+                fm_links.extend(text_targets(item))
+    return fm_links + text_targets(visible_text(note.body))
 
 
-def row(note):
-    return "- %s · %s · [[%s]]%s" % (
-        note.date or UNKNOWN_DATE,
-        note.type,
-        note.name,
-        (" · " + note.fm["description"]) if isinstance(note.fm.get("description"), str) else "",
-    )
+def body_targets(note):
+    return set(text_targets(visible_text(note.body)))
 
 
-def valid_child_folder(note):
-    """A linked child must be a class note in its direct class folder."""
-    folder = os.path.dirname(note.rel)
-    return note.type in FOLDER_TYPES.get(folder, set())
+def section_targets(note, heading):
+    span = section(note.body, heading)
+    if span is None:
+        return set()
+    return set(text_targets(visible_text(note.body[span[0]:span[1]])))
 
 
-def names_parent(child, field, parent):
-    return name_key(parent.stem) in map(name_key, targets(child.fm.get(field)))
+def has_checkbox(text):
+    return any(TASK_RE.match(line) for line, visible in scan(text) if visible)
 
 
-def children(note, notes):
-    """(rows, uninterpretable) for a parent note.
-
-    A child that names this note as its parent but carries a type that cannot be
-    a child here is *not* silently dropped: dropping it would make the rebuild
-    propose the removal of a row that still belongs, which is the one mistake
-    this section must not make.
-    """
-    rows, odd = [], []
-    if note.type == "case":
-        for c in notes:
-            if not names_parent(c, "cases", note):
-                continue
-            # Working knowledge is cited in ## Stand, not listed as an event: an
-            # extract, research or analysis has a date, but it is not something
-            # that happened to the matter.
-            if c.type in CHILD_TYPES and c.type not in EVENT_ROWS:
-                continue
-            if (c.type not in CHILD_TYPES | {"case"}) or not valid_child_folder(c):
-                odd.append((c.rel, c.type))
-            else:
-                rows.append(row(c))
-        return sorted(rows, reverse=True), odd
-    if note.type == "dossier":
-        for c in notes:
-            if not names_parent(c, "dossier", note):
-                continue
-            if c.type is None or c.type not in ALL_TYPES:
-                odd.append((c.rel, c.type))
-            elif not valid_child_folder(c) and (os.path.dirname(c.rel) or c.type not in ROOT_TYPES):
-                odd.append((c.rel, c.type))
-            elif c.type == "case":
-                status = c.fm.get("status")
-                if not valid_child_folder(c) or not isinstance(status, str) or status not in STATUS_VALUES["case"]:
-                    odd.append((c.rel, c.type))
-                else:
-                    desc = c.fm.get("description")
-                    desc = " ".join(desc.split()) if isinstance(desc, str) else ""
-                    desc = desc.replace("|", "\\|") or "—"
-                    rows.append("| [[%s]] | %s | %s |" % (c.name, status, desc))
-        return sorted(rows), odd
-    return [], []
-
-
-def expected(note, notes):
-    """The rows a parent's generated section must contain."""
-    return children(note, notes)[0]
-
-
-def current_rows(note):
-    head = "Ereignisse" if note.type == "case" else "Fälle"
-    sec = section(note.body, head)
-    if sec is None:
-        return None
-    if head == "Fälle":
-        return [l.strip() for l in note.body[sec[0]:sec[1]].splitlines()
-                if l.strip().startswith("| [[")]
-    return [l.strip() for l in note.body[sec[0]:sec[1]].splitlines() if l.strip().startswith("- ")]
-
-
-GEN_MARK = re.compile(r"^<!--\s*generiert\b", re.I)
-ROW_CASE = re.compile(r"^- (?:\d{4}-\d{2}-\d{2}|" + re.escape(UNKNOWN_DATE) +
-                      r") · (?:" + "|".join(sorted(CHILD_TYPES | {"case"})) +
-                      r") · \[\[[^\]]+\]\](?: · .*)?$")
-ROW_DOSSIER = re.compile(r"^\| \[\[[^\]]+\]\] \| (?:open|blocked|closed) \| .+ \|$")
-TABLE_HEAD = ["| Fall | Status | Worum es geht |", "| --- | --- | --- |"]
-
-
-def gen_prefix(head):
-    """The fixed lines a generated section opens with, after the marker."""
-    return TABLE_HEAD if head == "Fälle" else []
-
-
-def row_re(head):
-    return ROW_CASE if head == "Ereignisse" else ROW_DOSSIER
-
-
-def gen_state(note, head):
-    """('missing' | 'unmarked' | 'foreign' | 'ok', offending lines).
-
-    A generated section is only ours when the first non-blank line is the marker
-    and every following line is a generated row. Without the marker the author is
-    unknown, so nothing is proposed; a line that is not a row is somebody's text,
-    so the section is refused rather than rewritten.
-    """
-    sec = section(note.body, head)
-    if sec is None:
-        return "missing", []
-    lines = [l.strip() for l in note.body[sec[0]:sec[1]].splitlines()[1:] if l.strip()]
-    if not lines or not GEN_MARK.match(lines[0]):
-        return "unmarked", lines[:3]
-    rest = lines[1:]
-    pre = gen_prefix(head)
-    if pre and rest:
-        if rest[:len(pre)] != pre:
-            return "foreign", rest[:3]
-        rest = rest[len(pre):]
-    bad = [l for l in rest if not row_re(head).match(l)]
-    return ("foreign", bad) if bad else ("ok", [])
-
-
-def stale(note, notes):
-    """(expected, current, section) when the generated section disagrees."""
-    if note.type not in ("case", "dossier"):
-        return None
-    want = expected(note, notes)
-    have = current_rows(note)
-    head = "Ereignisse" if note.type == "case" else "Fälle"
-    if have is None:
-        return want, None, head
-    if have != want:
-        return want, have, head
-    return None
+def non_empty_str(val):
+    return isinstance(val, str) and bool(val.strip())
 
 
 # --- report -----------------------------------------------------------------
 
 def report(notes, root, project_dir):
     bad = []
-    known = vault_stems(root)
-    pointed_at = {}
-    for n in notes:
-        for t in link_targets(n):
-            pointed_at.setdefault(t, set()).add(n.rel)
-    # Reachability only says something once the project has an entry point.
-    has_entry = any(n.type == "moc" for n in notes)
+
+    archived_stems = {name_key(n.stem): n.rel for n in notes if n.archived}
+    cases_by_id = {}
+    dossiers_by_id = {}
 
     for n in notes:
-        if n.folder == "inbox":
+        if n.archived:
+            continue
+        if n.rel_dir == "cases" and n.type == "case" and n.case_id:
+            if n.case_id in cases_by_id:
+                bad.append((n.rel, "duplicate case_id %r (also in %s)" % (
+                    n.case_id, cases_by_id[n.case_id].rel)))
+            else:
+                cases_by_id[n.case_id] = n
+        if n.rel_dir == "dossiers" and n.type == "dossier":
+            did = n.dossier_id
+            if not did or not DOSSIER_ID_RE.match(did):
+                bad.append((n.rel, "dossier requires scalar dossier_id matching <PREFIX>-D<NN> (got %r)" % (
+                    n.fm.get("dossier_id"))))
+            elif did in dossiers_by_id:
+                bad.append((n.rel, "duplicate dossier_id %r (also in %s)" % (
+                    did, dossiers_by_id[did].rel)))
+            else:
+                dossiers_by_id[did] = n
+
+    for n in notes:
+        # 1. inbox/
+        if n.rel_dir == "inbox" or n.rel_dir.startswith("inbox/"):
             if n.fm:
                 bad.append((n.rel, "inbox/ must hold markdown without frontmatter"))
             continue
+
+        # 2. archive/
+        if n.archived:
+            tags = [str(t).strip() for t in as_list(n.fm.get("tags"))]
+            if "archived" not in tags:
+                bad.append((n.rel, "archived note must carry tag `archived`"))
+            if n.type is not None and n.type not in ALL_TYPES:
+                bad.append((n.rel, "type: %r is not a dossier-project type" % n.type))
+            continue
+
+        # 3. type & folder matrix
         if n.type is None:
             bad.append((n.rel, "no type: — classify it (inbox/ is the place for unclassified notes)"))
             continue
         if n.type not in ALL_TYPES:
-            bad.append((n.rel, "type: %r is not a kind type" % n.type))
+            bad.append((n.rel, "type: %r is not a dossier-project type" % n.type))
             continue
-        allowed = FOLDER_TYPES.get(n.folder)
+        allowed = FOLDER_TYPES.get(n.rel_dir)
         if allowed is None:
-            if n.folder == os.path.basename(os.path.abspath(project_dir)):
-                if n.type not in ROOT_TYPES:
-                    bad.append((n.rel, "type: %s is not allowed in the project root (only %s)"
-                                % (n.type, ", ".join(sorted(ROOT_TYPES)))))
-            else:
-                bad.append((n.rel, "folder %r is not a dossier-project folder" % n.folder))
+            bad.append((n.rel, "folder %r is not a dossier-project folder" % n.rel_dir))
             continue
         if n.type not in allowed:
-            bad.append((n.rel, "type: %s not allowed in %s/ (allowed: %s)"
-                        % (n.type, n.folder, ", ".join(sorted(allowed)) or "none")))
+            bad.append((n.rel, "type: %s not allowed in %s (allowed: %s)" % (
+                n.type, n.rel_dir or "<root>", ", ".join(sorted(allowed)) or "none")))
 
+        # 4. required headings
+        note_headings = headings(n.body)
         for h in REQUIRED_HEADINGS.get(n.type, []):
-            if h not in headings(n.body):
+            if h not in note_headings:
                 bad.append((n.rel, "missing required heading: ## %s" % h))
 
+        # 5. status & review gate
         if n.type in STATUS_VALUES:
             st = n.fm.get("status")
             if not isinstance(st, str) or st not in STATUS_VALUES[n.type]:
-                bad.append((n.rel, "status: %r invalid for %s (expected %s)"
-                            % (st, n.type, " | ".join(sorted(STATUS_VALUES[n.type])))))
+                bad.append((n.rel, "status: %r invalid for %s (expected %s)" % (
+                    st, n.type, " | ".join(sorted(STATUS_VALUES[n.type])))))
+            elif st == "reviewed" and not non_empty_str(n.fm.get("reviewed_on")):
+                bad.append((n.rel, "status: reviewed requires reviewed_on: YYYY-MM-DD"))
 
-        has_task = n.type in ("masterdata", "dossier") and any(
-            TASK_RE.match(line) for line, visible in scan(n.body) if visible)
-        if n.type == "masterdata" and (has_task or "Aufgaben" in headings(n.body)):
-            bad.append((n.rel, "masterdata must not carry tasks — they belong to a case"))
+        # 6. masterdata class & no tasks/history on masterdata/dossier
+        if n.type == "masterdata":
+            cls = n.fm.get("class")
+            if not isinstance(cls, str) or cls not in MASTERDATA_CLASSES:
+                bad.append((n.rel, "masterdata requires class: %s (got %r)" % (
+                    " | ".join(sorted(MASTERDATA_CLASSES)), cls)))
+            if has_checkbox(n.body) or "Aufgaben" in note_headings:
+                bad.append((n.rel, "masterdata must not carry tasks — they belong to a case"))
 
         if n.type == "dossier":
-            if has_task:
-                bad.append((n.rel, "a dossier must not carry a task — a task is the decision to "
-                                   "act, and the matter it belongs to is a case"))
-
-        if n.type == "case" and not targets(n.fm.get("dossier")):
-            bad.append((n.rel, "case without dossier: — a case belongs to exactly one subject"))
-
-        if n.type in CHILD_TYPES and not targets(n.fm.get("cases")) \
-                and not targets(n.fm.get("dossier")):
-            bad.append((n.rel, "orphan: neither cases: nor dossier: — the parent must be able "
-                               "to find it"))
-
-        if n.type == "event" and not targets(n.fm.get("cases")):
-            bad.append((n.rel, "event without a case — a happening too small for a case is a "
-                               "sentence in ## Stand, not an event"))
-
-        for key in ("cases", "dossier"):
-            for t in targets(n.fm.get(key)):
-                if name_key(t) not in known:
-                    bad.append((n.rel, "%s: names [[%s]], and no note of that name exists in "
-                                       "the vault" % (key, t)))
-
-        if has_entry and n.type in ("document", "transcript", "artifact") \
-                and not pointed_at.get(name_key(n.stem)):
-            bad.append((n.rel, "evidence nothing points at — a document or artifact no note "
-                               "refers to is invisible; cite it from its case"))
+            if has_checkbox(n.body) or "Aufgaben" in note_headings:
+                bad.append((n.rel, "dossier must not carry tasks or ## Aufgaben — tasks belong to cases"))
 
         if n.type in ("masterdata", "dossier"):
-            for h in headings(n.body):
+            for h in note_headings:
                 if h.lower().startswith(("erledigt", "verlauf")):
-                    bad.append((n.rel, "no history on a %s (## %s) — what was done lives in "
-                                       "the case, what changed in ## Stand" % (n.type, h)))
+                    bad.append((n.rel, "no history section on a %s (## %s)" % (n.type, h)))
 
-        if n.type in ("extract", "analysis") and not as_list(n.fm.get("sources")):
-            bad.append((n.rel, "no sources: — the evidence link is the point of the class"))
+        # 7. no checkboxes in case ## Ziel & Abschlusskriterien
+        if n.type == "case":
+            span = section(n.body, "Ziel & Abschlusskriterien")
+            if span is not None and has_checkbox(n.body[span[0]:span[1]]):
+                bad.append((n.rel, "## Ziel & Abschlusskriterien must use a numbered list, not checkboxes"))
 
-        if n.type in ("extract", "analysis"):
-            want = [render_source(v) for v in as_list(n.fm.get("sources"))]
-            have = footer_lines(n) or []
-            missing = [w for w in want if w not in have]
-            extra = [h for h in have if h not in want]
-            if missing:
-                bad.append((n.rel, "`Quellen:` is missing %s — the footnote is where a reader "
-                                   "looks for the evidence" % ", ".join(missing)))
-            if extra:
-                bad.append((n.rel, "`Quellen:` lists %s, which is not in `sources:`"
-                            % ", ".join(extra)))
+        # 8. knowledge/ rules (no case_id; knowledge/raw date prefix)
+        if n.rel_dir in KNOWLEDGE_FOLDERS:
+            if n.case_id is not None:
+                bad.append((n.rel, "timeless knowledge note must not carry case_id:"))
+            if n.rel_dir == "knowledge/raw" and not n.date:
+                bad.append((n.rel, "knowledge/raw note requires YYYY-MM-DD filename date prefix"))
 
-        if n.type in ("document", "transcript", "event", "artifact") and not n.date:
-            bad.append((n.rel, "filename carries no YYYYMMDD prefix — a chronology note without "
-                               "its date cannot be placed"))
-
-        if n.type in ("case", "dossier"):
-            head0 = "Ereignisse" if n.type == "case" else "Fälle"
-            state0, fl = gen_state(n, head0)
-            if state0 == "unmarked":
-                bad.append((n.rel, "## %s lacks the generated marker — a section whose author is "
-                                   "unknown is never rebuilt" % head0))
-            elif state0 == "foreign":
-                bad.append((n.rel, "## %s holds text that is not a generated row — move it out, "
-                                   "the rebuild will not overwrite it" % head0))
-
-        st = stale(n, notes)
-        if st is not None:
-            want, have, head = st
-            if have is None:
-                bad.append((n.rel, "## %s is missing — run --rebuild and review the proposal" % head))
+        # 9. case-bound rules (case_id, filename prefixes, export-ready artifacts)
+        if n.rel_dir in CASE_BOUND_FOLDERS:
+            cid = n.case_id
+            if not cid or not CASE_ID_RE.match(cid):
+                bad.append((n.rel, "%s note requires scalar case_id matching <PREFIX>-<NNN> (got %r)" % (
+                    n.rel_dir, n.fm.get("case_id"))))
             else:
-                bad.append((n.rel, "## %s is stale (%d row(s) present, %d expected) — run --rebuild"
-                            % (head, len(have), len(want))))
+                if n.rel_dir == "cases":
+                    if not n.name.startswith(cid + " "):
+                        bad.append((n.rel, "case filename must start with '%s '" % cid))
+                elif n.rel_dir == "activities/raw":
+                    if n.name.startswith(cid + " ") or n.name.startswith(cid + "-"):
+                        bad.append((n.rel, "activities/raw filename must not carry case_id prefix %r" % cid))
+                    if not n.date:
+                        bad.append((n.rel, "activities/raw filename requires YYYY-MM-DD date prefix"))
+                elif n.rel_dir == "activities":
+                    if not n.name.startswith(cid + " "):
+                        bad.append((n.rel, "activities filename must start with '%s YYYY-MM-DD '" % cid))
+                    else:
+                        rest = n.name[len(cid) + 1:]
+                        if not DATE_PREFIX.match(rest):
+                            bad.append((n.rel, "activities filename must be '<CASE-ID> YYYY-MM-DD <Title>.md'"))
+                elif n.rel_dir == "artifacts":
+                    if not n.name.startswith(cid + " "):
+                        bad.append((n.rel, "artifact filename must start with '%s '" % cid))
+                    h1 = first_h1(n.body)
+                    if h1 and cid in h1:
+                        bad.append((n.rel, "export-ready artifact H1 must not contain case_id %r" % cid))
+                    if LINK_RE.search(visible_text(n.body)):
+                        bad.append((n.rel, "export-ready artifact body must not contain internal wikilinks"))
 
+                # Child -> parent case link completeness
+                if n.rel_dir in ("activities/raw", "activities", "artifacts"):
+                    parent_case = cases_by_id.get(cid)
+                    if parent_case is None:
+                        bad.append((n.rel, "case_id %r matches no case note in cases/" % cid))
+                    elif name_key(n.stem) not in body_targets(parent_case):
+                        bad.append((n.rel, "not linked in parent case %s (add to ## Log or ## Ergebnisse)" % (
+                            parent_case.rel)))
+
+        # 10. case -> dossier scalar dossier_id relation & dossier ## Fälle completeness
+        if n.type == "case":
+            did = n.dossier_id
+            if not did or not DOSSIER_ID_RE.match(did):
+                bad.append((n.rel, "case requires scalar dossier_id matching <PREFIX>-D<NN> (got %r)" % (
+                    n.fm.get("dossier_id"))))
+            else:
+                dos_note = dossiers_by_id.get(did)
+                if dos_note is None:
+                    bad.append((n.rel, "dossier_id %r matches no dossier in dossiers/" % did))
+                elif name_key(n.stem) not in section_targets(dos_note, "Fälle"):
+                    bad.append((n.rel, "not linked in dossier %s under ## Fälle" % dos_note.rel))
+
+        # 11. Quellen: footer on fact / distilled (no sources: bloat in frontmatter)
+        in_distilled_or_kb = n.rel_dir in ("knowledge/distilled", "knowledge/kb")
+        if in_distilled_or_kb and n.type in ("fact", "extract", "research", "analysis"):
+            if as_list(n.fm.get("sources")):
+                bad.append((n.rel, "do not duplicate sources: in frontmatter — list sources in the `Quellen:` footer only"))
+        needs_quellen = (n.type == "fact") or (
+            n.rel_dir == "knowledge/distilled" and n.type in ("extract", "analysis"))
+        if needs_quellen:
+            have = footer_lines(n)
+            if not have:
+                bad.append((n.rel, "missing non-empty `Quellen:` footer for %s" % n.type))
+
+        # 12. archive isolation — active note must never wikilink into archive/
+        for t in set(link_targets(n)):
+            if t in archived_stems:
+                bad.append((n.rel, "links into archived note %s — remove or repoint to active successor" % (
+                    archived_stems[t])))
+
+    # 13. vault-wide case-insensitive unique basenames
     proj = os.path.abspath(project_dir)
     for name, paths in vault_basenames(root).items():
-        if any(os.path.commonpath((proj, os.path.join(root, p))) == proj
-               for p in paths):
+        if any(os.path.commonpath((proj, os.path.join(root, p))) == proj for p in paths):
             bad.append((name, "duplicate basename in the vault" +
                         (" — " + " | ".join(paths) if len(paths) < 5 else "")))
 
     if bad:
-        print("REPORT — %d finding(s)\n  kind vocabulary: %s"
-              % (len(bad), ", ".join(sorted(ALL_TYPES))))
+        print("REPORT — %d finding(s)\n  kind vocabulary: %s" % (
+            len(bad), ", ".join(sorted(ALL_TYPES))))
         for rel, msg in bad:
-            print("  %-58s %s" % (rel, msg))
+            print("  %-62s %s" % (rel, msg))
         return 1
     print("REPORT — clean (%d notes)" % len(notes))
     return 0
@@ -698,7 +628,7 @@ def report(notes, root, project_dir):
 # --- audit ------------------------------------------------------------------
 
 def tasks_scope(project_path):
-    path = re.sub(r"([/\\.^$*+?{}\[\]|()])", r"\\\1", project_path)
+    path = re.sub(r"([/\\.^$*+?{}\[\]|()])", r"\\\1", project_path.replace(os.sep, "/"))
     return r"path regex matches /^" + path + r"\/cases\//"
 
 
@@ -724,32 +654,27 @@ def task_blocks(body):
 
 def audit(notes, project_dir, root):
     out = []
+    active_notes = [n for n in notes if not n.archived]
 
     pointed_at = {}
-    for n in notes:
+    for n in active_notes:
         for t in link_targets(n):
             pointed_at.setdefault(t, set()).add(n.rel)
 
-    for n in notes:
-        if n.type not in ("document", "transcript", "artifact") \
+    for n in active_notes:
+        if n.type not in ("document", "transcript", "utility", "moc") \
+                and n.rel_dir != "inbox" \
                 and not pointed_at.get(name_key(n.stem)):
-            out.append((n.rel, "no incoming link — nothing in the project points here; link it "
-                               "from its case, its dossier or the router"))
+            out.append((n.rel, "no incoming link inside project — link from case, dossier or router"))
         if n.type == "case" and n.fm.get("status") == "blocked":
             out.append((n.rel, "blocked — confirm that ## Stand names the blocker"))
-        if n.type == "dossier":
-            w, d = section(n.body, "Wissen"), section(n.body, "Dokumente")
-            empty = (lambda s: not (s and "[[" in n.body[s[0]:s[1]]))
-            kids = [c for c in notes if c is not n and (
-                names_parent(c, "dossier", n) or names_parent(c, "cases", n))]
-            if empty(w) and empty(d) and kids:
-                out.append((n.rel, "## Wissen and ## Dokumente are empty while %d note(s) point here"
-                            % len(kids)))
+        if n.type == "fact" and n.fm.get("status") in ("draft", "disputed"):
+            out.append((n.rel, "KB fact status=%s — needs user review or resolution" % n.fm.get("status")))
 
-    if not any(n.type in FOCUS_TYPES for n in notes):
-        out.append(("<project>", "no note carries a kind type — this project is not on the "
-                                 "dossier-project model yet"))
-    hubs = [(n, block) for n in notes if not os.path.dirname(n.rel) and n.type in ROOT_TYPES
+    if not any(n.type in FOCUS_TYPES for n in active_notes):
+        out.append(("<project>", "no note carries a dossier-project type yet"))
+
+    hubs = [(n, block) for n in active_notes if not n.rel_dir and n.type in ROOT_TYPES
             for block in task_blocks(n.body)]
     if len(hubs) != 1 or hubs[0][0].type != "utility":
         out.append(("<root>", "expected exactly one task hub (utility) with one tasks block at the project root"))
@@ -759,126 +684,30 @@ def audit(notes, project_dir, root):
         if scope not in block:
             out.append((hub.rel, "task hub must use the exact cases/ subtree: " + scope))
 
+    manual = os.path.join(project_dir, "AGENTS.md")
+    if os.path.isfile(manual):
+        with open(manual, encoding="utf-8") as fh:
+            if not re.search(r"^\s*case_prefix\s*:\s*[A-Z][A-Z0-9]{1,7}\b", fh.read(), re.M):
+                out.append(("AGENTS.md", "missing `case_prefix: <PREFIX>` declaration"))
+    else:
+        out.append(("AGENTS.md", "missing project manual AGENTS.md"))
+
     if out:
         print("AUDIT — %d item(s) for a human" % len(out))
         for rel, msg in out:
-            print("  %-58s %s" % (rel, msg))
+            print("  %-62s %s" % (rel, msg))
     else:
         print("AUDIT — nothing missing")
     return 0
 
 
-# --- rebuild: propose, then apply -------------------------------------------
-
-def plan(notes, blocked=None):
-    """[(note, head, old_block, new_block)] for every section that differs.
-
-    A generated section that contains anything but rows is never rewritten; it is
-    reported through `blocked` instead, because that content is not ours to drop.
-    """
-    if blocked is None:
-        blocked = []
-    out = []
-    for n in notes:
-        newline = "\r\n" if "\r\n" in n.raw else "\n"
-        if n.type in ("case", "dossier"):
-            rows, odd = children(n, notes)
-            head = "Ereignisse" if n.type == "case" else "Fälle"
-            block = "\n".join(gen_prefix(head) + rows)
-            new = ("## %s\n\n<!-- GENERIERT — nicht von Hand bearbeiten. -->\n\n%s\n\n" % (
-                head, block)).replace("\n", newline)
-            state, bad = gen_state(n, head)
-            if odd:
-                blocked.append((n.rel, head,
-                                ["%s carries type: %r, which the model does not know or does not "
-                                 "allow in that folder or parent — fix it first" % (rel, ty)
-                                 for rel, ty in odd]))
-            elif state == "missing":
-                out.append((n, head, None, new))
-            elif state != "ok":
-                blocked.append((n.rel, head, bad or ["(no marker)"]))
-            else:
-                sec = section(n.body, head)
-                old = n.body[sec[0]:sec[1]]
-                if old != new:
-                    out.append((n, head, old, new))
-        if n.type in ("extract", "analysis"):
-            srcs = [render_source(v) for v in as_list(n.fm.get("sources"))]
-            if not srcs:
-                continue
-            block = ("Quellen:\n" + "\n".join("- %s" % s for s in srcs) + "\n").replace("\n", newline)
-            fb = footer_block(n.body)
-            problems = footer_problems(n, fb)
-            old = None if fb is None else n.body[fb[0]:fb[1]]
-            if problems:
-                blocked.append((n.rel, "Quellen:", problems))
-            elif old != block and n.type == "analysis" and n.fm.get("status") == "final":
-                blocked.append((n.rel, "Quellen:", ["final analysis is frozen; do not rewrite its footer"]))
-            elif old != block:
-                out.append((n, "Quellen:", old, block))
-    return out
-
-
-def insertion(note, head):
-    """Where a new section goes: before the next required heading that exists."""
-    order = REQUIRED_HEADINGS.get(note.type, [])
-    present = headings(note.body)
-    if head in order:
-        for nxt in order[order.index(head) + 1:]:
-            if nxt in present:
-                return "inserted before `## %s`" % nxt
-    return "appended at the end of the note"
-
-
-def rebuild(notes, project_dir):
-    blocked = []
-    changes = plan(notes, blocked)
-    for rel, head, lines in blocked:
-        print("REFUSED %s — ## %s holds content that is not a generated row:" % (rel, head))
-        for l in lines[:4]:
-            print("          %s" % l[:96])
-    if blocked and not changes:
-        print("\nREBUILD — nothing written; resolve the sections above by hand")
-        return 1
-    if not changes:
-        print("REBUILD — nothing to change")
-        return 0
-
-    for n, head, old, new in changes:
-        label = " (new section)" if old is None else ""
-        print("\n=== %s — ## %s%s ===" % (n.rel, head, label))
-        if old is None:
-            print(insertion(n, head))
-            for line in new.splitlines(keepends=True):
-                if line.endswith(("\n", "\r")):
-                    print("+ " + line, end="")
-                else:
-                    print("+ " + line)
-                    print("\\ No newline at end of file")
-        else:
-            for line in difflib.unified_diff(old.splitlines(keepends=True), new.splitlines(keepends=True),
-                                             "current", "proposed", lineterm="\n", n=1):
-                if line.endswith("\n"):
-                    print(line, end="")
-                else:
-                    print(line)
-                    print("\\ No newline at end of file")
-
-    print("REBUILD — %d note(s) would change. Nothing written. Review the proposal, then "
-          "apply it through TurboVault after approval." % len(changes))
-    return 1 if blocked else 0
-
-
-
 # --- main -------------------------------------------------------------------
 
 def main():
-    ap = argparse.ArgumentParser(description="Shape, completeness and generated sections "
-                                             "for a dossier-project.")
+    ap = argparse.ArgumentParser(description="Shape, cohesion and completeness checks for a dossier-project.")
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--report", action="store_true", help="hard findings, exit 1 on any")
-    g.add_argument("--audit", action="store_true", help="what a human has to decide")
-    g.add_argument("--rebuild", action="store_true", help="propose the generated sections, write nothing")
+    g.add_argument("--audit", action="store_true", help="attention items for a human, exit 0")
     ap.add_argument("project", help="project directory, e.g. projects/example")
     a = ap.parse_args()
 
@@ -890,9 +719,7 @@ def main():
 
     if a.report:
         return report(notes, root, project_dir)
-    if a.audit:
-        return audit(notes, project_dir, root)
-    return rebuild(notes, project_dir)
+    return audit(notes, project_dir, root)
 
 
 if __name__ == "__main__":

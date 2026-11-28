@@ -11,7 +11,7 @@ Draft correspondence, verify delivery requirements, and file letters or mail exp
 
 ## The shape
 
-One note **per thread**, in `raw/`, `type: document`, `document_type: email`. The `.eml` export is a file that arrived, so it carries `source:` and `sha256:` like any converted PDF — no placeholder, no `artifacts/` detour, no printing to PDF.
+One note **per thread**, in `activities/raw/`, `type: document`, `status: raw`, `document_type: email`, carrying scalar `case_id:` in frontmatter (and **no** `<CASE-ID>` prefix in the filename). Baseline correspondence that belongs to no case sits in `knowledge/raw/` without `case_id:`. The `.eml` export is a file that arrived, so it carries `source:` and `sha256:` like any converted PDF — no placeholder, no `artifacts/` detour, no printing to PDF.
 
 The export is usually the newest message with the whole history quoted inside its plain-text part. That is one document, not fifteen: the quoted history is the same bytes, and filing it twice is the defect the class model forbids.
 
@@ -65,16 +65,16 @@ The attachment link is not decoration: the script prints the attached file's che
 
 ## Distilling a thread
 
-The thread note is the evidence; the case's `## Stand` is the distillation. An `extract` in `resources/` earns its place only when the thread carries more than a `## Stand` should — several messages, several obligations, deadlines or payments, or terms that will be quoted again. When the `## Stand` already records what the thread says, an extract is a second telling of one thing. The extract names one source (`sources: ["[[thread note]]"]`, `## Kurzfassung` · `## Fakten`), is replaced in place as the thread grows, and never becomes an `## Ereignisse` row. Borderline cases are the user's call.
+The thread note in `activities/raw/` is the evidence; the case's `## Log` and `## Stand` are the default distillation. A thread extract in `activities/` (`<CASE-ID> YYYY-MM-DD <Title>.md`, `type: extract`, `case_id:`) earns its place only when the thread carries more than a `## Log` row and `## Stand` should hold — several messages, several obligations, deadlines or payments, or terms that will be quoted again. When a routine two-line mail is already captured in `## Log`, a separate `extract` note is redundant. If the thread contains lasting project facts, extract them into `knowledge/kb/` (`type: fact`, `status: draft`) citing the raw thread in the `Quellen:` footer. Borderline cases are the user's call.
 
 ## Without an export
 
 Text that reached the chat — pasted, or read straight from the mailbox — has no file behind it yet. Then:
 
-- Use `raw/`, `type: document`, `document_type: email`; record `source:` as prose naming the mailbox or other location, with no checksum until known, and the Message-ID in `messages:` as soon as it is known.
+- Use `activities/raw/` (or `knowledge/raw/` if baseline), `type: document`, `status: raw`, `document_type: email`; record `source:` as prose naming the mailbox or other location, with no checksum until known, and the Message-ID in `messages:` as soon as it is known.
 - Once a complete export exists, verify it against the pasted text and update provenance on the same thread note (`source:` as relative path, `sha256:` of that export).
 
-An unsent draft does not prove dispatch. If the draft itself is retained as a distinct work product, label it as such. Record sent correspondence as `document` in `raw/`, irrespective of whether the source is an export or pasted text.
+An unsent draft does not prove dispatch. Retain a draft as an export-ready `artifact` in `artifacts/<CASE-ID> <Title>.md` (no `<CASE-ID>` in H1, no body wikilinks). Record sent correspondence as `document` in `activities/raw/`, irrespective of whether the source is an export or pasted text.
 
 ## Draft and record dispatch
 
@@ -109,6 +109,6 @@ When the only route left is the counter in person, treat the visit as a small pr
 - Splicing the new message onto the stored body by hand — the quoted history shifts, and duplicates follow.
 - Filing the attached PDF as if it came separately: it is `attachment:` on the thread, and its checksum is the proof.
 - Printing a mail to PDF so that "a file exists". Export the `.eml`.
-- Letting every exchange into the case as its own `## Ereignisse` row. The thread has one row, at its start; what moved goes to `## Stand`.
+- Letting every exchange spawn a separate note: one thread note in `activities/raw/`, updated in place; record milestones in the case's `## Log` and current state in `## Stand`.
 - Reading a reply by its position in the file. A reply written inside the quoted block of an earlier message interleaves quote and answer in the plain text; identify each message by its own header lines (`From:`, `Date:`, the quoted `Von:`/`From:` boundary), never by order — and note the interleaving in the `description:`, or a reader who trusts top-down chronology misattributes the answer.
 - Assuming the export carries every enclosure the thread ever had. An `.eml` export usually holds the attachments of the newest message only, so an offer, an Auftrag or a Bescheid sent three replies up is quoted in the history but exists nowhere in the vault — the thread is complete as text and incomplete as evidence. Check `eml_to_md.py`'s attachment list against what the thread's own text announces; when the matter turns on an earlier enclosure, record the gap and get the file from the user before anything cites its terms.

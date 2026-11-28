@@ -1,11 +1,10 @@
 ---
 description: {{Die wesentlichen Fakten aus der Quelle — eine Zeile}}
 type: extract
+as_of: {{YYYY-MM-DD}}
 created: {{YYYY-MM-DD}}
 updated: {{YYYY-MM-DD}}
-sources:
-- '[[{{raw-Notiz}}]]'
-dossier: '[[{{Dossier}}]]'
+dossier_id: ""
 tags:
 - project/{{x}}
 topics:
@@ -14,10 +13,12 @@ topics:
 
 # {{Titel}}
 
-<!-- KOPF: EINE Quelle, mit Seitenverweisen. Existiert, damit niemand die Quelle ganz liest.
+<!-- Datei: knowledge/distilled/<Titel>.md (kein case_id-Präfix).
+     EINE Quelle (kann in knowledge/raw/ ODER activities/raw/ liegen), mit Seitenverweisen.
      ## Kurzfassung  das Billige zuerst: worum es geht, in drei bis fünf Sätzen
      ## Fakten       was zählt, je Zeile mit `(S. 12)` in die Quelle
-     Wird die Quelle neu gefasst, wird dieser Extract IN PLACE ersetzt — eine pro Quelle, nicht pro Fassung.
+     Wird die Quelle neu gefasst, wird dieser Extract IN PLACE ersetzt (`as_of:` aktualisieren).
+     Quellen stehen nur im Footer `Quellen:` (keine sources:-Liste im Frontmatter).
      Keine eigenen Schlüsse: was du daraus folgerst, ist eine `analysis`. -->
 
 ## Kurzfassung

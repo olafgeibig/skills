@@ -14,6 +14,7 @@ Projektform: vault
 Containertyp: vault
 Projektverzeichnis: dieses Verzeichnis — Einstieg `+{{Projekt}}.md`
 Projekttyp: dossier-project
+case_prefix: {{PREFIX}}
 
 - **Notizen:** dieses Verzeichnis (Vault `{{Vaultname}}`)
 - **Originalablage:** {{Ort je Maschine, falls vorhanden; sonst Zeile weglassen}}
@@ -23,20 +24,21 @@ Sprache: {{Sprache}}.
 ### Verbindliche Skills
 
 Vor der Arbeit `hermes-projects` und `dossier-project` laden.
-Seine Notiztypen und Pflegeregeln gelten; Abweichungen stehen nur hier.
+Seine Notiztypen, Ordnerregeln und Pflegeregeln gelten; Abweichungen stehen nur hier.
 
 ## Wichtige Ressourcen
 
 <!-- Drei bis sieben Zeiger, jeder mit Grund („vor ... öffnen"). Der Vollbestand steht im MoC. -->
 
-- `+{{Projekt}}.md` — Router; hier beginnt die Einordnung
-- `Aufgaben {{Projekt}}.md` — Task-Hub, alle offenen Aufgaben des Projekts
-- `Chronologie {{Projekt}}.md` — die eine Zeitleiste: nur Meilensteine
+- `+{{Projekt}}.md` — Einstiegspunkt (Dossiers, Knowledge Base, aktive Fälle)
+- `Aufgaben {{Projekt}}.md` — Task-Hub, alle offenen Aufgaben aus `cases/`
+- `Chronologie {{Projekt}}.md` — projektweite Meilensteine
+- `knowledge/kb/KB Log {{Projekt}}.md` — Änderungsprotokoll der Knowledge Base (sobald angelegt)
 - {{wichtigste Stammdatum-Notiz}} — {{wofür nachschlagen, statt ein Dokument zu lesen}}
 
 ## Regeln
 
-Notizklassen, Ordnertabelle, Routing und Pflichtabschnitte: Skill `dossier-project`. Hier nur die Abweichungen dieses Projekts:
+Notizklassen, Ordnertabelle, Routing, Review-Gate und Pflichtabschnitte: Skill `dossier-project`. Hier nur die Abweichungen dieses Projekts:
 
 Veröffentlichung: {{Ziel oder „keine“}}. Der Bereich `wiki/` gehört nicht zu diesem Projekt.
 

@@ -1,6 +1,8 @@
 ---
-description: {{Der Gegenstand und was daran laufend gilt — eine Zeile}}
+description: {{Welcher Themenbereich dieses Dossier ist — eine Zeile}}
 type: dossier
+dossier_id: "{{DOSSIER-ID}}"
+status: active
 created: {{YYYY-MM-DD}}
 updated: {{YYYY-MM-DD}}
 tags:
@@ -9,37 +11,30 @@ topics:
 - '[[+{{Projekt}}]]'
 ---
 
-# {{Gegenstand}}
+# {{Dossier-Titel}}
 
-<!-- KOPF: Das Dossier endet nie. Es liest sich wie ein MoC über diesen Gegenstand.
-     ## Stand      kuratiert — Zustand jetzt, in place ersetzbar
-     ## Wissen     kuratiert — welche Extracts/Research/Analysen zu lesen sind; der Agent schlägt vor, der User bestätigt
-     ## Dokumente  kuratiert — die wichtigen Belege, je eine Zeile MIT Grund
-     ## Fälle      GENERIERT aus `dossier:` der Fälle
-     ## Aufgaben   NIE eine Aufgabe — nur welcher Fall den nächsten Schritt hält
-     KEIN `## Verlauf`, KEINE `## Erledigt (Historie)`: was getan wurde, steht im Fall,
-     was sich geändert hat, im Stand, der Meilenstein in der Chronologie.
-     Werte werden zitiert, nicht kopiert. -->
+<!-- 2–4 Sätze: Worum geht es in diesem Dossier (Gegenstand, grobes Ziel)?
+     KEIN ## Stand (der laufende Status lebt in den Cases) und KEIN ## Aufgaben-Block
+     (ein Dossier trägt niemals Checkboxes; keine ## Verlauf / ## Erledigt-Historie). -->
 
-## Stand
-
-{{Was gilt jetzt zu diesem Gegenstand?}}
-
-## Wissen
-
-<!-- kuratiert: `extract · [[…]] · warum lesen` — nur was jemand wirklich braucht -->
-
-## Dokumente
-
-<!-- kuratiert: `document · [[…]] · warum es wichtig ist` -->
+{{Worum es in diesem Dossier geht — zwei bis vier Sätze.}}
 
 ## Fälle
 
-<!-- GENERIERT — nicht von Hand bearbeiten. -->
+### Aktiv
 
-| Fall | Status | Worum es geht |
-| --- | --- | --- |
+- [[{{CASE-ID}} {{Fall-Titel}}]] (`open`)
 
-## Aufgaben
+### Abgeschlossen
 
-{{Welcher Fall hält den nächsten Schritt? Ein Dossier trägt keine Aufgaben — eine Aufgabe ist die Entscheidung zu handeln, und diese Entscheidung hat einen Fall.}}
+<!-- Abgeschlossene Fälle (`closed`) bleiben in cases/ und wandern hierher. -->
+
+## Grundlagenwissen
+
+<!-- Kuratierte Links zu knowledge/kb/, knowledge/distilled/ und zugehörigen knowledge/masterdata/.
+     Darf leer bleiben, solange noch keine Wissensartikel existieren. -->
+
+## Dokumente
+
+<!-- Nur zentrale Schlüsseldokumente (z. B. Gutachten, Testament, Vertrag) mit kurzem Grund —
+     keine einzelnen Briefe oder laufende Korrespondenz. -->
