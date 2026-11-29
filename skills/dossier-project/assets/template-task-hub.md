@@ -1,21 +1,21 @@
 ---
-description: Alle offenen Aufgaben für {{Projekt}} — aus den Fällen
+description: "Alle offenen Aufgaben für {{Projekt}} — ausschließlich aus cases/"
 type: utility
 created: {{YYYY-MM-DD}}
 updated: {{YYYY-MM-DD}}
 tags:
-- project/{{x}}
+  - project/{{x}}
 topics:
-- '[[+{{Projekt}}]]'
+  - "[[+{{Projekt}}]]"
 ---
 
 # Aufgaben — {{Projekt}}
 
-<!-- KOPF: Die EINE Query des Projekts. Der Router rendert sie nicht noch einmal,
-     sondern zeigt hierher. Am Projekt-Root, nicht in einem Ordner.
-     Erledigtes wird nicht hier gesammelt: was ein Meilenstein war, steht in der Chronologie.
-     Nur cases/ ist eine Aufgabenquelle. {{Projektpfad-RegEx}} steht für den
-     vault-relativen Projektpfad, Regex-Zeichen und Schrägstriche maskiert. -->
+<!-- Englisch: `Tasks {{Projekt}}.md` (`# Tasks — {{Projekt}}`).
+     Die EINE Tasks-Query des Projekts. Der Router (`+{{Projekt}}.md`) dupliziert sie nicht,
+     sondern verlinkt hierher. Am Projekt-Root, nicht in einem Unterordner.
+     Nur `cases/` darf Markdown-Checkboxes enthalten; {{Projektpfad-RegEx}} steht für den
+     vault-relativen Projektpfad (Schrägstriche maskiert, z. B. `projects\/demo`). -->
 
 ```tasks
 not done

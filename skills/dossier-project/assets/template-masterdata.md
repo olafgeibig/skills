@@ -1,24 +1,24 @@
 ---
-description: {{Welchen Bereich diese Stammdaten abdecken — eine Zeile}}
+description: "Stammdaten zu {{Thema}}"
 type: masterdata
-class: contact   # contact | asset | schedule
+class: contact
 created: {{YYYY-MM-DD}}
 updated: {{YYYY-MM-DD}}
 tags:
-- project/{{x}}
+  - project/{{x}}
 topics:
-- '[[+{{Projekt}}]]'
+  - "[[+{{Projekt}}]]"
 ---
 
 # {{Thema}}
 
-<!-- KOPF: Stammdaten sind Werte, die weiter gelten, auch wenn nichts passiert (siehe references/masterdata.md).
-     `class:` trennt `contact` (Gegenseiten & Erreichbarkeit), `asset` (Objekte, Verträge, Konten, laufende Kosten)
-     und `schedule` (nur noch bevorstehende feste Termine).
+<!-- Datei: `knowledge/masterdata/<Thema>.md` (KEIN `status:`, KEIN `case_id:`, KEIN `dossier_id:`).
+     Stammdaten sind Werte, die weiter gelten, auch wenn nichts passiert (`references/masterdata.md`).
+     `class:` = `contact` (Gegenseiten & Erreichbarkeit) | `asset` (Objekte, Verträge, Konten, laufende Kosten) | `schedule` (nur bevorstehende feste Termine).
      Struktur: `##` gruppiert nach Rolle der Gegenseite oder Teil des Objekts, `###` ist der einzelne Eintrag.
      Bei Kontakten steht der Zugangsweg oben („nur per Brief“, „E-Mail nur für Anfragen“).
-     Sie gehören dem User: der Agent liest, zitiert und legt auf Anweisung an — Werte ändert er nicht.
-     In place ersetzen: KEINE Vorgänge, KEIN Status, KEINE Historie, KEINE Aufgaben. -->
+     Nutzereigen: der Agent liest, zitiert per `[[Wikilink]]` und ändert Werte nur auf ausdrückliche Anweisung.
+     In place ersetzen: KEINE Vorgänge, KEIN Status, KEINE Historie, KEINE Aufgaben/Checkboxes (`- [ ]`). -->
 
 ## {{Rolle oder Objektteil, z. B. Behörden / Vertrag}}
 

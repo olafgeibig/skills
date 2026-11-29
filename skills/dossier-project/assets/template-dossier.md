@@ -1,45 +1,40 @@
 ---
-description: {{Der Gegenstand und was daran laufend gilt — eine Zeile}}
+description: "Dossier zu {{Themenbereich — eine Zeile}}"
 type: dossier
+status: active
 created: {{YYYY-MM-DD}}
 updated: {{YYYY-MM-DD}}
 tags:
-- project/{{x}}
+  - project/{{x}}
 topics:
-- '[[+{{Projekt}}]]'
+  - "[[+{{Projekt}}]]"
 ---
 
-# {{Gegenstand}}
+# {{Dossier-Titel}}
 
-<!-- KOPF: Das Dossier endet nie. Es liest sich wie ein MoC über diesen Gegenstand.
-     ## Stand      kuratiert — Zustand jetzt, in place ersetzbar
-     ## Wissen     kuratiert — welche Extracts/Research/Analysen zu lesen sind; der Agent schlägt vor, der User bestätigt
-     ## Dokumente  kuratiert — die wichtigen Belege, je eine Zeile MIT Grund
-     ## Fälle      GENERIERT aus `dossier:` der Fälle
-     ## Aufgaben   NIE eine Aufgabe — nur welcher Fall den nächsten Schritt hält
-     KEIN `## Verlauf`, KEINE `## Erledigt (Historie)`: was getan wurde, steht im Fall,
-     was sich geändert hat, im Stand, der Meilenstein in der Chronologie.
-     Werte werden zitiert, nicht kopiert. -->
+<!-- KEIN `dossier_id:`, KEIN `case_id:`. Identität ist der `[[Wikilink]]`.
+     `status: active | archived` (`archived` bleibt in `dossiers/`, solange geschlossene Fälle darauf verweisen;
+     erst bei 0 eingehenden Links nach `archive/` verschieben).
+     KEIN `## Stand` / `## Status`, KEIN `## Aufgaben` / `## Tasks`, KEINE Checkboxes (`- [ ]`), KEINE Historie.
+     Englisch: `## Cases` (`### Active` / `### Closed`), `## Reference Knowledge`, `## Key Documents`. -->
 
-## Stand
-
-{{Was gilt jetzt zu diesem Gegenstand?}}
-
-## Wissen
-
-<!-- kuratiert: `extract · [[…]] · warum lesen` — nur was jemand wirklich braucht -->
-
-## Dokumente
-
-<!-- kuratiert: `document · [[…]] · warum es wichtig ist` -->
+{{Worum es in diesem Dossier geht und welches Ziel verfolgt wird — 2–4 Sätze.}}
 
 ## Fälle
 
-<!-- GENERIERT — nicht von Hand bearbeiten. -->
+### Aktiv
 
-| Fall | Status | Worum es geht |
-| --- | --- | --- |
+<!-- Ein Case darf in einem oder mehreren Dossiers erscheinen (N:M, gespiegelt in `cases/` `topics:`). -->
+- [[{{CASE-ID}} {{Fall-Titel}}]] (`open`)
 
-## Aufgaben
+### Abgeschlossen
 
-{{Welcher Fall hält den nächsten Schritt? Ein Dossier trägt keine Aufgaben — eine Aufgabe ist die Entscheidung zu handeln, und diese Entscheidung hat einen Fall.}}
+<!-- Abgeschlossene Fälle (`closed`) bleiben in `cases/` und wandern hierher. -->
+
+## Grundlagenwissen
+
+<!-- Kuratierte N:M-Links zu `knowledge/kb/`, `knowledge/distilled/` und zugehörigen `knowledge/masterdata/`. -->
+
+## Dokumente
+
+<!-- Nur zentrale Schlüsseldokumente (z. B. Gutachten, Testament, Vertrag) mit kurzem Grund — keine laufende Korrespondenz. -->

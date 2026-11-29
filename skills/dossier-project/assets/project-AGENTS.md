@@ -1,7 +1,8 @@
 # {{Projekt}} — Projekt-Kontext
 
 <!-- Template. The five sections belong to hermes-projects and are not redefined here;
-     this file only fills them for a dossier-project. Language follows the project's area. -->
+     this file only fills them for a dossier-project (v2.0.0). Language follows the project's area;
+     YAML schema keys/values stay English. -->
 
 ## Zweck
 
@@ -14,34 +15,40 @@ Projektform: vault
 Containertyp: vault
 Projektverzeichnis: dieses Verzeichnis — Einstieg `+{{Projekt}}.md`
 Projekttyp: dossier-project
+case_prefix: {{PREFIX}}
 
 - **Notizen:** dieses Verzeichnis (Vault `{{Vaultname}}`)
 - **Originalablage:** {{Ort je Maschine, falls vorhanden; sonst Zeile weglassen}}
 
-Sprache: {{Sprache}}.
+Sprache: {{Sprache}} (Schemawerte Englisch; Titel, Überschriften und Prosa {{Sprache}}).
 
 ### Verbindliche Skills
 
-Vor der Arbeit `hermes-projects` und `dossier-project` laden.
-Seine Notiztypen und Pflegeregeln gelten; Abweichungen stehen nur hier.
+Vor der Arbeit `hermes-projects`, `dossier-project`, `vault-ops` und `turbovault-use` laden.
+Seine Trennung in **Project Knowledge** (`knowledge/`), **Dossiers** (`dossiers/`) und **Case Knowledge** (`cases/`, `activities/`, `artifacts/`) sowie Review-Gates und TurboVault-Lint gelten; Abweichungen stehen nur hier.
 
 ## Wichtige Ressourcen
 
-<!-- Drei bis sieben Zeiger, jeder mit Grund („vor ... öffnen"). Der Vollbestand steht im MoC. -->
+<!-- Drei bis sieben Zeiger, jeder mit Grund („vor ... öffnen“). Der Vollbestand steht im MoC. -->
 
-- `+{{Projekt}}.md` — Router; hier beginnt die Einordnung
-- `Aufgaben {{Projekt}}.md` — Task-Hub, alle offenen Aufgaben des Projekts
-- `Chronologie {{Projekt}}.md` — die eine Zeitleiste: nur Meilensteine
+- `+{{Projekt}}.md` — Einstiegspunkt (Dossiers, Project Knowledge, aktive Fälle)
+- `Aufgaben {{Projekt}}.md` — Task-Hub, alle offenen Aufgaben aus `cases/` (EN: `Tasks {{Projekt}}.md`)
+- `Chronologie {{Projekt}}.md` — projektweite Meilensteine (EN: `Chronology {{Projekt}}.md`)
+- `knowledge/kb/KB Log {{Projekt}}.md` — Änderungsprotokoll der Knowledge Base (sobald angelegt)
 - {{wichtigste Stammdatum-Notiz}} — {{wofür nachschlagen, statt ein Dokument zu lesen}}
 
 ## Regeln
 
-Notizklassen, Ordnertabelle, Routing und Pflichtabschnitte: Skill `dossier-project`. Hier nur die Abweichungen dieses Projekts:
+Notizklassen, Ordnertabelle, Routing, kalibriertes Review-Gate, `## Quellen`/`## Citations` und Two-Tier-Verifikation: Skill `dossier-project`. Hier nur die projektspezifischen Abweichungen:
 
 Veröffentlichung: {{Ziel oder „keine“}}. Der Bereich `wiki/` gehört nicht zu diesem Projekt.
 
 - {{z. B. Personen-Achse über Tags und Dateinamen; Verwechslungssperren; Root-Ausnahmen mit Grund}}
 - {{z. B. Fristen-Logik, Freigabe-Pflicht, Zahlendisziplin}}
+<!-- Optional — Projektspezifische KB-Promotion-Kriterien (ergänzt Skill-Defaults):
+- **KB-Promotion:** z. B. welche Themen immer in `knowledge/kb/` überführt oder bewusst ausgeschlossen werden. -->
+<!-- Optional — Projektspezifische Verifikations-Gates (verschärft oder lockert Skill-Defaults):
+- **Verifikation:** z. B. Tier-2-Check auch auf jeder `analysis` oder bei jedem Case-Abschluss erzwingen. -->
 
 ## Regeln erweitern
 

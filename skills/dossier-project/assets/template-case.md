@@ -1,29 +1,69 @@
 ---
-description: {{Was der Fall ist — eine Zeile}}
+description: "Case {{CASE-ID}} — {{ein Satz zum Thema und Ziel}}"
 type: case
+case_id: "{{CASE-ID}}"
 status: open
 created: {{YYYY-MM-DD}}
 updated: {{YYYY-MM-DD}}
-dossier: '[[{{Dossier}}]]'
 tags:
-- project/{{x}}
+  - project/{{x}}
 topics:
-- '[[+{{Projekt}}]]'
+  - "[[{{Dossier}}]]"
 ---
 
-# {{Titel}}
+# {{CASE-ID}} {{Titel}}
 
-{{Was dieser Fall ist: worum es geht, wofür er geführt wird, was am Ende dabei herauskommen soll.
-Der Weg gehört nicht hierher — der steht in den Ereignissen.}}
+Dossier: [[{{Dossier}}]]
+
+<!-- KEIN `dossier_id:` — N:M-Zuordnung zu ≥1 Dossier erfolgt über `topics:` (z. B. `["[[Dossier A]]", "[[Dossier B]]"]`)
+     und wird oben als `Dossier:` / `Dossiers:` gespiegelt.
+     `status: open | active | blocked | closed` (`closed` bleibt in `cases/`, nie archivieren).
+     **Strenges YAML:** jeden Skalar mit `: ` in Anführungszeichen setzen.
+     Englisch: `## Status`, `## Context & Foundations`, `## Log`, `## Deliverables`, `## Goal & Acceptance Criteria`, `## Tasks`. -->
+
+{{Ein bis zwei Sätze: Worum geht es in diesem Fall?}}
 
 ## Stand
 
-{{Was gilt jetzt zu diesem Fall? Zwei bis fünf Sätze. Bei `blocked`: woran hängt es und seit wann.}}
+<!-- 2–4 Sätze: Wo stehe ich JETZT? Bei `blocked`: woran hängt es und seit wann.
+     KEINE Chronologie (→ `## Log`), KEIN Fach-/Detailwissen (→ `knowledge/kb/`). -->
 
-## Ereignisse
+{{Aktueller Stand in 2–4 Sätzen.}}
 
-<!-- GENERIERT — nicht von Hand bearbeiten. -->
+## Kontext & Grundlagen
+
+<!-- Warum gibt es diesen Fall, was hängt daran, welches Problem löst er?
+     Detailwissen lebt in `knowledge/kb/` und `knowledge/masterdata/` und wird hier verlinkt. -->
+
+{{Warum dieser Fall geführt wird und woran er hängt.}}
+
+## Log
+
+<!-- Handgepflegte chronologische Liste, NEUESTES OBEN:
+     - YYYY-MM-DD — **<Typ>** [[Link]] — Ergebnis / was sich geändert hat
+     Typen: Document, Transcript, Extract, Research, Analysis, Note, Artifact.
+     Auch 1-Zeilen-Vorgänge ohne eigene Datei sind erlaubt. -->
+
+- {{YYYY-MM-DD}} — **Note** — Fall eröffnet.
+
+## Ergebnisse
+
+<!-- Links zu `artifacts/` sowie zu KB-/Distilled-Notizen, die aus diesem Fall entstanden sind. -->
+
+## Ziel & Abschlusskriterien
+
+<!-- Wann ist dieser Case abgeschlossen? Nummerierte Liste (`1.`, `2.`, …) verwenden —
+     KEINE Markdown-Checkboxes (`- [ ]`), sonst erfasst das Obsidian Tasks Plugin sie als Aufgaben. -->
+
+1. {{Konkretes, prüfbares Abschlusskriterium}}
+
+<!-- Optional (on-demand / per AGENTS.md): ## Verification
+| Kriterium | Urteil | Beleg |
+|---|---|---|
+| 1. ... | true / false / null | [[Quelle]] — "..." | -->
 
 ## Aufgaben
+
+<!-- Neueste Aufgaben immer OBEN. Nur Aufgaben dieses Falls (einziger erlaubter Ort für Checkboxes im Projekt). -->
 
 - [ ] 🆔 {{kurz-id}} {{Aufgabe}} #{{action}}
