@@ -1,40 +1,40 @@
 ---
-description: {{Welcher Themenbereich dieses Dossier ist — eine Zeile}}
+description: "Dossier zu {{Themenbereich — eine Zeile}}"
 type: dossier
-dossier_id: "{{DOSSIER-ID}}"
 status: active
 created: {{YYYY-MM-DD}}
 updated: {{YYYY-MM-DD}}
 tags:
-- project/{{x}}
+  - project/{{x}}
 topics:
-- '[[+{{Projekt}}]]'
+  - "[[+{{Projekt}}]]"
 ---
 
 # {{Dossier-Titel}}
 
-<!-- 2–4 Sätze: Worum geht es in diesem Dossier (Gegenstand, grobes Ziel)?
-     KEIN ## Stand (der laufende Status lebt in den Cases) und KEIN ## Aufgaben-Block
-     (ein Dossier trägt niemals Checkboxes; keine ## Verlauf / ## Erledigt-Historie). -->
+<!-- KEIN `dossier_id:`, KEIN `case_id:`. Identität ist der `[[Wikilink]]`.
+     `status: active | archived` (`archived` bleibt in `dossiers/`, solange geschlossene Fälle darauf verweisen;
+     erst bei 0 eingehenden Links nach `archive/` verschieben).
+     KEIN `## Stand` / `## Status`, KEIN `## Aufgaben` / `## Tasks`, KEINE Checkboxes (`- [ ]`), KEINE Historie.
+     Englisch: `## Cases` (`### Active` / `### Closed`), `## Reference Knowledge`, `## Key Documents`. -->
 
-{{Worum es in diesem Dossier geht — zwei bis vier Sätze.}}
+{{Worum es in diesem Dossier geht und welches Ziel verfolgt wird — 2–4 Sätze.}}
 
 ## Fälle
 
 ### Aktiv
 
+<!-- Ein Case darf in einem oder mehreren Dossiers erscheinen (N:M, gespiegelt in `cases/` `topics:`). -->
 - [[{{CASE-ID}} {{Fall-Titel}}]] (`open`)
 
 ### Abgeschlossen
 
-<!-- Abgeschlossene Fälle (`closed`) bleiben in cases/ und wandern hierher. -->
+<!-- Abgeschlossene Fälle (`closed`) bleiben in `cases/` und wandern hierher. -->
 
 ## Grundlagenwissen
 
-<!-- Kuratierte Links zu knowledge/kb/, knowledge/distilled/ und zugehörigen knowledge/masterdata/.
-     Darf leer bleiben, solange noch keine Wissensartikel existieren. -->
+<!-- Kuratierte N:M-Links zu `knowledge/kb/`, `knowledge/distilled/` und zugehörigen `knowledge/masterdata/`. -->
 
 ## Dokumente
 
-<!-- Nur zentrale Schlüsseldokumente (z. B. Gutachten, Testament, Vertrag) mit kurzem Grund —
-     keine einzelnen Briefe oder laufende Korrespondenz. -->
+<!-- Nur zentrale Schlüsseldokumente (z. B. Gutachten, Testament, Vertrag) mit kurzem Grund — keine laufende Korrespondenz. -->

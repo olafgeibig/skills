@@ -1,12 +1,13 @@
 ---
 name: dossier-project
 description: "Use when running a dossier-project: dossiers and cases."
-version: "1.0.0"
+version: "2.0.0"
 author: Olaf Geibig
 license: MIT
 metadata:
   source: https://github.com/olafgeibig/skills
   hermes:
+    category: personal
     tags:
       - projects
       - knowledge-work
@@ -21,19 +22,17 @@ metadata:
 
 # Dossier Project
 
-A project kind for real-world affairs administered over years: care, health, contracts, estates, an authority's file, a house. It separates **timeless project knowledge** (`knowledge/raw → distilled → kb` plus `masterdata`) from **case-bound operational work** (`cases/`, `activities/`, `artifacts/`), anchored by **dossiers** (`<PREFIX>-D<NN>`) and flat, SQL-friendly scalar **`case_id`** links (`<PREFIX>-<NNN>`).
+A vault project kind for real-world affairs administered over years (care, health, contracts, estates, an authority's file, a house). It separates **Project Knowledge** (`knowledge/raw → distilled → kb` + `masterdata/`) from **Case Knowledge** (`cases/`, `activities/`, `artifacts/`), organized by **N:M Dossiers** (`dossiers/`), guarded by calibrated review gates, unified body `## Citations` / `## Quellen`, two-tier epistemic verification, and 100% TurboVault-native lint (plus standalone `scripts/eml_to_md.py` for `.eml` MIME conversion).
 
-Project setup, manual and Projektform belong to `hermes-projects`; generic note mechanics belong to `vault-ops`; TurboVault calls belong to `turbovault-use`. This skill owns the folders, the `type:`/`status:`/`class:` vocabulary, the dossier and case anatomy, review gates, archive isolation, and `scripts/check.py`.
-
-**Projekttyp `dossier-project`, Containertyp `vault`.** The project sits inside a vault at `projects/<x>/` and is governed inside that subtree only — it never owns a vault of its own. Always read the project's `AGENTS.md` on entry — it declares `case_prefix` (2–6 uppercase letters/digits, e.g. `ERBDI`), language, original storage root per machine, and any local deviations.
+Project setup and Projektform belong to `hermes-projects`; generic note mechanics belong to `vault-ops`; TurboVault calls belong to `turbovault-use`. **Projekttyp `dossier-project`, Containertyp `vault`** under `projects/<x>/`. Always read the project's `AGENTS.md` on entry (`case_prefix`, language, original storage root per machine, optional promotion/verification gates).
 
 ## When to Use
 
-- Set up a `dossier-project` or adopt an existing project onto this kind
-- Triage `inbox/` arrivals into `knowledge/` (timeless) or `activities/` (case-bound)
-- Compile durable facts (`knowledge/kb/`) under the human review gate or maintain `knowledge/masterdata/`
-- Open, log, update, block or close a `case` (`<CASE-ID>`) with `activities/` and export-ready `artifacts/`
-- Validate a project via `scripts/check.py` and TurboVault SQL
+- Set up, adopt, assess version migration (`0.x`/`1.0.0` → `2.0.0`), or onboard Project Knowledge (`grill-me`)
+- Triage `inbox/`, maintain `knowledge/masterdata/`, or compile `raw → distilled → kb` (`fact`)
+- Maintain N:M `dossiers/` and open, log, promote mid-case, block, close, or reopen a `case` (`<CASE-ID>`)
+- File `.eml`/letter correspondence (`scripts/eml_to_md.py`), draft letters, or verify authority channels
+- Run Tier-1/Tier-2 epistemic verification, TurboVault-native lint, or archive retired items
 
 Not for software/product delivery chains (`product-project`), standalone deliverable authoring (`authoring-project`), or multi-domain wikis (`vault-wiki`).
 
@@ -41,133 +40,103 @@ Not for software/product delivery chains (`product-project`), standalone deliver
 
 ```text
 projects/<x>/
-├── +<X>.md                  # type: moc — entry hub (dossiers, KB pointers, active/closed cases)
-├── AGENTS.md                # project manual (Projekttyp, Containertyp, case_prefix, language)
-├── conventions.md           # project-specific standing facts & deviations (optional)
-├── Aufgaben <X>.md          # type: utility — single Tasks query scoped to projects/<x>/cases/
-├── Chronologie <X>.md       # type: utility — project-wide milestones
-├── inbox/                   # unclassified drops (no frontmatter)
-├── knowledge/               # timeless project knowledge (NO case_id prefix)
-│   ├── raw/                 # baseline documents without a case (YYYY-MM-DD <Title>.md)
-│   ├── distilled/           # extracts, research, analyses (Quellen: footer)
-│   ├── kb/                  # atomic curated facts (type: fact, review gate) + KB Log <X>.md
-│   └── masterdata/          # lookup values (type: masterdata, class: contact|asset|schedule)
-├── dossiers/                # curated subject maps (epics; dossier_id: <PREFIX>-D<NN>, no filename prefix)
-├── cases/                   # one flat file per case (<CASE-ID> <Title>.md; scalar dossier_id)
-├── activities/              # case-bound operational work (scalar case_id required)
-│   ├── raw/                 # case originals: mails, transcripts, reports (YYYY-MM-DD <Title>.md)
-│   └── ...                  # case extracts, research, analyses, oral notes (<CASE-ID> YYYY-MM-DD <Title>.md)
-├── artifacts/               # export-ready case work products (<CASE-ID> <Title>.md)
-└── archive/                 # retired notes; excluded from normal retrieval
+├── +<X>.md                # type: moc — entry hub (Dossiers, Project Knowledge, Master Data, Cases)
+├── AGENTS.md              # project manual (Projekttyp, Containertyp, case_prefix, language, gates)
+├── conventions.md         # project-specific standing facts & deviations (optional)
+├── Tasks <X>.md           # type: utility — single tasks query scoped strictly to ^projects/<x>/cases/ (DE: Aufgaben <X>.md)
+├── Chronology <X>.md      # type: utility — project milestones (DE: Chronologie <X>.md)
+├── Bookmarks <X>.md       # type: bookmarks — curated external links (optional)
+├── inbox/                 # unclassified drops (no frontmatter)
+├── knowledge/             # Project Knowledge — general, timeless (NO case_id, NO dossier_id, NO scope)
+│   ├── raw/               # immutable baseline originals (YYYY-MM-DD <Title>.md)
+│   ├── distilled/         # timeless extracts, research & analyses (only when needed)
+│   ├── kb/                # atomic curated facts (type: fact) + KB Log <X>.md (type: utility)
+│   └── masterdata/        # user-owned lookup data (type: masterdata; no status, zero checkboxes)
+├── dossiers/              # N:M subject grouping hubs (<Title>.md; NO case_id, NO dossier_id, zero checkboxes)
+├── cases/                 # Case Knowledge — one flat file per case (<CASE-ID> <Title>.md; ≥1 dossier in topics:)
+├── activities/            # Case Knowledge — case-bound operational work (scalar case_id required)
+│   ├── raw/               # immutable case originals (YYYY-MM-DD <Title>.md, NO <CASE-ID> prefix)
+│   └── ...                # case extracts, research, analyses, oral notes (<CASE-ID> YYYY-MM-DD <Title>.md)
+├── artifacts/             # Case Knowledge — deliverables (<CASE-ID> <Title>.md, clean H1, bottom ## Citations)
+└── archive/               # retired items carrying tag `archived`; excluded from normal retrieval
 ```
-
-- **Timeless vs. case-bound:** Baseline documents and lasting knowledge live in `knowledge/` (never carrying `case_id`). Case emails, transcripts, appraisals arriving in a case, oral notes and case analyses live in `activities/` with scalar `case_id:`.
-- **Originals stay where they arrived:** A report or key email that arrived inside a case stays in `activities/raw/` (never moved on close). Distill lasting insights into `knowledge/distilled/` or `knowledge/kb/` citing that original in the `Quellen:` footer.
-- **Flat `cases/` with Jira-style IDs:** Dossiers carry `dossier_id: "<PREFIX>-D<NN>"` (readable filename without ID prefix); cases sit flat in `cases/<PREFIX>-<NNN> <Title>.md` with scalar `case_id:` and `dossier_id:`. Moving a case to another dossier changes `dossier_id:` + `topics:` and renames zero files.
 
 ## Folders, Types, and Status Matrix
 
-All notes carry `description`, `type`, `updated`, `tags` (`project/<x>`), and `topics:`. Schema values are English; titles, headings and prose follow the language declared in `AGENTS.md`.
+All managed notes carry `description`, `type`, `updated`, `tags` (`project/<x>`), and `topics:`. **Strict YAML rule:** quote **every** YAML scalar containing `: ` (including `description:`, `source:`, `attachment:`). YAML schema keys and values (`type`, `status`, `class`) stay **English**; titles, headings, and prose follow `AGENTS.md`. Provenance lives in body `## Citations` / `## Quellen` (never frontmatter `sources:`); only `raw/` keeps scalar `source:`.
 
-### Timeless Knowledge (`knowledge/`) & Dossiers (`dossiers/`) — no `case_id`
+### Project Knowledge (`knowledge/` — NO `case_id`, NO `dossier_id`, NO `scope`; `topics: ["[[+<X>]]"]`)
 
-| Folder | `type:` | Filename | Additional core fields | Allowed `status:` | Care & trust |
+| Folder | `type:` | Filename pattern | Additional properties | Allowed `status:` |
+|---|---|---|---|---|
+| `knowledge/raw/` | `document`, `transcript` | `YYYY-MM-DD <Title>.md` | `created`, scalar `source`, opt `sha256`, `document_type`, `attachment`, `messages`, `retrieved` | `raw`, `incomplete` |
+| `knowledge/distilled/` | `extract`, `research`, `analysis` | `YYYY-MM-DD <Title>.md` *(or `<Title>.md`)* | `as_of`, opt `superseded_by` | `current`, `superseded` |
+| `knowledge/kb/` | `fact` *(+ `KB Log <X>.md` as `utility`)* | `<Title>.md` | `as_of`, `reviewed_on`, opt `superseded_by` | `draft`, `reviewed`, `stale`, `disputed`, `superseded` |
+| `knowledge/masterdata/` | `masterdata` | `<Title>.md` | `class` (`contact` \| `asset` \| `schedule`) | *(omit `status:`)* |
+
+### Dossiers (`dossiers/` — N:M subject grouping hubs; NO `case_id`, NO `dossier_id`; `topics: ["[[+<X>]]"]`)
+
+| Folder | `type:` | Filename pattern | Additional properties | Allowed `status:` |
+|---|---|---|---|---|
+| `dossiers/` | `dossier` | `<Title>.md` *(no ID prefix)* | *(none — identified by `[[<Title>]]`)* | `active`, `archived` *(stays in `dossiers/` while closed cases link it)* |
+
+### Case Knowledge (`cases/`, `activities/`, `artifacts/` — scalar `case_id` required; NO `dossier_id`)
+
+| Folder | `type:` | Filename pattern | Additional properties | `topics:` | Allowed `status:` |
 |---|---|---|---|---|---|
-| `knowledge/raw/` | `document`, `transcript` | `YYYY-MM-DD <Title>.md` | `created`, optional `source`/`sha256`/`dossier_id` | `raw` | immutable verbatim evidence |
-| `knowledge/distilled/` | `extract`, `research`, `analysis` | `<Title>.md` *(or `YYYY-MM-DD` for repeated `analysis`)* | `as_of`, optional `dossier_id`; evidence in `Quellen:` footer | — | updated in place; obsolete analyses move to `archive/` |
-| `knowledge/kb/` | `fact` | `<Title>.md` | `as_of`, `reviewed_on` (when `reviewed`), optional `dossier_id`; evidence in `Quellen:` footer | `draft`, `reviewed`, `disputed` | current state only (history in `KB Log <X>.md`); agent always writes `draft` |
-| `knowledge/masterdata/` | `masterdata` | `<Title>.md` | `class` (`contact` \| `asset` \| `schedule`) | — | user-owned lookup values (`references/masterdata.md`); no tasks, no history |
-| `dossiers/` | `dossier` | `<Title>.md` | `dossier_id` (`<PREFIX>-D<NN>`) | `active`, `archived` | curated subject map; no checkboxes, no history |
-
-### Case Wrapper (`cases/`, `activities/`, `artifacts/`) — scalar `case_id` required
-
-| Folder | `type:` | Filename | Additional core fields | Allowed `status:` | Notes |
-|---|---|---|---|---|---|
-| `cases/` | `case` | `<CASE-ID> <Title>.md` | `case_id`, scalar `dossier_id` | `open`, `active`, `blocked`, `closed` | `blocked` names blocker in `## Stand`; `closed` stays in `cases/` |
-| `activities/raw/` | `document`, `transcript` | `YYYY-MM-DD <Title>.md` | `case_id`, `created`, optional `source`/`sha256` | `raw` | **no** `<CASE-ID>` filename prefix (triage before assignment); immutable except growing mail threads |
-| `activities/` | `extract`, `research`, `analysis`, `note` | `<CASE-ID> YYYY-MM-DD <Title>.md` | `case_id`; evidence in `Quellen:` footer when derived | — | analogous to `knowledge/distilled/` + `note` for oral events; created only when carrying own substance |
-| `artifacts/` | `artifact` | `<CASE-ID> <Title>.md` | `case_id`, optional frontmatter `sources` | `draft`, `final` | export-ready: no `<CASE-ID>` in H1, no internal wikilinks in body |
-
-Root hubs: `+<X>.md` (`moc`), `Aufgaben <X>.md`, `Chronologie <X>.md`, and `knowledge/kb/KB Log <X>.md` (`utility`). `inbox/` holds markdown without frontmatter. `archive/` holds retired notes carrying tag `archived`.
-
-## Navigation & The Two Hubs
-
-Three-step `topics:` chain — each note points one level up:
-- `dossiers/` and `knowledge/` → `topics: ["[[+<X>]]"]`
-- `cases/` → `dossier_id: "<PREFIX>-D<NN>"`, `topics: ["[[<Dossier>]]"]`
-- `activities/`, `activities/raw/`, `artifacts/` → `case_id: "<CASE-ID>"`, `topics: ["[[<CASE-ID> <Case Title>]]"]`
-
-Add a one-line header pointer directly beneath H1 in `cases/` (`Dossier: [[<Dossier>]]`) and `activities/` (`Case: [[<CASE-ID> <Case Title>]]`) for quick Obsidian navigation. Keep `artifacts/` bodies free of internal wikilinks.
-
-### Case (`cases/<CASE-ID> <Title>.md`)
-
-Fixed section order — scannable current state at the top, criteria and tasks at the bottom:
-
-```text
-# <CASE-ID> <Title>
-Dossier: [[<Dossier>]]
-<1–2 sentences: what this case is about>
-
-## Stand                     2–4 sentences: current state / blocker ONLY (no chronology, no legal detail)
-## Kontext & Grundlagen      why this case exists, what depends on it; links to knowledge/kb/ & masterdata/
-## Log                       hand-maintained, newest first: - YYYY-MM-DD — **<Type>** [[Link]] — outcome
-## Ergebnisse                links to artifacts/ and KB/distilled notes produced by this case (optional)
-## Ziel & Abschlusskriterien numbered list (1., 2., …) — NEVER Markdown checkboxes (- [ ])
-## Aufgaben                  newest tasks FIRST; only tasks belonging to this case
-```
-
-### Dossier (`dossiers/<Title>.md`)
-
-Slim curated subject map — **no** `## Stand` and **no** `## Aufgaben` heading (a dossier carries no checkboxes):
-
-```text
-# <Dossier Title>
-<2–4 sentences: what this subject covers and its general aim>
-
-## Fälle                     hand-maintained ### Aktiv / ### Abgeschlossen lists (completeness-checked)
-## Grundlagenwissen          curated links to knowledge/kb/, knowledge/distilled/ & masterdata/ (may stay empty)
-## Dokumente                 key baseline documents only (appraisal, will, contract — never routine letters)
-```
+| `cases/` | `case` | `<CASE-ID> <Title>.md` | scalar `case_id` | `["[[<Dossier 1>]]", ...]` *(≥1 dossier)* | `open`, `active`, `blocked`, `closed` |
+| `activities/raw/` | `document`, `transcript` | `YYYY-MM-DD <Title>.md` *(NO `<CASE-ID>` prefix)* | scalar `case_id`, `created`, scalar `source`, opt `sha256`, `document_type`, `attachment`, `messages`, `retrieved` | `["[[<CASE-ID> <Case Title>]]"]` | `raw`, `incomplete` |
+| `activities/` | `extract`, `research`, `analysis`, `note` | `<CASE-ID> YYYY-MM-DD <Title>.md` | scalar `case_id`, opt `superseded_by` | `["[[<CASE-ID> <Case Title>]]"]` | `current`, `superseded` |
+| `artifacts/` | `artifact` | `<CASE-ID> <Title>.md` | scalar `case_id`, `reviewed_on`, opt `superseded_by` | `["[[<CASE-ID> <Case Title>]]"]` | `draft`, `reviewed`, `final`, `superseded` |
 
 ## Hard Rules
 
-1. **Human review gate:** Agent-created or agent-edited `fact` notes in `knowledge/kb/` always land as `status: draft` — even when updating a `reviewed` note. Only explicit user approval sets `status: reviewed` + `reviewed_on:`. Log every `kb/` change in `KB Log <X>.md`.
-2. **Evidence lives in `Quellen:` (not duplicated in frontmatter):** `fact`, `extract`, `research`, and `analysis` list their sources once in a trailing `Quellen:` footer (indexed by backlinks — no bloated `sources:` frontmatter array). Only export-ready `artifacts/` keep optional frontmatter `sources:`.
-3. **Originals stay in place & stay verbatim:** Never edit `raw` evidence to "correct" it (exception: extending a growing email thread from a complete newer export — `references/correspondence.md`). Record `source:` relative to the original storage root (never absolute) and `sha256:` when known.
-4. **Brake on note inflation:** Do not create a separate `activities/` summary for a routine two-line email in `activities/raw/` — one line in the case's `## Log` is enough. Only multi-message/substantive threads or reports earn an `extract` in `activities/`.
-5. **Master data belong to the user:** Cite `knowledge/masterdata/` by link; never copy values into `## Stand` and never rewrite a user value without instruction. No procedures, tasks or history in `masterdata/`.
-6. **No tasks outside `cases/` `## Aufgaben`:** Dossiers, `masterdata/`, documents and `## Ziel & Abschlusskriterien` carry zero checkboxes (`- [ ]`). Scope `Aufgaben <X>.md` strictly to `cases/`.
-7. **Verify claims against primary evidence:** Never carry a document-existence claim (receipt, notice, delivery date) or legal citation from curated prose into a letter without checking `raw/` or the current primary text (`gesetze-im-internet` for German federal law). Recompute numeric criticisms programmatically before sending.
-8. **Archive isolation:** Pass `exclude_paths: ["archive/"]` in TurboVault `search`; read `archive/` only on explicit request. Zero active notes may link into `archive/`. Closed cases stay in `cases/` so KB `Quellen:` links into `activities/raw/` never break.
-9. **No empty class folders & no duplicate basenames:** A folder appears with its first note. Basenames must be unique vault-wide (case-insensitive).
+1. **Calibrated review gate:** Substantive agent edits to `fact` notes set `status: draft` and clear `reviewed_on:`; only explicit user approval sets `reviewed` + `reviewed_on:`. **Exception:** pure additive citation confirmation (appending to `## Citations`/`## Quellen` + bumping `as_of:`) or adding a non-substantive see-also link under `## Related`/`## Verwandte Fakten` with zero claim/body substance change preserves `reviewed` and `reviewed_on:`. `artifact` → `reviewed` requires Tier-2 grounding check + human check.
+2. **Topic-first current-state body & conflict handling:** Cut `kb/fact` notes by topic/concept/rule/property (never 1:1 source summaries), cross-link related `kb/fact` and `masterdata/` notes horizontally, keep `fact` at current state only, and log every `kb/` change in `KB Log <X>.md`. Never silently overwrite a `reviewed` fact on contradiction — set `status: disputed` with the conflict callout and surface to the user.
+3. **Unified `## Citations` / `## Quellen` provenance:** List sources in body `## Citations` / `## Quellen` via `[[Wikilinks]]` (or `[Title](url)` for external URLs); never duplicate `sources:` arrays in frontmatter. Large/multi-section raw sources require section, page, timestamp, or short verbatim quote anchors.
+4. **Primary-evidence verification:** Trace critical facts, document-existence claims, figures, dates, and statutory/legal citations back to `raw/` or the current primary text (e.g., `gesetze-im-internet` for German federal law); recompute numeric criticisms programmatically before sending. Run Tier-2 grounding checks before `draft → reviewed`. Never apply an Exhaustion Rule (`null` stays `null`, never `false`).
+5. **Originals stay put & brake on note inflation:** Never edit `raw/` originals (only exception: extending a growing email thread from a complete newer `.eml` export) and never move `activities/raw/` on case close. Never add processing flags to raw frontmatter. Routine two-line emails earn a single bullet in `cases/<ID>.md` `## Log`, not a separate `activities/` note.
+6. **Master data belong to the user:** Cite `knowledge/masterdata/` by `[[Wikilink]]`; never copy lookup values into prose or overwrite them unasked. Keep zero checkboxes and no history in `masterdata/`.
+7. **Zero tasks outside `cases/` & hand-maintained hubs:** Dossiers, `knowledge/`, `activities/`, `artifacts/`, and `## Goal & Acceptance Criteria` (`## Ziel & Abschlusskriterien`) carry zero Markdown checkboxes (`- [ ]`); scope `Tasks`/`Aufgaben <X>.md` strictly to `^projects/<x>/cases/`. Never auto-overwrite Case `## Log` or Dossier `## Cases`/`## Fälle`; verify via flat SQL + `get_links`.
+8. **Single identifier system & strict YAML:** `case_id:` is the sole identifier (strictly in the 4 Case Knowledge folders); Case ↔ Dossier is an N:M wikilink relation (`topics:` ↔ `## Cases`/`## Fälle`, zero `dossier_id:` anywhere). Quote **every** YAML scalar containing `: `.
+9. **Closed cases & archived dossiers stay link-safe:** Never archive `closed` cases or `activities/raw/`. Keep `status: archived` dossiers inside `dossiers/` while closed cases link them (move to `archive/` only at 0 inbound links).
+10. **Archive isolation:** Pass `exclude_paths: ["archive/"]` to TurboVault `search` AND `AND path NOT LIKE 'projects/<x>/archive/%'` in every active-note flat SQL query. Zero active notes may link into `archive/`.
 
 ## Workflows
 
-| Need | Reference |
+| Task | Reference |
 |---|---|
-| Triage `inbox/`, route `knowledge/` vs. `activities/`, compile `raw → distilled → fact` | `references/triage.md` |
-| Write, edit or classify `knowledge/masterdata/`; separate lookup from procedure | `references/masterdata.md` |
-| File mail (export, pasted text or mailbox pull), draft letters, verify authority channels | `references/correspondence.md` |
-| Close or reopen a case, propagate knowledge changes | `references/close-case.md` |
-| Supersede notes, archive retired items, verify isolation | `references/archive.md` |
-| Run `check.py`, TurboVault SQL checks, and link-health gates | `references/validate.md` |
-| Set up a new `dossier-project` | `references/init-project.md` |
-| Adopt a `flat` project or migrate a `dossier-project` `0.x` project to `1.0` | `references/migrate-existing-project.md` |
-| Retrieve candidates, inspect typed link chains or calibrate search | `references/search.md` |
+| Set up, adopt `flat`, assess version migration (`0.x`/`1.0.0` → `2.0.0`), or onboard Project Knowledge (`grill-me`) | `references/init-project.md` |
+| Triage `inbox/`, ingest immutable `raw/`, distill `raw → distilled`, 4-way Delta-Compile into `kb/` | `references/ingest-and-compile.md` |
+| Classify, route, and edit `knowledge/masterdata/` (`contact \| asset \| schedule`; authority → asset → service) | `references/masterdata.md` |
+| Maintain `dossiers/` and `cases/`, log `activities/` & `artifacts/`, mid-case `Promote to KB`, close/reopen cases | `references/case-and-dossier-workflow.md` |
+| File mail (`.eml` via `scripts/eml_to_md.py`, pasted text, mailbox), draft letters, verify authority channels | `references/correspondence.md` |
+| Manage transition phase (`superseded`), archive retired notes, protect KB-cited raw files, verify isolation | `references/archive-and-revise.md` |
+| Run Tier-1/Tier-2 epistemic verification, 12-check TurboVault-native Lint, Semantic Pass, and Retrieval Playbook | `references/verify-and-lint.md` |
 
-Templates live in `assets/`. Read the matching template before creating a note.
+Templates live in `assets/`. Read the matching template before creating a note. For `.eml` MIME conversion run `scripts/eml_to_md.py` (tested via `python3 scripts/test_eml_to_md.py`).
+
+## Validation (TurboVault First)
+
+Every active-note `query_frontmatter_sql` query MUST be **flat single-table SQL** (no nested `SELECT ... FROM files` subqueries) scoped to `WHERE path LIKE 'projects/<x>/%' AND path NOT LIKE 'projects/<x>/archive/%'` (full 12-check checklist in `references/verify-and-lint.md`):
+
+- **Strict YAML & matrix:** Check `type IS NULL` on non-inbox notes (catches unquoted `: ` YAML drops), `inbox/` zero frontmatter, folder↔`type:` (exempting `KB Log <X>.md` as `utility`), zero frontmatter `sources:`, and unconditional `dossier_id IS NULL`.
+- **Identifiers & N:M completeness:** Verify `case_id` absence in `knowledge/`/`dossiers/`, `case_id` presence/uniqueness/prefixes across all 4 Case Knowledge folders, Child→Case (`type != 'case'` ⊆ `get_links(case, "outgoing")`), and N:M Case↔Dossier symmetry (`topics:` dossiers non-empty and `== incoming` dossiers) across all non-archived cases.
+- **Gates, tasks & cascades:** Check `reviewed_on`, `superseded_by`, `status` & `masterdata.class` enums, `masterdata` `status IS NULL`, single-call `query_tasks(path="projects/<x>")` (all tasks under `cases/`), `superseded → stale` cascades, open epistemic queue & `blocked` cases, MoC/Dossier KB indexing, horizontal `kb/fact` linkage, and unprocessed `raw/`.
+- **Graph & archive:** Consume all pages of `graph_report(kind="broken_links")` & `graph_report(kind="isolated_clusters")`, verify `archived` tag via flat SQL, and confirm zero active inbound links into `archive/`.
+
+## Pitfalls
+
+- Do not leave unquoted `: ` in YAML scalars (`description:`, `source:`, `attachment:`) — TurboVault's strict YAML parser silently drops the entire frontmatter block.
+- Do not write nested `NOT IN (SELECT ... FROM files)` GlueSQL subqueries — use flat single-table SQL and compare small ID sets in context.
+- Do not add `dossier_id:`, `scope:`, frontmatter `sources:`, or vault-lint/search Python scripts (`check.py`/`search.py`).
+- Do not archive `closed` cases, `activities/raw/` originals, or `status: archived` dossiers still linked by closed cases.
+- Do not pre-create empty class folders or put `- [ ]` checkboxes anywhere outside `cases/` `## Tasks` / `## Aufgaben`.
+- Do not file agent-authored letters as `document` in `raw/` — they are deliverables (`artifact` in `artifacts/`), carrying no `source:`; only external originals and dispatch evidence belong in `raw/`.
 
 ## Verification
 
-Run `scripts/check.py` (read-only, offline) and TurboVault checks:
-
-```bash
-python3 scripts/check.py --report <vault>/projects/<x>
-python3 scripts/check.py --audit  <vault>/projects/<x>
-```
-
-After changing any script or template, run `python3 scripts/selftest.py`.
-
-- `--report` exits `0`: folder/type/status matrix, `dossier_id` / `case_id` & filename prefixes, `masterdata` `class:`, review gate, `Quellen:` presence, zero checkboxes in `dossiers/`/`masterdata/`/`## Ziel & Abschlusskriterien`, export-ready `artifacts/`, Case `## Log` and Dossier `## Fälle` completeness, `archive/` isolation, and vault-wide unique basenames.
-- `--audit` reviewed: `blocked` cases name blockers, `fact` notes in `draft`/`disputed` surfaced, task hub scoped to `cases/`, `case_prefix` declared in `AGENTS.md`.
-- Link health checked separately via TurboVault `graph_report(kind="broken_links")` (compare `(source_file, target)` pairs before/after moves) plus raw-text sweep for old basenames.
+- Project `AGENTS.md` read (`Projekttyp: dossier-project`, `Containertyp: vault`, `case_prefix`, language, optional overrides).
+- Project Knowledge (`knowledge/`) and Dossiers (`dossiers/`) carry no `case_id`; zero notes carry `dossier_id:`; all 4 Case Knowledge folders carry scalar `case_id:` and link symmetrically via `topics:` ↔ `## Cases`/`## Fälle`.
+- Substantive agent edits to `fact` notes stay `status: draft` until approved; `KB Log <X>.md` logs changes and Tier-2 verification.
+- TurboVault-native 12-check lint, grounding checks, all pages of `graph_report(kind="broken_links")`, and (after script edits) `python3 scripts/test_eml_to_md.py` pass with zero archive leakage.

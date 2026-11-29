@@ -1,32 +1,48 @@
 ---
-description: Einstiegspunkt für {{Projekt}} — Dossiers, Knowledge Base und aktive Fälle
+description: "Einstiegspunkt für {{Projekt}} — Dossiers, Project Knowledge und aktive Fälle"
 type: moc
 status: active
 created: {{YYYY-MM-DD}}
 updated: {{YYYY-MM-DD}}
 tags:
-- project/{{x}}
+  - project/{{x}}
 topics:
-- '[[projects/INDEX]]'
+  - "[[projects/INDEX]]"
 ---
 
 # {{Projekt}}
+
+<!-- Englisch: ## Orientation, ## Dossiers (### Active / ### Archived), ## Project Knowledge (### Facts / ### Master Data), ## Cases.
+     Jeden YAML-Skalar mit `: ` in Anführungszeichen setzen. -->
 
 ## Orientierung
 
 - [[projects/{{x}}/AGENTS|Projekt-Handbuch]]
 - [[Aufgaben {{Projekt}}]]
 - [[Chronologie {{Projekt}}]]
+- [[KB Log {{Projekt}}]]
 
 ## Dossiers
 
-<!-- Eine Zeile pro Dossier: Name + kurzer Gegenstand -->
+### Aktiv
+
+<!-- Eine Zeile pro aktivem Dossier: Name + kurzer Gegenstand -->
 - [[{{Dossier}}]] — {{Gegenstand}}
 
-## Knowledge Base
+### Archiviert
 
-<!-- Kuratierte Einstiege in knowledge/kb/ und knowledge/masterdata/ (sobald vorhanden) -->
+<!-- Dossiers mit `status: archived` bleiben in `dossiers/` und wandern hierher, solange geschlossene Fälle auf sie verweisen. -->
+
+## Project Knowledge
+
+### Fakten (`knowledge/kb/`)
+
+<!-- Kuratierte Einstiege in atomare `fact`-Notizen (sobald vorhanden) -->
+
+### Stammdaten (`knowledge/masterdata/`)
+
+<!-- Kuratierte Einstiege in nutzereigene Nachschlagedaten (sobald vorhanden) -->
 
 ## Fälle
 
-Alle Fälle liegen flach in `cases/` (`{{PREFIX}}-<NNN> <Titel>.md`) und hängen über `dossier_id:` an ihrem Dossier.
+Alle Fälle liegen flach in `cases/` (`{{PREFIX}}-<NNN> <Titel>.md`) und verlinken über `topics:` auf ein oder mehrere Dossiers.

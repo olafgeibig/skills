@@ -1,17 +1,15 @@
-# Master Data
+# Master Data (`knowledge/masterdata/`)
 
-A master data note is what an agent looks up before it acts: the address before the letter, the meter
-number before the call, the appointment before the trip. It is the cheapest thing in the vault to read
-and the most expensive to get wrong, so the decision what belongs in it has to be the same every time.
+A master data note is what an agent looks up before it acts: the address before the letter, the meter number before the call, the appointment before the trip. It is the cheapest thing in the vault to read and the most expensive to get wrong, so the decision what belongs in it must be consistent every time.
 
 ## When to Load
 
 - A value is about to be written into `knowledge/masterdata/`, or an existing entry is edited
-- A fact arrives and it is unclear whether it is a lookup, a KB fact (`knowledge/kb/`), or a procedure
-- A masterdata note has grown prose, a task, a date or a status
+- A fact arrives and it is unclear whether it is a lookup (`masterdata/`), a KB fact (`knowledge/kb/`), or a procedure (`cases/`)
+- A masterdata note has grown prose, a task, a date, or a status
 - A party is new and it is unclear which note takes it
 
-## The test
+## The Test
 
 **A master data value still holds when nothing happens.**
 
@@ -20,112 +18,69 @@ and the most expensive to get wrong, so the decision what belongs in it has to b
 | "Reachable by post only; telephone permanently overloaded." | yes — master data |
 | "E-mail for enquiries only, applications and pleadings not accepted." | yes — master data |
 | "File number 123 IV 456/24." | yes — master data |
-| "Application handed in in person on 14.03.2026." | no — happened once, procedure |
-| "Receipt confirmed on 20.04.2026; no interlocutory orders." | no — procedure |
-| "Fee notice of 10.02.2026 over 240.00 €." | no — procedure |
+| "Application handed in in person on 14.03.2026." | no — happened once, procedure (`cases/`) |
+| "Receipt confirmed on 20.04.2026; no interlocutory orders." | no — procedure (`cases/`) |
+| "Fee notice of 10.02.2026 over 240.00 €." | no — procedure (`cases/`) |
 
-The last one is the sharp edge: **a number that an event produced is not master data.** A fee notice's
-file number, a reference assigned to one application, an amount billed once — they belong to the event
-that produced them, in the case. A number that stays the handle of the party itself — a tax number, a
-customer number, an account, a file number of the ongoing matter — is master data.
+The sharp edge: **a number that an event produced is not master data.** A fee notice's file number, a reference assigned to one application, or an amount billed once belongs to the event in the case. A number that stays the handle of the party itself — a tax number, a customer number, an account, an ongoing file number — is master data.
 
-A note is master data because the user looks things up in it, not because it holds numbers.
+## The Three Classes
 
-## The three classes
-
-`type: masterdata` stays the only type in `knowledge/masterdata/`. A second property narrows it:
+`type: masterdata` stays the only type in `knowledge/masterdata/` (omit `status:`, no `case_id:`, no `dossier_id:`). A second property narrows it:
 
 ```yaml
 type: masterdata
-class: contact   # | asset | schedule
+class: contact   # contact | asset | schedule
 ```
 
 | `class:` | Answers | Holds | Test |
 |---|---|---|---|
-| `contact` | Who deals with me, and how do I reach them? | authorities, courts, insurers, utilities, banks, doctors, clinics, care services, notaries, brokers, tradesmen, funeral services — address, contact persons, telephone, fax, e-mail, file numbers, **the channel one writes through** | could one write to it or call it? |
-| `asset` | What belongs to the subject, what runs on it, and what does it cost? | a house, an account, a vehicle, a household, a pension — with the identifiers, contracts and recurring payments hanging on it | does it carry a number, a payment or an owner? |
-| `schedule` | When is what? | fixed appointments still ahead, with day, time and place | does a date hang on it? |
+| `contact` | Who deals with me, and how do I reach them? | Authorities, courts, insurers, utilities, banks, doctors, clinics, care services, notaries, brokers, tradesmen, funeral services — address, contact persons, phone, fax, e-mail, file numbers, **accepted channel** | Could one write to it or call it? |
+| `asset` | What belongs to the subject, what runs on it, and what does it cost? | A house, an account, a vehicle, a household, a pension — with identifiers, contracts, and recurring payments | Does it carry a number, a payment, or an owner? |
+| `schedule` | When is what? | Fixed appointments still ahead, with day, time, and place | Does a future date hang on it? |
 
-`class` narrows `type`: no other type carries it, it never becomes a folder name and it never replaces
-`type:`. A `schedule` holds what is still coming; an appointment that has passed is a milestone of the
-chronology or a line in a case, not a schedule entry.
+`class:` never becomes a folder name and never replaces `type:`. A `schedule` holds only upcoming appointments; a past appointment belongs in `Chronology`/`Chronologie <X>.md` or a case's `## Log`.
 
-**Direction, not yet enforced.** `type:` is meant to name the folder level — `masterdata`, `raw`,
-`cases` — and `class:` the kind within it: a `raw` note would carry `class: email`, `document` or
-`transcript`. Master data carries `class:` first; the other folders follow one at a time. Until a
-folder is migrated, its `type:` keeps the value the folder table in `SKILL.md` lists — never write a
-`type:` that the table does not allow because the direction says it should exist one day.
-
-## Where a party belongs — the routing order
+## Where a Party Belongs — The Routing Order
 
 One entity, one note. Decide in this order and stop at the first match:
 
-1. **Authority or court?** → the `contact` note for authorities. Always, even when it serves one object
-   only: an authority is competent by law, not by contract, so it belongs to no dossier.
-2. **Contract, account or identifier on an object?** → that object's `asset` note.
-3. **Otherwise** — it works for the user (notary, broker, tradesman, funeral service) → the `contact`
-   note for services.
+1. **Authority or court?** → the `contact` note for authorities. Always, even when it serves one object only: an authority is competent by law, not by contract, so it belongs to no single dossier.
+2. **Contract, account, or identifier on an object?** → that object's `asset` note.
+3. **Otherwise** (works for the user: notary, broker, tradesman, funeral service) → the `contact` note for services.
 
-The order exists because both cheaper axes fail. **Cutting by dossier** duplicates every authority that
-serves two dossiers: the land registry for an estate and for a sale, the tax office for inheritance,
-income and property tax. **Cutting by topic** duplicates every entity that is two things at once: an
-insurer that is also a health matter, a cemetery administration that is also a funeral matter, and it
-forces the same decision again at every new entry, so it drifts. The role of the party is the one
-property that is always single-valued.
-
-**The counterpart of the rule.** A party that works on an object is not part of the object's note.
-Tradesmen, brokers and caretakers named in an asset note move to the `contact` note; the asset note
-keeps what carries a number and a payment. The mirror image: a contract block in a contact note (an
-insurer's customer number beside the doctor's telephone) belongs to the asset note, and the contact
-note links to it.
+**Counterpart rule:** A party that works on an object is not part of the object's note. Tradesmen, brokers, and caretakers live in the `contact` note; the `asset` note keeps what carries a number and a payment. Mirror image: a contract block (an insurer's customer number) belongs in the `asset` note, and the `contact` note links to it.
 
 ## Structure
 
-`##` groups by the **role of the party** — authority, court, insurer, utility, money, health, trade,
-funeral — or by the **part of the object**. `###` is the entry: one party or one asset, named as one
-would address it. A note with entries and no `##` is unfinished, not compact.
+- `##` groups by the **role of the party** (authority, court, insurer, utility, money, health, trade, funeral) or by the **part of the object**.
+- `###` is the entry: one party or one asset, named as one would address it.
+- Lead every contact entry with **the accepted channel** (*post only*, *e-mail for enquiries only*, *electronic legal traffic opened*) — not buried in a footnote.
+- Replace values in place and bump `updated:`. Never accumulate inline history, dates of change, or "previously".
+- Quote any YAML scalar containing `: `.
 
-An entry that is read before every contact leads with what decides how to reach the party — the
-channel — not with a footnote at the bottom: *post only, telephone permanently overloaded*,
-*e-mail for enquiries only, applications not accepted*, *electronic legal traffic opened*.
+## What Does Not Belong
 
-Values are replaced in place. `updated:` moves; the body does not accumulate versions, dates of
-change or "previously".
-
-## What does not belong
-
-| Not this | It belongs |
+| Not this | Where it belongs |
 |---|---|
-| procedure — applied for, submitted, confirmed, refused, when, by which channel | the case: its `## Stand`, or the document that carries it |
-| status — "not yet decided", "not yet chosen", "still missing" | the `## Stand` of the case |
-| a task — "keys have to be returned" | `## Aufgaben` of a case |
-| history — a `## Verlauf`, an "erledigt" list, the old value | nowhere; the current value replaces it |
-| a document — a power of attorney, a contract, a letter | `knowledge/raw/` (baseline) or `activities/raw/` (case-bound) as `document`, however many personal details it carries |
-| the state of a matter | a case; a masterdata note with no value to look up is a case in the wrong folder |
+| Procedure (applied for, submitted, confirmed, refused, when, by which channel) | The case (`## Status`/`## Stand` or `## Log`) or the raw document |
+| Status ("not yet decided", "still missing") | The case's `## Status` / `## Stand` |
+| A task ("keys have to be returned") | `## Tasks` / `## Aufgaben` of the case (zero checkboxes in `masterdata/`) |
+| History (`## Verlauf`, "erledigt" list, old values) | Nowhere — replace with current value |
+| A document (power of attorney, contract, letter) | `knowledge/raw/` (baseline) or `activities/raw/` (case-bound) as `document` |
 
-## The project decides its notes
+## Project Ownership & Validation
 
-Which notes exist, and which area belongs to which note and class, is the project's business, not this
-reference's: it stands in the project's `conventions.md`, read before a masterdata note is created or
-edited. Two projects with the same kind of estate still split their authorities differently, and a
-rule that named notes here would be wrong in half of them.
+Which specific `masterdata/` notes exist is the project's business (declared in `conventions.md`). The vault-wide constant is the routing order above and one entity in one note. Master data belong to the user: agents read and cite by `[[Wikilink]]` (and heading anchor when long) and create or update values only on explicit user instruction.
 
-The vault-wide constant is only this: the routing order above, and one entity in exactly one note.
-Where a case needs a value, it links the note — and when the note is long, the exact heading.
-
-## Checking
-
-`check.py --report` validates folder (`knowledge/masterdata/`), `type: masterdata`, `class:` (`contact | asset | schedule`), absence of `case_id:`, and absence of tasks and history.
+Validate via TurboVault (`references/verify-and-lint.md` Checks 3, 6, 8):
+- Flat SQL confirms `class IN ('contact', 'asset', 'schedule')`, `status IS NULL`, `case_id IS NULL`, and `dossier_id IS NULL`.
+- `query_tasks(path="projects/<x>")` confirms zero checkboxes in `knowledge/masterdata/`.
 
 ## Pitfalls
 
-- Recording an event because it carries a number. The date, the amount and the file number of a notice
-  are one fact: the notice. The case holds it.
-- Writing the useful sentence into the note and the value into a table. The channel ("post only") is the
-  most useful line a contact note has; it is not decoration.
-- Copying a value that another note owns. Master data is cited, never mirrored: a `## Stand` says "the
-  account in `[[Finanzen]]`", it does not repeat the IBAN.
-- Growing a note instead of splitting it. When `##` groups pass a dozen entries, the note is a
-  candidate for a second note of the same class under a different subject — never for a longer list.
-- Treating `class:` as a type. It never appears in the folder table, never becomes a folder, and a
-  `type: contact` is a defect.
+- Recording a one-off notice's fee or reference number as master data — one-off event figures belong in the case.
+- Copying a lookup value into case prose instead of linking `[[Masterdata Note]]` (and heading).
+- Growing one note past a dozen `##` groups instead of splitting into a second note of the same class.
+- Treating `class:` as a `type:` (`type: contact` is invalid).
+- Writing phone numbers, e-mail or URL handles as `[[…]]` wikilinks (`[[tel:+49…]]`) — a wikilink registers as a link target and surfaces as a broken link in `graph_report`; write handles as plain text or `[text](url)` external links.
