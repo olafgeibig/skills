@@ -3,6 +3,7 @@ change_id: 20261127-product-project-v0.2.0
 date: 2026-11-27
 branch: edit/product-project-v0.2.0
 status: draft
+case_ref: "akademeia: projects/epistemic-kb-projects/cases/EKB-001 Epistemic Workflows for product-project.md"
 affected_skills:
   - product-project (0.1.0 -> 0.2.1)
 ---

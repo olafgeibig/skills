@@ -1,5 +1,5 @@
 ---
-description: Aufgabenübersicht / Chronologie / KB Log für <Project Name>
+description: "Aufgabenübersicht / Chronologie / KB Log für <Project Name>"
 type: utility
 status: active
 updated: YYYY-MM-DD

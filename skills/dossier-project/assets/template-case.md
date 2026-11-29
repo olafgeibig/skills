@@ -17,7 +17,7 @@ Dossier: [[{{Dossier}}]]
 
 <!-- KEIN `dossier_id:` — N:M-Zuordnung zu ≥1 Dossier erfolgt über `topics:` (z. B. `["[[Dossier A]]", "[[Dossier B]]"]`)
      und wird oben als `Dossier:` / `Dossiers:` gespiegelt.
-     `status: open | active | blocked | closed` (`closed` bleibt in `cases/`, nie archivieren).
+     `status: draft | open | active | blocked | closed` (`draft` = geparktes Backlog mit 0 Deliverables und 0 Aufgaben-Checkboxes; `closed` bleibt in `cases/`, nie archivieren).
      **Strenges YAML:** jeden Skalar mit `: ` in Anführungszeichen setzen.
      Englisch: `## Status`, `## Context & Foundations`, `## Log`, `## Deliverables`, `## Goal & Acceptance Criteria`, `## Tasks`. -->
 

@@ -1,5 +1,5 @@
 ---
-description: Artefakt zu <CASE-ID> — <ein Satz zum Inhalt>
+description: "Artefakt zu <CASE-ID> — <ein Satz zum Inhalt>"
 type: artifact
 case_id: "<CASE-ID>"
 status: draft

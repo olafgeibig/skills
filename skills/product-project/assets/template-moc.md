@@ -1,5 +1,5 @@
 ---
-description: Einstiegspunkt für <Project Name> — Knowledge Base und Cases
+description: "Einstiegspunkt für <Project Name> — Knowledge Base und Cases"
 type: moc
 status: active
 updated: YYYY-MM-DD
@@ -37,7 +37,11 @@ topics:
 
 ### Aktive Cases
 
-<!-- Links zu Cases mit status: open | active (simple & complex) -->
+<!-- Links zu Cases mit status: open | active (simple, medium & complex) -->
+
+### Entwürfe
+
+<!-- Englisch: ### Draft Cases — geparkte Backlog-Cases mit status: draft (0 Deliverables, 0 Aufgaben-Checkboxes) -->
 
 ### Abgeschlossene Cases
 

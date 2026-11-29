@@ -28,11 +28,13 @@ A dossier is a slim, curated **N:M subject map** for a long-lived subject area (
    ORDER BY case_id
    ```
 2. Create `cases/<CASE-ID> <Title>.md` from `assets/template-case.md`:
-   - Set `type: case`, scalar `case_id: "<CASE-ID>"`, `status: open`, and **no `dossier_id:`**.
+   - Set `type: case`, scalar `case_id: "<CASE-ID>"`, `status: draft` or `status: open`, and **no `dossier_id:`**:
+     - `draft` — parked, unprioritized backlog idea or bookmark. Zero deliverables started and **zero `- [ ]` checkboxes** in `## Tasks` / `## Aufgaben` (keeps `Tasks`/`Aufgaben <X>.md` clean).
+     - `open` — accepted, committed case ready to start.
    - Set `topics:` to **≥1 dossier wikilink** (e.g. `["[[Erbschaft Dieter]]"]` or `["[[Erbschaft Dieter]]", "[[Haus Dieter]]"]`) and mirror it in the one-line header pointer directly beneath H1 (`Dossier: [[<Dossier>]]` or `Dossiers: [[<Dossier 1>]], [[<Dossier 2>]]`).
    - Quote every YAML scalar containing `: ` (including `description:`).
 3. Define concrete **Goal & Acceptance Criteria** (`## Goal & Acceptance Criteria` / `## Ziel & Abschlusskriterien`) using a **numbered list (`1.`, `2.`, …)** — **never** Markdown checkboxes (`- [ ]`), so the Obsidian Tasks plugin does not capture criteria as tasks.
-4. Add the case under `### Active` / `### Aktiv` in **each linked dossier's** `## Cases` / `## Fälle` (and in `+<X>.md` if active cases are surfaced there).
+4. Add the case under `### Draft` / `### Entwürfe` (`status: draft`) or `### Active` / `### Aktiv` (`status: open | active | blocked`) in **each linked dossier's** `## Cases` / `## Fälle` (and in `+<X>.md` under `### Draft Cases` / `### Entwürfe` or `### Active Cases` / `### Aktive Fälle` if cases are surfaced there).
 
 ### Case 6-Section Anatomy (`cases/<CASE-ID> <Title>.md`)
 
@@ -52,6 +54,8 @@ Dossier: [[<Dossier>]]   (or Dossiers: [[<Dossier 1>]], [[<Dossier 2>]])
 ## 3. Working on a Case (`activities/raw/`, `activities/`, `artifacts/`)
 
 Every file across all 4 Case Knowledge folders (`cases/`, `activities/raw/`, `activities/`, `artifacts/`) MUST carry scalar `case_id: "<CASE-ID>"` (and **never** `dossier_id:`). Child folders set `topics: ["[[<CASE-ID> <Case Title>]]"]` (omitting `[[+<X>]]` and dossiers).
+
+- **Starting work (`open` → `active`):** Set `status: active` + `updated:`, keep the entry under `### Active` / `### Aktiv` in each linked dossier (it already sits there alongside `open`) and refresh its inline status marker in the dossier line; the first substantive work earns a `## Log` entry.
 
 - **Raw case inputs (`activities/raw/`):** Immutable arrived letters, `.eml` threads (`references/correspondence.md`), appraisals, or transcripts. Named `YYYY-MM-DD <Title>.md` (**no** `<CASE-ID>` filename prefix; `type: document | transcript`, `status: raw | incomplete`, `case_id:`, scalar `source`, opt `sha256`). Originals stay permanently in place — never move them on close.
 - **Distilled case activities (`activities/`):** Named `<CASE-ID> YYYY-MM-DD <Title>.md` (`case_id:`, `type: extract | research | analysis | note`, `status: current | superseded`, optional `superseded_by`), with a one-line `Case: [[<CASE-ID> <Case Title>]]` pointer directly under H1 and body `## Citations` / `## Quellen` when derived.

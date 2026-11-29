@@ -3,6 +3,7 @@ change_id: 20261128-dossier-project-epistemic-workflows
 date: 2026-11-28
 branch: edit/dossier-project-epistemic-workflows
 status: draft
+case_ref: "akademeia: projects/epistemic-kb-projects/cases/EKB-002 Epistemic Dossier Project.md"
 affected_skills:
   - dossier-project (1.0.0 -> 2.0.0)
 ---

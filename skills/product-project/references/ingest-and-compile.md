@@ -80,14 +80,44 @@ Reconcile each atomic claim against existing `fact` notes:
 
 1. **Confirm (Satisfied, body unchanged):** Append source to `## Citations` / `## Quellen`, bump `as_of:`, **keep `status: reviewed` and `reviewed_on:` untouched**, and log one line in `KB Log <X>.md`.
 2. **Expand / Refine:** Rewrite body in place to current state only, update `## Citations` / `## Quellen` and `as_of:`, reset `status: draft` and clear `reviewed_on:`, and log in `KB Log <X>.md`.
-3. **Contradict (Refuted):** Never silently overwrite a `reviewed` fact. Set `status: disputed`, add the conflicting source to `## Citations` / `## Quellen`, insert the conflict callout directly under H1, log in `KB Log <X>.md`, and surface to the user:
-   ```markdown
-   > [!warning] Disputed — awaiting human resolution
-   > - **Existing claim:** <claim A> ([[Source A]] — "<short verbatim quote>")
-   > - **Conflicting claim:** <claim B> ([[Source B]] — "<short verbatim quote>")
-   > - **Resolution needed:** Which claim reflects current truth?
-   ```
+3. **Contradict (Refuted):** Never silently overwrite a `reviewed` fact.
+   - **Whole-note or non-anchored conflict:** Set `status: disputed`, add the conflicting source to `## Citations` / `## Quellen`, insert the conflict callout directly under H1, log in `KB Log <X>.md`, and surface to the user:
+     ```markdown
+     > [!warning] Disputed — awaiting human resolution
+     > - **Existing claim:** <claim A> ([[Source A]] — "<short verbatim quote>")
+     > - **Conflicting claim:** <claim B> ([[Source B]] — "<short verbatim quote>")
+     > - **Resolution needed:** Which claim reflects current truth?
+     ```
+   - **Scoped claim conflict (on opt-in `### CLM-xx <Short Title>` notes):** When only a subset of claims is contested while sibling claims remain verified, preserve `status: reviewed` + `reviewed_on:`, increment integer `open_contradictions:` in frontmatter, add `### CTR-xx <Short Title>` under `## Contradictions` / `## Widersprüche` with the conflict callout referencing `CLM-xx`, log in `KB Log <X>.md`, and surface to the user.
 4. **New (Unknown):** Create from `assets/template-fact.md` (`scope: domain | solution`, `status: draft`, `## Citations` / `## Quellen`), link from `+<X>.md`, and log in `KB Log <X>.md`.
+
+### Opt-in Claim & Contradiction Heading Anchors (`kb/fact`)
+
+For dense, high-stakes, or frequently cited `fact` notes (simple notes keep bulleted `## Facts`), structure atomic claims and scoped disputes with stable local H3 headings:
+
+```markdown
+## Facts
+
+### CLM-01 <Short Claim Title>
+Atomic, grounded claim statement...
+
+## Contradictions   <!-- DE: ## Widersprüche -->
+
+### CTR-01 <Short Contradiction Title>
+> [!warning] Disputed (affects `CLM-01`)
+> - **Existing claim:** ...
+> - **Conflicting claim:** ...
+```
+
+- **ID & heading stability:** Use zero-padded ≥2-digit IDs (`CLM-01`, `CTR-01`, …) followed by a single space and concise title. IDs are **append-only** — never reuse or renumber retired `CLM-xx` or `CTR-xx` IDs. Treat cited heading titles as immutable; before any rename or note split, find all citing `HeadingRef` links via flat SQL (trailing space prevents `#CLM-01` matching `#CLM-010`):
+  ```sql
+  SELECT source, target FROM links
+  WHERE link_type = 'HeadingRef'
+    AND (target LIKE '<Fact Basename>#CLM-01 %'
+      OR target LIKE '%/<Fact Basename>#CLM-01 %')
+  ```
+- **Targeted retrieval:** Fetch a single claim with `read_note(path=..., heading_equals="CLM-01 <Short Claim Title>", heading_level=3)` (exact, case-sensitive match).
+- **Resolution lifecycle for `### CTR-xx`:** Once a human resolves a contradiction, update the affected `CLM-xx` claim to current truth, **delete** the resolved `### CTR-xx` block (preserving current-state-only body; remove `## Contradictions` / `## Widersprüche` when empty), log the resolution in `KB Log <X>.md`, keep the retired `CTR-xx` ID unused, and decrement `open_contradictions:` (set `0` or omit when zero disputes remain).
 
 **Post-compile horizontal enrichment pass:** A compile is not done until new or updated `kb/fact` notes link **horizontally** to related `kb/fact` and `knowledge/masterdata/` notes (inline or under `## Related` / `## Verwandte Fakten`). When adding a new topic `fact`, add concise see-also cross-links in 2–3 closely related existing `kb/fact` notes where meaningful (keeping `reviewed` untouched if only a see-also link is added, or batching with substantive edits).
 

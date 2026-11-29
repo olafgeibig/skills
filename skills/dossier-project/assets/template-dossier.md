@@ -16,7 +16,7 @@ topics:
      `status: active | archived` (`archived` bleibt in `dossiers/`, solange geschlossene Fälle darauf verweisen;
      erst bei 0 eingehenden Links nach `archive/` verschieben).
      KEIN `## Stand` / `## Status`, KEIN `## Aufgaben` / `## Tasks`, KEINE Checkboxes (`- [ ]`), KEINE Historie.
-     Englisch: `## Cases` (`### Active` / `### Closed`), `## Reference Knowledge`, `## Key Documents`. -->
+     Englisch: `## Cases` (`### Active` / `### Draft` / `### Closed`), `## Reference Knowledge`, `## Key Documents`. -->
 
 {{Worum es in diesem Dossier geht und welches Ziel verfolgt wird — 2–4 Sätze.}}
 
@@ -26,6 +26,10 @@ topics:
 
 <!-- Ein Case darf in einem oder mehreren Dossiers erscheinen (N:M, gespiegelt in `cases/` `topics:`). -->
 - [[{{CASE-ID}} {{Fall-Titel}}]] (`open`)
+
+### Entwürfe
+
+<!-- Englisch: ### Draft — geparkte Backlog-Fälle mit `status: draft` (0 Deliverables, 0 Aufgaben-Checkboxes). -->
 
 ### Abgeschlossen
 

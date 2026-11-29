@@ -1,5 +1,5 @@
 ---
-description: Requirement zu <CASE-ID> — <ein Satz zum Ziel/Auslöser>
+description: "Requirement zu <CASE-ID> — <ein Satz zum Ziel/Auslöser>"
 type: requirement
 case_id: "<CASE-ID>"
 origin: feature

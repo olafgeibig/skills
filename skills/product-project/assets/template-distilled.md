@@ -1,5 +1,5 @@
 ---
-description: Destillation / Aktivität — <kurze Einordnung>
+description: "Destillation / Aktivität — <kurze Einordnung>"
 type: extract
 status: current
 as_of: YYYY-MM-DD

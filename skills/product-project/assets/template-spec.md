@@ -1,11 +1,11 @@
 ---
-description: Spezifikation zu <CASE-ID>
+description: "Spezifikation zu <CASE-ID>"
 type: spec
 case_id: "<CASE-ID>"
 status: draft
 updated: YYYY-MM-DD
 reviewed_on: ""
-concept: "[[<CASE-ID> CON-a Titel]]"
+concept: "[[<CASE-ID> CON Titel]]"
 evaluation: "[[<CASE-ID> EVA Titel]]"
 implementation_status: ""
 ticket: ""
@@ -18,6 +18,8 @@ topics:
 # <CASE-ID> SPEC <Titel>
 
 <!-- status (Dokument): draft | reviewed | active | stale (Tier-2 Grounding Check vor draft → reviewed).
+     medium-Case: `evaluation:` weglassen und auf `[[<CASE-ID> CON Titel]]` verweisen.
+     complex-Case: `concept:` (`CON-x`) und `evaluation:` (`EVA`) sind Pflicht.
      implementation_status (Team-Umsetzung, optional): planned | in-progress | implemented (erst bei implemented erfolgt State-Delta-Compile nach knowledge/kb/).
      ticket (optional): Jira-Key oder URL. -->
 

@@ -1,5 +1,5 @@
 ---
-description: Kuratierter Projektfakt zu <Thema>
+description: "Kuratierter Projektfakt zu <Thema>"
 type: fact
 scope: domain
 status: draft
@@ -17,11 +17,14 @@ topics:
 
 <!-- scope: domain | solution.
      status: draft | reviewed | stale | disputed | superseded.
+     Optionaler Integer-Skalar `open_contradictions:` (weglassen oder 0 wenn konfliktfrei; >= 1 für offene `### CTR-xx`-Blöcke bei opt-in `### CLM-xx`-Ankern).
      Kalibriertes Review-Gate: Substanzielle Agent-Edits setzen status: draft (und leeren reviewed_on);
      nur menschliche Freigabe setzt reviewed + reviewed_on.
      Ausnahme: Rein additive Quellenbestätigung (Ergänzung in ## Quellen + as_of-Bump ohne Body-Änderung) erhält reviewed + reviewed_on.
      Nur Ist-Zustand im Body — keine Inline-Historie; Änderungen im KB Log <X>.md dokumentieren.
-     Bei Widerspruch gegen reviewed-Fakt nicht überschreiben, sondern status: disputed setzen und Callout direkt unter H1 einfügen:
+     Bei Widerspruch gegen reviewed-Fakt nicht überschreiben:
+     - Ohne CLM-Anker / Kernthese betroffen: status: disputed setzen und Callout direkt unter H1 einfügen.
+     - Bei opt-in `### CLM-01 <Kurztitel>`-Ankern: status: reviewed + reviewed_on erhalten, `open_contradictions:` hochzählen und `### CTR-01 <Kurztitel>` unter `## Widersprüche` (EN: `## Contradictions`) mit Callout anlegen; nach menschlicher Klärung CTR-Block löschen (ID nie wiederverwenden), im KB Log dokumentieren und `open_contradictions:` reduzieren/entfernen.
      > [!warning] Disputed — awaiting human resolution
      > - **Existing claim:** <claim A> ([[Source A]] — "<short verbatim quote>")
      > - **Conflicting claim:** <claim B> ([[Source B]] — "<short verbatim quote>")

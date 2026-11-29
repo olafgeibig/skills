@@ -10,7 +10,7 @@ Use this reference for two-tier epistemic verification (Knowledge Grounding and 
 
 1. **Primary — Knowledge Grounding & Contradiction Check (`mode: grounding`):**
    Verifies that every factual claim in a target note is supported by its `## Citations` / `## Quellen` (and primary `raw/` evidence for critical facts, figures, and dates) with zero *bare assertions* and no contradiction against active `reviewed` facts in `knowledge/kb/`.
-   - **Default Tier-2 triggers:** `knowledge/kb/` `draft` facts before `draft → reviewed` (including mid-case/close promotions), `artifacts/` and `product/` `SPEC` before `draft → reviewed`, and periodic semantic lint.
+   - **Default Tier-2 triggers:** `knowledge/kb/` `draft` facts before `draft → reviewed` (including mid-case/close promotions), `product/` `CON-x` drafts before `EVA` (`complex`) and `CON` before `draft → reviewed` (`medium`), `artifacts/` and `product/` `SPEC` before `draft → reviewed`, and periodic semantic lint.
    - **Selective Tier-2 triggers:** Decision-bearing `activities/` (`analysis` / `research`) used as input for deliverables, evaluations, specs, or KB promotions, and dense or high-stakes `knowledge/distilled/` notes.
 2. **Secondary — Constraint Satisfaction Check (`mode: constraints`):**
    Verifies whether candidate solutions or a case satisfy every `requirement` constraint or numbered `## Goal & Acceptance Criteria` item.
@@ -62,12 +62,33 @@ Use this reference for two-tier epistemic verification (Knowledge Grounding and 
 
 ## Part 2 — 100% TurboVault-Native Lint Cycle
 
-**Mandatory scoping prefix for EVERY `query_frontmatter_sql` query over active notes:**
-`WHERE path LIKE 'projects/<x>/%' AND path NOT LIKE 'projects/<x>/archive/%'`
+**Three mandatory SQL rules for EVERY query below:**
+1. Scope every active-note query with `WHERE path LIKE 'projects/<x>/%' AND path NOT LIKE 'projects/<x>/archive/%'`.
+2. **Flat single-table SQL ONLY** — never write nested `NOT IN (SELECT ... FROM files)` subqueries (GlueSQL hits its 10s timeout on medium/large vaults); fetch small flat result sets and compare sets in context.
+3. **GlueSQL `COALESCE` null-safety:** In GlueSQL, `TRUE OR NULL` collapses to falsy when an optional column is missing/`NULL`. Always wrap optional columns in `COALESCE(<col>, '') = ''` or `COALESCE(<col>, 0) > 0` instead of `(<col> IS NULL OR <col> = '')` or bare `OR <col> > 0`.
 
-### 1. Deterministic Pass (TurboVault Tools Only)
+**Bulk link-graph shortcut (Checks 2, 4, 9, 10, 11, 12):** the `links` table is the same flat single-table SQL surface as `files`/`tags` — one paged query replaces per-note `get_links` sweeps:
 
-- **Check 1 — Superseded cascades (`→ stale`):**
+```sql
+SELECT source, target, link_type, is_valid FROM links
+WHERE source LIKE 'projects/<x>/%'
+ORDER BY source, target
+```
+Page with `LIMIT`/`OFFSET` until exhausted (`source` is the linking note's full path; `target` is the raw link text as written, sometimes with a `#heading` suffix for `HeadingRef`). Keep per-note `get_links` when inspecting one note's own chain.
+
+### 1. Deterministic Pass (12 Checks — TurboVault Tools Only)
+
+- **Check 1 — Strict-YAML `type IS NULL` guard:**
+  ```sql
+  SELECT path, type FROM files
+  WHERE path LIKE 'projects/<x>/%'
+    AND path NOT LIKE 'projects/<x>/archive/%'
+    AND path NOT LIKE 'projects/<x>/inbox/%'
+    AND COALESCE(type, '') = ''
+  ```
+  Ignore only `AGENTS.md`, `conventions.md`, `README.md`, `INDEX.md`. Any other hit indicates missing `type:` OR malformed YAML (most commonly unquoted `: ` in `description:` or `source:`) that caused TurboVault to drop frontmatter silently. Quote **every** YAML scalar containing `: `.
+
+- **Check 2 — Superseded cascades (`→ stale`):**
   ```sql
   SELECT path, type, superseded_by FROM files
   WHERE path LIKE 'projects/<x>/%' AND path NOT LIKE 'projects/<x>/archive/%'
@@ -75,7 +96,7 @@ Use this reference for two-tier epistemic verification (Knowledge Grounding and 
   ```
   For each returned path, call `get_links(path, direction="incoming")`. Any active `knowledge/kb/` `fact` still referencing it becomes `status: stale` (logged in `KB Log <X>.md`); any active `spec` whose `evaluation` is `superseded` becomes `status: stale`.
 
-- **Check 2 — Missing `case_id` across ALL 5 Case Knowledge folders:**
+- **Check 3 — Missing `case_id` across ALL 5 Case Knowledge folders:**
   ```sql
   SELECT path, type FROM files
   WHERE (path LIKE 'projects/<x>/cases/%'
@@ -83,66 +104,87 @@ Use this reference for two-tier epistemic verification (Knowledge Grounding and 
       OR path LIKE 'projects/<x>/artifacts/%'
       OR path LIKE 'projects/<x>/product/%')
     AND path NOT LIKE 'projects/<x>/archive/%'
-    AND (case_id IS NULL OR case_id = '')
+    AND COALESCE(case_id, '') = ''
   ```
   *(Note: `activities/%` covers both `activities/` and `activities/raw/`.)*
 
-- **Check 3 — Case completeness:**
-  For each active `case`:
+- **Check 4 — Case completeness & zero tasks in `draft` cases:**
+  For active cases (`status IN ('open', 'active')` — intentionally excluding `status = 'draft'`):
   ```sql
-  SELECT path, case_id FROM files
+  SELECT path, case_id, status FROM files
   WHERE path LIKE 'projects/<x>/cases/%'
     AND path NOT LIKE 'projects/<x>/archive/%'
-    AND status IN ('open', 'active')
+    AND status IN ('draft', 'open', 'active')
   ```
-  Query all active files with that `case_id` and compare against `get_links(case_path, direction="outgoing")`; alert on any unlinked file.
+  For each `open` / `active` case, query all active files with that `case_id` and compare against `get_links(case_path, direction="outgoing")`; alert on any unlinked file. In addition, run `query_tasks(path="projects/<x>/cases")` and flag any `- [ ]` task whose path belongs to a `status = 'draft'` case.
 
-- **Check 4 — Review, decision & supersession date/link gates:**
+- **Check 5 — Review, decision & supersession date/link gates (`COALESCE`-safe):**
   ```sql
   SELECT path, type, status, reviewed_on, decided_on, superseded_by FROM files
   WHERE path LIKE 'projects/<x>/%' AND path NOT LIKE 'projects/<x>/archive/%'
-    AND ((status = 'reviewed' AND (reviewed_on IS NULL OR reviewed_on = ''))
-      OR (type = 'evaluation' AND status = 'decided' AND (decided_on IS NULL OR decided_on = ''))
-      OR (status = 'superseded' AND (superseded_by IS NULL OR superseded_by = '')))
+    AND ((COALESCE(status, '') = 'reviewed' AND COALESCE(reviewed_on, '') = '')
+      OR (COALESCE(type, '') = 'evaluation' AND COALESCE(status, '') = 'decided' AND COALESCE(decided_on, '') = '')
+      OR (COALESCE(status, '') = 'superseded' AND COALESCE(superseded_by, '') = ''))
   ```
+  *(Covers `fact`, `artifact`, `spec`, and `medium`-flow `concept` notes with `status: reviewed`.)*
 
-- **Check 5 — Mandatory scalar `product/` relations & enum hygiene:**
+- **Check 6 — Mandatory scalar `product/` relations (`medium` vs. `complex`) & enum hygiene:**
+  Run two flat queries and validate in context:
   ```sql
-  SELECT path, type, requirement, concept, evaluation FROM files
+  SELECT case_id, case_kind, status FROM files
+  WHERE path LIKE 'projects/<x>/cases/%'
+    AND path NOT LIKE 'projects/<x>/archive/%'
+  ```
+  ```sql
+  SELECT path, type, case_id, status, requirement, concept, evaluation FROM files
   WHERE path LIKE 'projects/<x>/product/%'
     AND path NOT LIKE 'projects/<x>/archive/%'
-    AND ((type IN ('concept', 'evaluation') AND (requirement IS NULL OR requirement = ''))
-      OR (type = 'spec' AND (concept IS NULL OR concept = '' OR evaluation IS NULL OR evaluation = '')))
   ```
-  Also check valid enums for `fact.scope` (`domain` | `solution`), `requirement.origin` (`feature` | `problem` | `compliance` | `initiative`), `case.case_kind` (`simple` | `complex`), `spec.implementation_status` (`planned` | `in-progress` | `implemented` or empty), and `masterdata.class` (`people` | `system` | `schedule` | `glossary`).
+  - For `complex` cases: require `concept.requirement`, `evaluation.requirement`, `spec.concept`, and `spec.evaluation`.
+  - For `medium` cases: require `spec.concept` only; `concept.requirement` and `spec.evaluation` are omitted, and zero `requirement`/`evaluation` notes may exist under that `case_id`.
+  - Check valid enums: `fact.scope` (`domain` | `solution`), `requirement.origin` (`feature` | `problem` | `compliance` | `initiative`), `case.case_kind` (`simple` | `medium` | `complex`), `case.status` (`draft` | `open` | `active` | `done` | `rejected`), `concept.status` (`draft` | `reviewed` | `evaluated`), `spec.implementation_status` (`planned` | `in-progress` | `implemented` or empty), and `masterdata.class` (`people` | `system` | `schedule` | `glossary`).
 
-- **Check 6 — `knowledge/masterdata/` checkbox & status hygiene:**
+- **Check 7 — `knowledge/masterdata/` checkbox & status hygiene:**
   ```sql
   SELECT path, status, class FROM files
   WHERE path LIKE 'projects/<x>/knowledge/masterdata/%'
     AND path NOT LIKE 'projects/<x>/archive/%'
-    AND (status IS NOT NULL AND status != '')
+    AND status IS NOT NULL
   ```
   And run `query_tasks(path="projects/<x>/knowledge/masterdata")` confirming zero checkboxes.
 
-- **Check 7 — Open epistemic queue:**
+- **Check 8 — Open epistemic queue (`COALESCE`-safe):**
   ```sql
-  SELECT path, scope, status, as_of FROM files
+  SELECT path, scope, status, open_contradictions, as_of FROM files
   WHERE path LIKE 'projects/<x>/knowledge/kb/%'
     AND path NOT LIKE 'projects/<x>/archive/%'
     AND type = 'fact'
-    AND status IN ('draft', 'stale', 'disputed')
+    AND (status IN ('draft', 'stale', 'disputed') OR COALESCE(open_contradictions, 0) > 0)
   ```
 
-- **Check 8 — Archive isolation:**
+- **Check 9 — Archive isolation:**
   Query `SELECT path FROM files WHERE path LIKE 'projects/<x>/archive/%'`. For each archived path, call `get_links(path, direction="incoming")` and verify zero links originate outside `projects/<x>/archive/`.
 
-- **Check 9 — MoC index completeness, horizontal `kb/fact` linkage & unprocessed `raw/` (advisory):**
+- **Check 10 — MoC index completeness, horizontal `kb/fact` linkage & unprocessed `raw/` (advisory):**
   - Compare active `knowledge/kb/` `fact` and `knowledge/masterdata/` files against `get_links("projects/<x>/+<X>.md", direction="outgoing")` to surface unindexed KB notes.
   - Once `knowledge/kb/` holds ≥2 facts, check `get_links(fact_path, direction="outgoing")` to ensure each `fact` carries at least one horizontal link to another `knowledge/kb/` or `knowledge/masterdata/` note (preventing vertical source-summary silos).
   - Advisory: For `knowledge/raw/` files with `status = 'raw'`, call `get_links(raw_path, direction="incoming")` — zero links from `knowledge/distilled/` or `knowledge/kb/` identifies unprocessed raw sources without mutating raw frontmatter.
-- **Check 10 — Graph & age signals:**
-  Run `graph_report(kind="broken_links")` and `graph_report(kind="isolated_clusters")` (filtered to `projects/<x>/`), plus `find_stale_notes` as an advisory age signal.
+
+- **Check 11 — Graph & age signals:**
+  Consume all pages of `graph_report(kind="broken_links")` and `graph_report(kind="isolated_clusters")` (filtered to `projects/<x>/`), plus `find_stale_notes` as an advisory age signal.
+
+- **Check 12 — `[[Target#Anchor]]` integrity & basename-clash check (covers `kb/fact`, `knowledge/masterdata/`, and all project `HeadingRef` links):**
+  1. **Fetch `HeadingRef` rows & catch unclosed `[[` defects:**
+     ```sql
+     SELECT source, target, is_valid FROM links
+     WHERE source LIKE 'projects/<x>/%'
+       AND source NOT LIKE 'projects/<x>/archive/%'
+       AND link_type = 'HeadingRef'
+     ```
+     Inspect returned rows in agent context (no GlueSQL newline escapes): flag any row where `is_valid = false`, or where `target` contains a newline (`\n`) or `[[` (unclosed `[[` parsed across lines).
+  2. **Detect vault-wide basename clashes:** For each distinct bare stem (the part before `#`, when it contains no `/`), run flat vault-wide SQL `SELECT path FROM files WHERE path LIKE '%/<stem>.md' OR path = '<stem>.md'`. If `count > 1`, flag the clash and disambiguate via specific note naming or path-qualified `[[projects/<x>/.../<stem>#Anchor]]`.
+  3. **Verify exact target heading:** For each resolved `(target_path, anchor)`, call `read_note(path=target_path, heading_equals=anchor)` (exact, case-sensitive). Flag a broken anchor whenever `sections_matched == 0`.
+  4. **Check same-document `[[#Heading]]` anchors:** Because TurboVault's `links` table omits same-document anchors, verify any `[[#Heading]]` inside touched or reviewed notes directly via `read_note` during Tier-2 grounding or review.
 
 ### 2. Semantic Pass (Tier-2 Verifier Subagent / Agent Audit)
 

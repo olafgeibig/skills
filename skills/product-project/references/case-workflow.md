@@ -13,11 +13,14 @@ Use this reference when opening, working on, promoting from, checking, or closin
    ```
 2. Choose `case_kind:`:
    - `simple` — investigation, incident, compliance check, stakeholder alignment → `activities/` + `artifacts/`.
-   - `complex` — full product or security solution development → `product/` chain (`requirement → concept → evaluation → spec`) + optional `activities/` and `artifacts/`.
-   - A `simple` case can be promoted to `complex` later by changing `case_kind: complex` and adding `product/` notes under the same `case_id`.
-3. Create `cases/<CASE-ID> <Title>.md` from `assets/template-case.md` (`type: case`, `case_id`, `case_kind`, `status: open`).
+   - `medium` — focused design/enhancement with a single solution path where the case's `## Goal & Acceptance Criteria` serves as the requirement → `product/` `CON → SPEC` (+ optional `activities/` and `artifacts/`), omitting `REQ` and `EVA`.
+   - `complex` — full product or security solution development with competing options or formal decision gate → full `product/` chain (`requirement → concept → evaluation → spec`) + optional `activities/` and `artifacts/`.
+   - Promotion in place (`simple → medium → complex`) is always allowed by updating `case_kind:` and adding `product/` notes under the same `case_id`.
+3. Create `cases/<CASE-ID> <Title>.md` from `assets/template-case.md` (`type: case`, `case_id`, `case_kind`, and `status: draft` or `status: open`):
+   - `draft` — parked, unprioritized backlog idea or bookmark. Zero deliverables started and **zero `- [ ]` checkboxes** in `## Tasks` / `## Aufgaben` (keeps `Tasks <X>.md` noise-free).
+   - `open` — accepted, committed case queued to start; participates in active-case tracking and completeness checks.
 4. Define concrete **Goal & Acceptance Criteria** (`## Goal & Acceptance Criteria` / `## Ziel & Abnahmekriterien`) using a numbered list (`1.`, `2.`, …), **never** Markdown checkboxes (`- [ ]`), so the Obsidian Tasks plugin does not capture acceptance criteria as personal tasks.
-5. Add the case to **Active Cases** in `+<X>.md`.
+5. Add the case in `+<X>.md` under **Draft Cases** / **Entwürfe** (`status: draft`) or **Active Cases** / **Aktive Cases** (`status: open | active`).
 
 ## 2. Working on a Case (`activities/` and `artifacts/`)
 

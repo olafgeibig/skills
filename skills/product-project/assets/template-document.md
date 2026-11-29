@@ -1,5 +1,5 @@
 ---
-description: Primärquelle — <kurze Einordnung von Herkunft und Inhalt>
+description: "Primärquelle — <kurze Einordnung von Herkunft und Inhalt>"
 type: document
 status: raw
 created: YYYY-MM-DD

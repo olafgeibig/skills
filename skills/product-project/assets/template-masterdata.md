@@ -1,5 +1,5 @@
 ---
-description: Stammdaten zu <Thema> (Lookup-Werte, vom User gepflegt)
+description: "Stammdaten zu <Thema> (Lookup-Werte, vom User gepflegt)"
 type: masterdata
 class: people
 updated: YYYY-MM-DD
