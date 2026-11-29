@@ -28,11 +28,13 @@ A dossier is a slim, curated **N:M subject map** for a long-lived subject area (
    ORDER BY case_id
    ```
 2. Create `cases/<CASE-ID> <Title>.md` from `assets/template-case.md`:
-   - Set `type: case`, scalar `case_id: "<CASE-ID>"`, `status: open`, and **no `dossier_id:`**.
+   - Set `type: case`, scalar `case_id: "<CASE-ID>"`, `status: draft` or `status: open`, and **no `dossier_id:`**:
+     - `draft` — parked, unprioritized backlog idea or bookmark. Zero deliverables started and **zero `- [ ]` checkboxes** in `## Tasks` / `## Aufgaben` (keeps `Tasks`/`Aufgaben <X>.md` clean).
+     - `open` — accepted, committed case ready to start.
    - Set `topics:` to **≥1 dossier wikilink** (e.g. `["[[Erbschaft Dieter]]"]` or `["[[Erbschaft Dieter]]", "[[Haus Dieter]]"]`) and mirror it in the one-line header pointer directly beneath H1 (`Dossier: [[<Dossier>]]` or `Dossiers: [[<Dossier 1>]], [[<Dossier 2>]]`).
    - Quote every YAML scalar containing `: ` (including `description:`).
 3. Define concrete **Goal & Acceptance Criteria** (`## Goal & Acceptance Criteria` / `## Ziel & Abschlusskriterien`) using a **numbered list (`1.`, `2.`, …)** — **never** Markdown checkboxes (`- [ ]`), so the Obsidian Tasks plugin does not capture criteria as tasks.
-4. Add the case under `### Active` / `### Aktiv` in **each linked dossier's** `## Cases` / `## Fälle` (and in `+<X>.md` if active cases are surfaced there).
+4. Add the case under `### Draft` / `### Entwürfe` (`status: draft`) or `### Active` / `### Aktiv` (`status: open | active | blocked`) in **each linked dossier's** `## Cases` / `## Fälle` (and in `+<X>.md` under `### Draft Cases` / `### Entwürfe` or `### Active Cases` / `### Aktive Fälle` if cases are surfaced there).
 
 ### Case 6-Section Anatomy (`cases/<CASE-ID> <Title>.md`)
 

@@ -1,5 +1,5 @@
 ---
-description: Case <CASE-ID> — <ein Satz zum Thema und Ziel>
+description: "Case <CASE-ID> — <ein Satz zum Thema und Ziel>"
 type: case
 case_id: "<CASE-ID>"
 case_kind: simple
@@ -13,8 +13,8 @@ topics:
 
 # <CASE-ID> <Titel>
 
-<!-- case_kind: simple | complex.
-     status: open | active | done | rejected (done bleibt in cases/, nie archivieren).
+<!-- case_kind: simple | medium | complex (medium = Case → Concept → Spec ohne REQ/EVA).
+     status: draft | open | active | done | rejected (draft = geparktes Backlog ohne Deliverables und mit 0 Checkboxes in ## Aufgaben; done bleibt in cases/, nie archivieren).
      Jede Datei, die zu diesem Case gehört (activities/raw/, activities/, artifacts/, product/), trägt case_id: "<CASE-ID>" im Frontmatter. -->
 
 ## Kurzfassung

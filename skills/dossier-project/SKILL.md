@@ -1,7 +1,7 @@
 ---
 name: dossier-project
 description: "Use when running a dossier-project: dossiers and cases."
-version: "2.0.0"
+version: "2.1.0"
 author: Olaf Geibig
 license: MIT
 metadata:
@@ -71,7 +71,7 @@ All managed notes carry `description`, `type`, `updated`, `tags` (`project/<x>`)
 |---|---|---|---|---|
 | `knowledge/raw/` | `document`, `transcript` | `YYYY-MM-DD <Title>.md` | `created`, scalar `source`, opt `sha256`, `document_type`, `attachment`, `messages`, `retrieved` | `raw`, `incomplete` |
 | `knowledge/distilled/` | `extract`, `research`, `analysis` | `YYYY-MM-DD <Title>.md` *(or `<Title>.md`)* | `as_of`, opt `superseded_by` | `current`, `superseded` |
-| `knowledge/kb/` | `fact` *(+ `KB Log <X>.md` as `utility`)* | `<Title>.md` | `as_of`, `reviewed_on`, opt `superseded_by` | `draft`, `reviewed`, `stale`, `disputed`, `superseded` |
+| `knowledge/kb/` | `fact` *(+ `KB Log <X>.md` as `utility`)* | `<Title>.md` | `as_of`, `reviewed_on`, opt `superseded_by`, opt integer `open_contradictions` | `draft`, `reviewed`, `stale`, `disputed`, `superseded` |
 | `knowledge/masterdata/` | `masterdata` | `<Title>.md` | `class` (`contact` \| `asset` \| `schedule`) | *(omit `status:`)* |
 
 ### Dossiers (`dossiers/` — N:M subject grouping hubs; NO `case_id`, NO `dossier_id`; `topics: ["[[+<X>]]"]`)
@@ -84,7 +84,7 @@ All managed notes carry `description`, `type`, `updated`, `tags` (`project/<x>`)
 
 | Folder | `type:` | Filename pattern | Additional properties | `topics:` | Allowed `status:` |
 |---|---|---|---|---|---|
-| `cases/` | `case` | `<CASE-ID> <Title>.md` | scalar `case_id` | `["[[<Dossier 1>]]", ...]` *(≥1 dossier)* | `open`, `active`, `blocked`, `closed` |
+| `cases/` | `case` | `<CASE-ID> <Title>.md` | scalar `case_id` | `["[[<Dossier 1>]]", ...]` *(≥1 dossier)* | `draft`, `open`, `active`, `blocked`, `closed` |
 | `activities/raw/` | `document`, `transcript` | `YYYY-MM-DD <Title>.md` *(NO `<CASE-ID>` prefix)* | scalar `case_id`, `created`, scalar `source`, opt `sha256`, `document_type`, `attachment`, `messages`, `retrieved` | `["[[<CASE-ID> <Case Title>]]"]` | `raw`, `incomplete` |
 | `activities/` | `extract`, `research`, `analysis`, `note` | `<CASE-ID> YYYY-MM-DD <Title>.md` | scalar `case_id`, opt `superseded_by` | `["[[<CASE-ID> <Case Title>]]"]` | `current`, `superseded` |
 | `artifacts/` | `artifact` | `<CASE-ID> <Title>.md` | scalar `case_id`, `reviewed_on`, opt `superseded_by` | `["[[<CASE-ID> <Case Title>]]"]` | `draft`, `reviewed`, `final`, `superseded` |
@@ -92,7 +92,7 @@ All managed notes carry `description`, `type`, `updated`, `tags` (`project/<x>`)
 ## Hard Rules
 
 1. **Calibrated review gate:** Substantive agent edits to `fact` notes set `status: draft` and clear `reviewed_on:`; only explicit user approval sets `reviewed` + `reviewed_on:`. **Exception:** pure additive citation confirmation (appending to `## Citations`/`## Quellen` + bumping `as_of:`) or adding a non-substantive see-also link under `## Related`/`## Verwandte Fakten` with zero claim/body substance change preserves `reviewed` and `reviewed_on:`. `artifact` → `reviewed` requires Tier-2 grounding check + human check.
-2. **Topic-first current-state body & conflict handling:** Cut `kb/fact` notes by topic/concept/rule/property (never 1:1 source summaries), cross-link related `kb/fact` and `masterdata/` notes horizontally, keep `fact` at current state only, and log every `kb/` change in `KB Log <X>.md`. Never silently overwrite a `reviewed` fact on contradiction — set `status: disputed` with the conflict callout and surface to the user.
+2. **Topic-first current-state body & conflict handling:** Cut `kb/fact` notes by topic/concept/rule/property (never 1:1 source summaries), cross-link related `kb/fact` and `masterdata/` notes horizontally, keep `fact` at current state only, and log every `kb/` change in `KB Log <X>.md`. Never silently overwrite a `reviewed` fact on contradiction — for non-anchored or core-thesis conflicts set `status: disputed` with the conflict callout; for scoped disputes on opt-in `### CLM-xx <Short Title>` anchors, add `### CTR-xx <Short Title>` under `## Contradictions` / `## Widersprüche` and increment integer `open_contradictions:` while preserving `reviewed` on unaffected claims. Surface all disputes to the user.
 3. **Unified `## Citations` / `## Quellen` provenance:** List sources in body `## Citations` / `## Quellen` via `[[Wikilinks]]` (or `[Title](url)` for external URLs); never duplicate `sources:` arrays in frontmatter. Large/multi-section raw sources require section, page, timestamp, or short verbatim quote anchors.
 4. **Primary-evidence verification:** Trace critical facts, document-existence claims, figures, dates, and statutory/legal citations back to `raw/` or the current primary text (e.g., `gesetze-im-internet` for German federal law); recompute numeric criticisms programmatically before sending. Run Tier-2 grounding checks before `draft → reviewed`. Never apply an Exhaustion Rule (`null` stays `null`, never `false`).
 5. **Originals stay put & brake on note inflation:** Never edit `raw/` originals (only exception: extending a growing email thread from a complete newer `.eml` export) and never move `activities/raw/` on case close. Never add processing flags to raw frontmatter. Routine two-line emails earn a single bullet in `cases/<ID>.md` `## Log`, not a separate `activities/` note.
@@ -118,20 +118,20 @@ Templates live in `assets/`. Read the matching template before creating a note. 
 
 ## Validation (TurboVault First)
 
-Every active-note `query_frontmatter_sql` query MUST be **flat single-table SQL** (no nested `SELECT ... FROM files` subqueries) scoped to `WHERE path LIKE 'projects/<x>/%' AND path NOT LIKE 'projects/<x>/archive/%'` (full 12-check checklist in `references/verify-and-lint.md`):
+Every active-note `query_frontmatter_sql` query MUST be **flat single-table SQL** (no nested `SELECT ... FROM files` subqueries), use **`COALESCE(<col>, '') = ''` / `COALESCE(<col>, 0) > 0`** for optional columns (GlueSQL collapses `TRUE OR NULL` to falsy), and scope to `WHERE path LIKE 'projects/<x>/%' AND path NOT LIKE 'projects/<x>/archive/%'` (full 13-check checklist in `references/verify-and-lint.md`):
 
-- **Strict YAML & matrix:** Check `type IS NULL` on non-inbox notes (catches unquoted `: ` YAML drops), `inbox/` zero frontmatter, folder↔`type:` (exempting `KB Log <X>.md` as `utility`), zero frontmatter `sources:`, and unconditional `dossier_id IS NULL`.
-- **Identifiers & N:M completeness:** Verify `case_id` absence in `knowledge/`/`dossiers/`, `case_id` presence/uniqueness/prefixes across all 4 Case Knowledge folders, Child→Case (`type != 'case'` ⊆ `get_links(case, "outgoing")`), and N:M Case↔Dossier symmetry (`topics:` dossiers non-empty and `== incoming` dossiers) across all non-archived cases.
-- **Gates, tasks & cascades:** Check `reviewed_on`, `superseded_by`, `status` & `masterdata.class` enums, `masterdata` `status IS NULL`, single-call `query_tasks(path="projects/<x>")` (all tasks under `cases/`), `superseded → stale` cascades, open epistemic queue & `blocked` cases, MoC/Dossier KB indexing, horizontal `kb/fact` linkage, and unprocessed `raw/`.
-- **Graph & archive:** Consume all pages of `graph_report(kind="broken_links")` & `graph_report(kind="isolated_clusters")`, verify `archived` tag via flat SQL, and confirm zero active inbound links into `archive/`.
+- **Strict YAML & matrix:** Check `COALESCE(type, '') = ''` on non-inbox notes (catches unquoted `: ` YAML drops), `inbox/` zero frontmatter, folder↔`type:` (exempting `KB Log <X>.md` as `utility`), zero frontmatter `sources:`, and unconditional `dossier_id IS NULL`.
+- **Identifiers & N:M completeness:** Verify `case_id` absence in `knowledge/`/`dossiers/`, `case_id` presence/uniqueness/prefixes across all 4 Case Knowledge folders, Child→Case (`type != 'case'` ⊆ `get_links(case, "outgoing")`), and N:M Case↔Dossier symmetry (`topics:` dossiers non-empty and `== incoming` dossiers) across all non-archived cases (`draft`, `open`, `active`, `blocked`, `closed`).
+- **Gates, tasks & cascades:** Check `reviewed_on`, `superseded_by` via `COALESCE`, `status` & `masterdata.class` enums, `masterdata` `status IS NULL`, single-call `query_tasks(path="projects/<x>")` (all tasks under non-`draft` `cases/`), `superseded → stale` cascades, open epistemic queue (`OR COALESCE(open_contradictions, 0) > 0`) & `blocked` cases, MoC/Dossier KB indexing, horizontal `kb/fact` linkage, and unprocessed `raw/`.
+- **Graph, anchors & archive:** Consume all pages of `graph_report(kind="broken_links")` & `graph_report(kind="isolated_clusters")`, verify `HeadingRef` anchor integrity & vault-wide basename clashes (Check 13), verify `archived` tag via flat SQL, and confirm zero active inbound links into `archive/`.
 
 ## Pitfalls
 
 - Do not leave unquoted `: ` in YAML scalars (`description:`, `source:`, `attachment:`) — TurboVault's strict YAML parser silently drops the entire frontmatter block.
-- Do not write nested `NOT IN (SELECT ... FROM files)` GlueSQL subqueries — use flat single-table SQL and compare small ID sets in context.
+- Do not write nested `NOT IN (SELECT ... FROM files)` GlueSQL subqueries or bare `OR <optional_col> > 0` / `IS NULL OR = ''` predicates — use flat single-table SQL with `COALESCE(...)` (GlueSQL collapses `TRUE OR NULL` to falsy).
 - Do not add `dossier_id:`, `scope:`, frontmatter `sources:`, or vault-lint/search Python scripts (`check.py`/`search.py`).
 - Do not archive `closed` cases, `activities/raw/` originals, or `status: archived` dossiers still linked by closed cases.
-- Do not pre-create empty class folders or put `- [ ]` checkboxes anywhere outside `cases/` `## Tasks` / `## Aufgaben`.
+- Do not pre-create empty class folders or put `- [ ]` checkboxes anywhere outside non-`draft` `cases/` `## Tasks` / `## Aufgaben`.
 - Do not file agent-authored letters as `document` in `raw/` — they are deliverables (`artifact` in `artifacts/`), carrying no `source:`; only external originals and dispatch evidence belong in `raw/`.
 
 ## Verification

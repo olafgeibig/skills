@@ -1,5 +1,5 @@
 ---
-description: Evaluation zu <CASE-ID> — Entscheidung über Lösungsansätze
+description: "Evaluation zu <CASE-ID> — Entscheidung über Lösungsansätze"
 type: evaluation
 case_id: "<CASE-ID>"
 status: draft

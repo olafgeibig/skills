@@ -46,3 +46,7 @@ topics:
 ## Fälle
 
 Alle Fälle liegen flach in `cases/` (`{{PREFIX}}-<NNN> <Titel>.md`) und verlinken über `topics:` auf ein oder mehrere Dossiers.
+
+### Entwürfe
+
+<!-- Englisch: ### Draft Cases — geparkte Backlog-Fälle mit status: draft (0 Deliverables, 0 Aufgaben-Checkboxes; verlinken weiterhin auf ≥1 Dossier) -->

@@ -1,8 +1,9 @@
 ---
-description: Lösungsansatz CON-a für <CASE-ID>
+description: "Lösungsansatz für <CASE-ID>"
 type: concept
 case_id: "<CASE-ID>"
 status: draft
+reviewed_on: ""
 updated: YYYY-MM-DD
 requirement: "[[<CASE-ID> REQ Titel]]"
 tags:
@@ -11,10 +12,10 @@ topics:
   - "[[<CASE-ID> Case-Titel]]"
 ---
 
-# <CASE-ID> CON-a <Titel>
+# <CASE-ID> CON <Titel>
 
-<!-- status: draft | evaluated.
-     Ob das Konzept gewählt oder verworfen wurde, steht ausschließlich in evaluation.chosen. -->
+<!-- medium-Case: Dateiname <CASE-ID> CON <Titel>.md, `requirement:` weglassen, status: draft | reviewed (mit reviewed_on:).
+     complex-Case: Dateiname <CASE-ID> CON-a <Titel>.md, `requirement:` Pflicht, status: draft | evaluated (gewählt/verworfen steht ausschließlich in evaluation.chosen). -->
 
 ## Kurzfassung
 
