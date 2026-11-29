@@ -2,7 +2,7 @@
 change_id: 20261129-ekb-003-workflow-lint-anchors
 date: 2026-11-29
 branch: edit/ekb-003-workflow-lint-anchors
-status: draft
+status: reviewed
 case_ref: "akademeia: projects/epistemic-kb-projects/cases/EKB-003 Product-Project Workflow and Lint Hardening.md"
 affected_skills:
   - product-project (0.3.1 -> 0.4.0)
