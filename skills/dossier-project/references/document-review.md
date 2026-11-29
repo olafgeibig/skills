@@ -1,0 +1,23 @@
+# Source-Document Review (Contracts, Notices, Invoices)
+
+Use this reference when a case requires analyzing a counterparty document — contract, amendment, authority notice, invoice — for defects, contradictions, and open points, ending in a clarification list for the counterpart. Intake and filing of the original: `references/ingest-and-compile.md` (plus the project's `document-intake` flow); note mechanics: `references/case-and-dossier-workflow.md`.
+
+## Procedure
+
+1. **Map before judging.** Convert long-form sources first (`smart-document-converter`), read the converted text once, then work from a line-anchored map built with `execute_code` (slice on `§`/headings, checkbox glyphs `☒ ☐`, amounts, dates) instead of re-reading long passages per question.
+2. **Rebuild every figure** in `execute_code` before writing down any monetary claim: components → stated totals, and stated totals minus third-party shares → own share, checked in both directions. State the reconciliation result even when it confirms the document — a confirmed figure closes the point instead of riding into the letter as an "error".
+3. **Run the internal-consistency sweep** below; record each hit with its clause/section anchor.
+4. **Split defects from questions and deadlines.** Defects = what the counterpart must correct; questions = what the user must decide or confirm; every period or deadline named in the document gets its own line with date and remaining time.
+5. **Write the clarification list** as an `activities/` `analysis` note (`<CASE-ID> YYYY-MM-DD <Title>.md`, linked in case `## Log`). Shared points first (`gemeinsam`/`shared`), then one block per subject whenever the review covers several persons or entities — merge points identical across subjects instead of repeating them per person. Per point: **what** (with §/page anchor) + **why it matters** + the concrete ask.
+
+## Internal-Consistency Sweep
+
+Cross-check in both directions (listed-but-missing AND present-but-unlisted/unmarked); each hit becomes a clarification point:
+
+- **Clause contradictions:** operative checkboxes vs. narrative clauses (e.g. a ticked time-limited entry contradicted by an "unlimited duration" clause).
+- **Annex completeness:** the contract's annex list vs. the annexes actually attached.
+- **Party data:** names, dates of birth, addresses repeated in the main body and every annex must agree.
+- **Execution:** every named party has a signature block, and the counterpart's own copy is signed — an unsigned counterpart copy leaves withdrawal/termination clocks unresolved.
+- **Unfilled mandatory fields:** blank dates, amounts, bank data, or preprinted reference numbers (which may already be active in the counterpart's systems); flag each and ask which are intentional.
+- **Identifier consistency:** same entity spelled with differing addresses, e-mail variants, or named controller/affiliate across annexes.
+- **Overbroad standing clauses:** blanket assignments of income or rights, or consents exceeding the matter's need — name them and ask for narrowing or deletion.

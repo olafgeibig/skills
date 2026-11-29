@@ -55,6 +55,8 @@ Dossier: [[<Dossier>]]   (or Dossiers: [[<Dossier 1>]], [[<Dossier 2>]])
 
 Every file across all 4 Case Knowledge folders (`cases/`, `activities/raw/`, `activities/`, `artifacts/`) MUST carry scalar `case_id: "<CASE-ID>"` (and **never** `dossier_id:`). Child folders set `topics: ["[[<CASE-ID> <Case Title>]]"]` (omitting `[[+<X>]]` and dossiers).
 
+- **Starting work (`open` → `active`):** Set `status: active` + `updated:`, keep the entry under `### Active` / `### Aktiv` in each linked dossier (it already sits there alongside `open`) and refresh its inline status marker in the dossier line; the first substantive work earns a `## Log` entry.
+
 - **Raw case inputs (`activities/raw/`):** Immutable arrived letters, `.eml` threads (`references/correspondence.md`), appraisals, or transcripts. Named `YYYY-MM-DD <Title>.md` (**no** `<CASE-ID>` filename prefix; `type: document | transcript`, `status: raw | incomplete`, `case_id:`, scalar `source`, opt `sha256`). Originals stay permanently in place — never move them on close.
 - **Distilled case activities (`activities/`):** Named `<CASE-ID> YYYY-MM-DD <Title>.md` (`case_id:`, `type: extract | research | analysis | note`, `status: current | superseded`, optional `superseded_by`), with a one-line `Case: [[<CASE-ID> <Case Title>]]` pointer directly under H1 and body `## Citations` / `## Quellen` when derived.
   - **Brake on note inflation:** Routine two-line emails or one-line happenings earn a single bullet in `cases/<ID>.md` `## Log`, not a separate `activities/` note.

@@ -26,7 +26,7 @@ Use this reference for two-tier epistemic verification (Knowledge Grounding and 
   - `null`: no conclusive evidence found in the read notes — **evidence MUST stay `null`** (never attach decorative citations to an unverified claim).
 - **Hard ban on the Exhaustion Rule:** Never convert `null` to `false` solely because a search returned no hit; in an incomplete vault, absence of evidence is a gap (`null`), not a refutation.
 - **Stagnation Stop ($N = 3$):** After 3 search steps that change zero verdicts, stop searching, do not guess, and report remaining `null` gaps to the user.
-- **Primary-Evidence Rule:** Trace document-existence claims (receipt, notice, delivery date), figures, dates, and statutory/legal citations back to `raw/` or the current primary text (e.g., `gesetze-im-internet` for German federal law) — never copy blindly from curated prose. Recompute numeric criticisms programmatically before sending.
+- **Primary-Evidence Rule:** Trace document-existence claims (receipt, notice, delivery date), figures, dates, and statutory/legal citations back to `raw/` or the current primary text (e.g., `gesetze-im-internet` for German federal law) — never copy blindly from curated prose. Recompute numeric criticisms programmatically before sending — including criticisms inherited from earlier draft artifacts, which are unverified work product to re-derive from the source, never to reuse as findings.
 
 ### 3. Tier 1 vs. Tier 2 Execution & Graceful Fallback
 
