@@ -26,6 +26,8 @@ Use this reference when opening, working on, promoting from, checking, or closin
 
 Every file across all 5 Case Knowledge folders MUST carry scalar `case_id: "<CASE-ID>"` in frontmatter **and** point `topics:` directly to its case note (`topics: ["[[<CASE-ID> <Case Title>]]"]` — omitting `[[+<X>]]`). The case note acts as the local MoC (linking up to `+<X>.md`), while `case_id:` stays short for SQL queries.
 
+- **Starting work (`open` → `active`):** Set `status: active` + `updated:`, keep the entry under **Active Cases** / **Aktive Cases** in `+<X>.md` (refreshing its inline status marker if shown), and record the first substantive work in `## Log`.
+
 - **Raw case inputs (`activities/raw/`):** Immutable meeting transcripts, exported emails, or arrived documents. Named `YYYY-MM-DD <Title>.md` (**no** `<CASE-ID>` filename prefix; `type: document | transcript`, `status: raw`, `case_id:`, scalar `source`). Originals stay permanently in place — never move them on case close so KB citations never break.
 - **Distilled case activities (`activities/`):** Named `<CASE-ID> YYYY-MM-DD <Title>.md` (`case_id:`, `status: current | superseded`, optional `superseded_by`), with a one-line `Case: [[<CASE-ID> <Case Title>]]` pointer directly under H1 and body `## Citations` / `## Quellen` when derived:
   - `type: extract` — digest of a case meeting transcript or document.

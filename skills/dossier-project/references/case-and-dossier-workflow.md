@@ -75,7 +75,7 @@ Every file across all 4 Case Knowledge folders (`cases/`, `activities/raw/`, `ac
 
 Verify completeness whenever touching a case:
 1. **Child → Case:** Query `SELECT path FROM files WHERE path LIKE 'projects/<x>/%' AND path NOT LIKE 'projects/<x>/archive/%' AND case_id = '<ID>' AND type != 'case'` and assert every returned path appears in `get_links(case_path, direction="outgoing")`.
-2. **Case ↔ Dossier (N:M):** Compare the dossier wikilinks in the case's frontmatter `topics:` against `{p in get_links(case_path, direction="incoming") if p starts with "projects/<x>/dossiers/"}` — every declared dossier must list the case under `## Cases` / `## Fälle`, and vice versa.
+2. **Case ↔ Dossier (N:M):** Compare the dossier wikilinks in the case's frontmatter `topics:` against `{p in get_links(case_path, direction="incoming") if p starts with "projects/<x>/dossiers/"}` — every declared dossier must list the case under `## Cases` / `## Fälle`, and vice versa. `get_links` proves only that the dossier links the case *somewhere in its body*: confirm the entry actually sits under `## Cases` / `## Fälle` via a section-scoped `read_note(heading_equals:)` (case-sensitive) — a case cited in dossier prose passes the link check while the overview silently stays incomplete.
 
 ## 5. Mid-Case Promotion (`Promote to KB`)
 

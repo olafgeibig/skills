@@ -39,11 +39,12 @@ Use this reference for two-tier epistemic verification (Knowledge Grounding and 
     4. Cited paths (`get_links(target, direction="outgoing")`) and/or `knowledge/kb/` scope paths.
     **Never** pass the working agent's draft rationale, assumptions, or conclusions.
   - **Prompt contract for the verifier subagent:**
-    - Read only the target and cited notes via TurboVault (`vault="<vault>"`, excluding `archive/`).
+    - Read only the target and cited notes via TurboVault (`vault="<vault>"`, excluding `archive/`); fetch external `[Title](url)` citations (statutory primary text, provider pages) read-only via `web_extract`.
     - Decompose into atomic items $C_1 \dots C_n$ and evaluate each strictly against read text.
     - Return an `Item | Verdict (true/false/null) | Evidence ([[Note]] + section/page/timestamp + short verbatim quote)` table.
     - Explicitly flag bare assertions, overlooked refutations, contradictions against `reviewed` KB facts, and internal inconsistencies.
     - Never apply the Exhaustion Rule; stop after $N = 3$ stagnant lookups and report remaining `null` gaps.
+  - **Parallel batches:** For multi-note runs, dispatch several verifier subagents at once with disjoint target sets (each keeps its own context isolation) and merge their tables before fixing flagged gaps.
   - **Graceful Fallback:** If `delegate_task` is unavailable or fails (e.g., model/endpoint error), degrade explicitly to a strict Tier-1 line-by-line evidence table and state prominently that independent Tier-2 verification could not run.
 
 ### 4. Where Verification Outcomes Are Persisted (No New Note Type)
@@ -141,7 +142,7 @@ Page with `LIMIT`/`OFFSET` until exhausted. From the fetched rows, Child→Case 
   ORDER BY case_id
   ```
   - **Child → Case:** Query `SELECT path FROM files WHERE path LIKE 'projects/<x>/%' AND path NOT LIKE 'projects/<x>/archive/%' AND case_id = '<ID>' AND type != 'case'` and assert `child_paths ⊆ get_links(case_path, direction="outgoing")`.
-  - **Case ↔ Dossier (N:M, body-mention-safe):** Extract the dossier wikilinks declared in each case's frontmatter `topics:` (`topics_dossiers`) and compare against `in_dossiers = {p in get_links(case_path, direction="incoming") if p starts with "projects/<x>/dossiers/"}`. Assert `topics_dossiers` is non-empty (every case belongs to ≥1 dossier) AND `topics_dossiers == in_dossiers` (every declared dossier mirrors the case under `## Cases`/`## Fälle`, without false positives from incidental dossier mentions in case prose).
+  - **Case ↔ Dossier (N:M, body-mention-safe):** Extract the dossier wikilinks declared in each case's frontmatter `topics:` (`topics_dossiers`) and compare against `in_dossiers = {p in get_links(case_path, direction="incoming") if p starts with "projects/<x>/dossiers/"}`. Assert `topics_dossiers` is non-empty (every case belongs to ≥1 dossier) AND `topics_dossiers == in_dossiers` (every declared dossier mirrors the case under `## Cases`/`## Fälle`, without false positives from incidental dossier mentions in case prose). Because `get_links` proves only that the dossier links the case *somewhere*, confirm the entry sits under `## Cases` / `## Fälle` via section-scoped `read_note(heading_equals=...)` (case-sensitive).
 
 - **Check 6 — Review, supersession & enum hygiene (`COALESCE`-safe):**
   ```sql

@@ -1,7 +1,7 @@
 ---
 name: dossier-project
 description: "Use when running a dossier-project: dossiers and cases."
-version: "2.1.0"
+version: "2.2.0"
 author: Olaf Geibig
 license: MIT
 metadata:
@@ -108,7 +108,7 @@ All managed notes carry `description`, `type`, `updated`, `tags` (`project/<x>`)
 |---|---|
 | Set up, adopt `flat`, assess version migration (`0.x`/`1.0.0` → `2.0.0`), or onboard Project Knowledge (`grill-me`) | `references/init-project.md` |
 | Triage `inbox/`, ingest immutable `raw/`, distill `raw → distilled`, 4-way Delta-Compile into `kb/` | `references/ingest-and-compile.md` |
-| Classify, route, and edit `knowledge/masterdata/` (`contact \| asset \| schedule`; authority → asset → service) | `references/masterdata.md` |
+| Classify, route, and edit `knowledge/masterdata/` (`contact \| asset \| schedule`; authority → asset → service; assemble contact entries from vault + mailbox) | `references/masterdata.md` |
 | Maintain `dossiers/` and `cases/`, log `activities/` & `artifacts/`, mid-case `Promote to KB`, close/reopen cases | `references/case-and-dossier-workflow.md` |
 | File mail (`.eml` via `scripts/eml_to_md.py`, pasted text, mailbox), draft letters, verify authority channels | `references/correspondence.md` |
 | Analyze a counterparty document (contract, amendment, notice, invoice) for defects and open points and produce a clarification list | `references/document-review.md` |

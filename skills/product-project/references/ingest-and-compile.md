@@ -24,6 +24,7 @@ Quick captures, pasted links, or unprocessed drops land in `inbox/` without requ
 
 - Use `assets/template-masterdata.md` (`type: masterdata`, `class: people | system | schedule | glossary`; omit `status:`).
 - `masterdata/` holds user-owned lookup tables only. Agents create or update values **only on explicit user instruction**; otherwise cite by `[[Wikilink]]` (never copy lookup values into prose).
+- When assembling `class: people` entries from contracts, specs, or OCR text, verify names and e-mail handles against first-party correspondence or authoritative directories rather than copying potentially misspelled document text (note variants only in the document's analysis).
 - Enforce zero tasks/checkboxes (`query_tasks` returns empty) and no inline history sections.
 
 ## 3. Step 1 — Ingest Raw (`knowledge/raw/`)
@@ -90,6 +91,8 @@ Reconcile each atomic claim against existing `fact` notes:
      ```
    - **Scoped claim conflict (on opt-in `### CLM-xx <Short Title>` notes):** When only a subset of claims is contested while sibling claims remain verified, preserve `status: reviewed` + `reviewed_on:`, increment integer `open_contradictions:` in frontmatter, add `### CTR-xx <Short Title>` under `## Contradictions` / `## Widersprüche` with the conflict callout referencing `CLM-xx`, log in `KB Log <X>.md`, and surface to the user.
 4. **New (Unknown):** Create from `assets/template-fact.md` (`scope: domain | solution`, `status: draft`, `## Citations` / `## Quellen`), link from `+<X>.md`, and log in `KB Log <X>.md`.
+
+- **Cross-layer fan-out after any fact correction:** Updating a canonical `kb/fact` is not complete until the corrected state propagates to every dependent current-state layer: other `kb/fact` notes citing the claim (their `description:`, summary, `CLM` sections, `## Citations` / `## Quellen`), the `+<X>.md` MoC router, active `cases/` (`## Status` / `## Stand`, `## Tasks` / `## Aufgaben`), and active `product/` notes (`CON`, `SPEC`, `EVA`) or active `activities/`/`artifacts/` that rely on the old value. Leave immutable `raw/` originals and historical chronology entries in `cases/` `## Log` untouched (only clarify or link supersession if needed). Use consistent wording across updated notes; cite an explicit user clarification in `## Citations` / `## Quellen` (e.g., `User clarification (<YYYY-MM-DD>)` / `Klärung <Person> (<YYYY-MM-DD>)`). Verify the fan-out with a residual sweep for the old value (only deliberate historical mentions remain) and standard validation checks (`query_tasks`, `graph_report`, flat SQL).
 
 ### Opt-in Claim & Contradiction Heading Anchors (`kb/fact`)
 

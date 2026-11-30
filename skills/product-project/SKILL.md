@@ -1,7 +1,7 @@
 ---
 name: product-project
 description: "Use when running a product-project: KB, cases & product."
-version: "0.4.0"
+version: "0.5.0"
 author: Olaf Geibig
 license: MIT
 metadata:
@@ -99,7 +99,7 @@ complex:  requirement 1 ──── n concept n ──── 1 evaluation 1 ─
 1. **Calibrated review gate:** Substantive agent edits to `fact` notes set `status: draft` and clear `reviewed_on:`; only user approval sets `reviewed` + `reviewed_on:`. **Exception:** pure additive citation confirmation (appending to `## Citations` / `## Quellen` + bumping `as_of:` with zero body change) preserves `reviewed` and `reviewed_on:`. `evaluation` → `decided` and `spec`/`artifact` → `reviewed` require human check.
 2. **Topic-first current-state body & conflict handling:** Cut `kb/fact` notes by **topic/concept/component** (never 1:1 source summaries), cross-link related `kb/fact` and `masterdata/` notes horizontally, keep `fact`/`concept`/`spec` at current state only, and log `kb/` changes in `KB Log <X>.md`. Never silently overwrite a `reviewed` fact on contradiction — for non-anchored or core-thesis conflicts set `status: disputed` with the conflict callout; for scoped disputes on opt-in `### CLM-xx <Short Title>` anchors, add `### CTR-xx <Short Title>` under `## Contradictions` / `## Widersprüche` and increment integer `open_contradictions:` while preserving `reviewed` on unaffected claims. Surface all disputes to the user.
 3. **Unified `## Citations` / `## Quellen` provenance:** List sources in body `## Citations` / `## Quellen` via `[[Wikilinks]]` (or `[Title](url)` for external URLs). Large/multi-section raw sources require section, timestamp, or short verbatim quote anchors.
-4. **Primary-evidence verification:** Trace critical facts, figures, dates, and legal/compliance citations back to `raw/` or the authoritative primary source; run Tier-2 grounding checks before `draft → reviewed`. Never apply an Exhaustion Rule (`null` stays `null`, never `false`).
+4. **Primary-evidence verification:** Trace critical facts, figures, dates, and legal/compliance citations back to `raw/` or the authoritative primary source, and recompute numeric claims/criticisms programmatically — including figures or criticisms inherited from earlier draft artifacts or notes, which are unverified work product to re-derive from the source, never to reuse as findings. Run Tier-2 grounding checks before `draft → reviewed`. Never apply an Exhaustion Rule (`null` stays `null`, never `false`).
 5. **Originals stay put & brake on note inflation:** Never edit `raw/` originals (except appending a complete newer email thread export) and never move `activities/raw/` on case close. Routine two-line emails earn a single bullet in `cases/<ID>.md` `## Log`, not a separate `activities/` note.
 6. **Master data belong to the user:** Cite `knowledge/masterdata/` by `[[Wikilink]]`; never copy lookup values into prose or overwrite them unasked. Keep zero checkboxes and no history in `masterdata/`.
 7. **Hand-maintained case log + completeness check:** Never auto-overwrite `## Log`; verify via scoped SQL (`WHERE case_id = '<ID>'`) vs. `get_links(case_path, direction="outgoing")`. Keep an assessment or coordination case `simple` unless its work requires the product chain; a leftover legacy requirement is not evidence that the case is unfinished or must become `complex`. Remove an approved redundant requirement only after preserving unique constraints and repairing incoming links.

@@ -26,7 +26,7 @@ Use this reference for two-tier epistemic verification (Knowledge Grounding and 
   - `null`: no conclusive evidence found in the read notes — **evidence MUST stay `null`** (never attach decorative citations to an unverified claim).
 - **Hard ban on the Exhaustion Rule:** Never convert `null` to `false` solely because a search returned no hit; in an incomplete vault, absence of evidence is a gap (`null`), not a refutation.
 - **Stagnation Stop ($N = 3$):** After 3 search steps that change zero verdicts, stop searching, do not guess, and report the remaining `null` gaps to the user.
-- **Primary-Evidence Rule:** Critical figures, dates, existence claims, and compliance/legal citations must be traced back to `raw/` or the authoritative primary text — never copied blindly from curated prose.
+- **Primary-Evidence Rule:** Critical figures, dates, existence claims, and compliance/legal citations must be traced back to `raw/` or the authoritative primary text — never copied blindly from curated prose. Recompute numeric claims/criticisms programmatically — including those inherited from earlier draft artifacts or notes, which are unverified work product to re-derive from the source, never to reuse as findings.
 
 ### 3. Tier 1 vs. Tier 2 Execution & Graceful Fallback
 
@@ -39,11 +39,12 @@ Use this reference for two-tier epistemic verification (Knowledge Grounding and 
     4. Cited paths (`get_links(target, direction="outgoing")`) and/or `knowledge/kb/` scope paths.
     **Never** pass the working agent's draft rationale, assumptions, or conclusions.
   - **Prompt contract for the verifier subagent:**
-    - Read only the target and cited notes via TurboVault (`vault="<vault>"`, excluding `archive/`).
+    - Read only the target and cited notes via TurboVault (`vault="<vault>"`, excluding `archive/`); fetch external `[Title](url)` citations (standards, vendor specs, statutory primary text) read-only via `web_extract`.
     - Decompose into atomic items $C_1 \dots C_n$ and evaluate each strictly against read text.
     - Return an `Item | Verdict (true/false/null) | Evidence ([[Note]] + section/timestamp + short verbatim quote)` table.
     - Explicitly flag bare assertions, overlooked refutations, contradictions against `reviewed` KB facts, and internal inconsistencies.
     - Never apply the Exhaustion Rule; stop after $N = 3$ stagnant lookups and report remaining `null` gaps.
+  - **Parallel batches:** For multi-note runs, dispatch several verifier subagents at once with disjoint target sets (each keeps its own context isolation) and merge their tables before fixing flagged gaps.
   - **Graceful Fallback:** If `delegate_task` is unavailable or fails (e.g. model/endpoint error), degrade explicitly to a strict Tier-1 line-by-line evidence table and state prominently that independent Tier-2 verification could not run.
 
 ### 4. Where Verification Outcomes Are Persisted (No New Note Type)
