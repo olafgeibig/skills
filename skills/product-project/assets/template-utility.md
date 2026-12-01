@@ -11,11 +11,11 @@ topics:
 
 # <Aufgaben / Chronologie / KB Log> <X>
 
-<!-- Für Aufgaben <X>.md: ein einzelner tasks-Query-Block scoped auf projects/<x>/ -->
+<!-- Für Aufgaben <X>.md: ein einzelner tasks-Query-Block scoped strictly auf cases/-Root-Dateien -->
 <!--
 ```tasks
 not done
-path includes projects/<x>/
+path regex matches /^projects\/<x>\/cases\/[^\/]+$/
 sort by due
 ```
 -->

@@ -38,8 +38,7 @@ views:
         direction: DESC
   - type: table
     name: "Facts"
-    filters:
-      - 'type == "fact"'
+    filters: 'type == "fact"'
     order:
       - file.name
       - status
@@ -52,8 +51,7 @@ views:
         direction: DESC
   - type: table
     name: "Masterdata"
-    filters:
-      - 'type == "masterdata"'
+    filters: 'type == "masterdata"'
     order:
       - file.name
       - class

@@ -38,7 +38,7 @@ topics:
 
 ## Log
 
-<!-- Handgepflegte Bulleted-Liste mit Datum und Typ (nicht automatisch generiert). Format: `- YYYY-MM-DD — **<Type>** [[Link]] — Kurzbeschreibung` (Typen: Extract, Research, Analysis, Note, Artifact, Requirement, Concept, Evaluation, Spec). Agent prüft per SQL, ob alle Dateien mit dieser case_id hier oder unter Ergebnisse verlinkt sind. -->
+<!-- Handgepflegte Bulleted-Liste mit Datum und Typ (nicht automatisch generiert). Format: `- YYYY-MM-DD — **<Type>** [[Link]] — Kurzbeschreibung` (Typen: Document, Transcript, Extract, Research, Analysis, Note, Artifact, Requirement, Concept, Evaluation, Spec). Agent prüft per SQL, ob alle Dateien mit dieser case_id hier oder unter Ergebnisse verlinkt sind. -->
 - YYYY-MM-DD — **Extract** [[<CASE-ID> YYYY-MM-DD Aktivität]] — Kurzbeschreibung
 
 ## Ergebnisse

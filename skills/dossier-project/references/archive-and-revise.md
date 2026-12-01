@@ -15,7 +15,7 @@ Use this reference when superseding notes, archiving retired drafts or obsolete 
 
 1. **Search and SQL exclusion:** Always pass `exclude_paths: ["archive/"]` in TurboVault `search` during normal work, **and** include `AND path NOT LIKE 'projects/<x>/archive/%'` in every active-note `query_frontmatter_sql` query. Only read or search `archive/` on explicit user request.
 2. **Zero incoming links from active notes:** Before moving any note to `archive/`, inspect incoming links with `get_links(path, direction="incoming")`:
-   - Repoint active working notes (`+<X>.md`, `dossiers/`, `cases/`, `knowledge/`) to the active successor — or remove the link if retired.
+   - Repoint active working notes (`+<X>.md`, `dossiers/`, `cases/`, `sources/derived/`, `knowledge/`) to the active successor — or remove the link if retired.
    - Outgoing `superseded_by:` links *from* an archived note to its active successor are allowed for human traceability.
    - Optional `KB Log <X>.md` (if opted in via `AGENTS.md`) and `Chronology` / `Chronologie <X>.md` may mention archived notes in **plain text** (no wikilinks) so historical records stay intact without violating graph isolation.
 3. **Protect KB evidence before archiving a raw file:** `sources/raw/` items stay permanently in place; if a `sources/raw/communication/` file is ever scheduled for archival while an active `sources/derived/` or `knowledge/facts/` note still cites it in `## Citations` / `## Quellen`, keep it in place or move it to `sources/raw/documents/` (removing `case_id:` and updating `topics: ["[[+<X>]]"]`) instead of archiving it.

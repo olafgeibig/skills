@@ -14,11 +14,11 @@ topics:
 <!-- Englisch: `Tasks {{Projekt}}.md` (`# Tasks — {{Projekt}}`).
      Die EINE Tasks-Query des Projekts. Der Router (`+{{Projekt}}.md`) dupliziert sie nicht,
      sondern verlinkt hierher. Am Projekt-Root, nicht in einem Unterordner.
-     Nur `cases/` darf Markdown-Checkboxes enthalten; {{Projektpfad-RegEx}} steht für den
+     Nur `cases/`-Root-Dateien dürfen Markdown-Checkboxes enthalten; {{Projektpfad-RegEx}} steht für den
      vault-relativen Projektpfad (Schrägstriche maskiert, z. B. `projects\/demo`). -->
 
 ```tasks
 not done
-path regex matches /^{{Projektpfad-RegEx}}\/cases\//
+path regex matches /^{{Projektpfad-RegEx}}\/cases\/[^\/]+$/
 sort by priority
 ```

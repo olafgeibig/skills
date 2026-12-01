@@ -68,14 +68,14 @@ Use this reference for two-tier epistemic verification (Knowledge Grounding and 
 2. **Flat single-table SQL ONLY** — never write nested `NOT IN (SELECT ... FROM files)` subqueries (GlueSQL hits its 10s timeout on medium/large vaults); fetch small flat result sets and compare sets in context.
 3. **GlueSQL `COALESCE` null-safety:** In GlueSQL, `TRUE OR NULL` collapses to falsy when an optional column is missing/`NULL`. Always wrap optional columns in `COALESCE(<col>, '') = ''` or `COALESCE(<col>, 0) > 0` instead of `(<col> IS NULL OR <col> = '')` or bare `OR <col> > 0`.
 
-**Bulk link-graph shortcut (Checks 2, 4, 9, 10, 11, 12):** the `links` table is the same flat single-table SQL surface as `files`/`tags` — one paged query replaces per-note `get_links` sweeps:
+**Bulk link-graph shortcut (Checks 2, 4, 9, 10, 12):** the `links` table is the same flat single-table SQL surface as `files`/`tags` — one paged query replaces per-note `get_links` sweeps:
 
 ```sql
 SELECT source, target, link_type, is_valid FROM links
 WHERE source LIKE 'projects/<x>/%'
 ORDER BY source, target
 ```
-Page with `LIMIT`/`OFFSET` until exhausted (`source` is the linking note's full path; `target` is the raw link text as written, sometimes with a `#heading` suffix for `HeadingRef`). Keep per-note `get_links` when inspecting one note's own chain.
+Page with `LIMIT`/`OFFSET` until exhausted (`source` is the linking note's full path; `target` is the raw link text as written, sometimes with a `#heading` suffix for `HeadingRef`). Because `links` stores resolved graph edges only (omitting unresolved links), Check 11 broken-link detection MUST run via paginated `graph_report(kind="broken_links")`. Keep per-note `get_links` when inspecting one note's own chain.
 
 ### 1. Deterministic Pass (12 Checks — TurboVault Tools Only)
 
@@ -128,7 +128,7 @@ Page with `LIMIT`/`OFFSET` until exhausted (`source` is the linking note's full 
     AND type = 'case'
     AND status IN ('draft', 'open', 'active')
   ```
-  For each `open` / `active` case, query all active files with that `case_id` (`WHERE path LIKE 'projects/<x>/%' AND path NOT LIKE 'projects/<x>/archive/%' AND case_id = '<ID>'`) and compare against `get_links(case_path, direction="outgoing")`; alert on any unlinked file. Verify zero `Draft`/`Entwurf` tokens in `cases/artifacts/` filenames. Run `query_tasks(path="projects/<x>/cases")` and flag any `- [ ]` task inside a `status = 'draft'` case OR inside `cases/activities/`, `cases/artifacts/`, or `cases/product/`.
+  For each `open` / `active` case, query all active child files with that `case_id` (`WHERE path LIKE 'projects/<x>/%' AND path NOT LIKE 'projects/<x>/archive/%' AND case_id = '<ID>' AND type != 'case'`) and compare against `get_links(case_path, direction="outgoing")`; alert on any unlinked file. Verify zero `Draft`/`Entwurf`/`WIP`/`Final` tokens in `cases/artifacts/` filenames. Then run a project-wide sweep `query_tasks(path="projects/<x>")` and assert **every** returned task path is a non-`draft` `type = 'case'` root file directly under `projects/<x>/cases/` (confirming zero checkboxes in `sources/`, `knowledge/`, `cases/activities/`, `cases/artifacts/`, `cases/product/`, root hubs, and `status = 'draft'` cases; surface any hit inside immutable `sources/raw/` without editing `raw/`). Verify `Tasks`/`Aufgaben <X>.md` scopes strictly to `^projects/<x>/cases/[^/]+$`.
 
 - **Check 5 — Review, decision & supersession date/link gates (`COALESCE`-safe):**
   ```sql

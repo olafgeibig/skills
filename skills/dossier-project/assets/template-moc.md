@@ -12,7 +12,7 @@ topics:
 
 # {{Projekt}}
 
-<!-- Englisch: ## Orientation, ## Dossiers (### Active / ### Archived), ## Project Knowledge (### Facts / ### Master Data), ## Cases.
+<!-- Englisch: ## Orientation, ## Dossiers (### Active / ### Archived), ## Knowledge (### Facts / ### Master Data), ## Cases.
      Jeden YAML-Skalar mit `: ` in Anführungszeichen setzen. -->
 
 ## Orientierung

@@ -15,7 +15,7 @@ topics:
 
 # {{Titel ohne CASE-ID}}
 
-<!-- Datei: `cases/artifacts/<CASE-ID> <Titel>.md` (KEIN `Draft`/`Entwurf` im Dateinamen!).
+<!-- Datei: `cases/artifacts/<CASE-ID> <Titel>.md` (KEIN `Draft`/`Entwurf`/`WIP`/`Final` im Dateinamen!).
      `status: draft | reviewed | final | superseded` (Tier-2 Grounding Check vor `draft → reviewed` und vor externem Versand).
      KEINE `<CASE-ID>` in der H1-Überschrift, KEIN `sources:`-Array im Frontmatter, KEINE Checkboxes (`- [ ]`).
      `## Quellen` (EN: `## Citations`) steht sauber ganz unten — beim Kopieren/Exportieren von Brief oder E-Mail

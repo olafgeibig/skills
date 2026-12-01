@@ -20,7 +20,7 @@ topics:
      Optionaler Integer-Skalar `open_contradictions:` (weglassen oder 0 wenn konfliktfrei; >= 1 für offene `### CTR-xx`-Blöcke bei opt-in `### CLM-xx`-Ankern).
      Kalibriertes Review-Gate: Substanzielle Agent-Edits setzen status: draft (und leeren reviewed_on);
      nur menschliche Freigabe setzt reviewed + reviewed_on.
-     Ausnahme: Rein additive Quellenbestätigung (Ergänzung in ## Quellen + as_of-Bump ohne Body-Änderung) erhält reviewed + reviewed_on.
+     Ausnahme: Rein additive Quellenbestätigung (Ergänzung in ## Quellen + as_of-Bump) oder ein nicht-substanzieller See-also-Link unter ## Verwandte Fakten / ## Related ohne Body-Änderung erhält reviewed + reviewed_on.
      Nur Ist-Zustand im Body — keine Inline-Historie; Review-Queue über `Knowledge <X>.base` (optional `KB Log <X>.md` nur bei Opt-in in `AGENTS.md`).
      Bei Widerspruch gegen reviewed-Fakt nicht überschreiben:
      - Ohne CLM-Anker / Kernthese betroffen: status: disputed setzen und Callout direkt unter H1 einfügen.

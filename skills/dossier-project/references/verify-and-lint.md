@@ -68,14 +68,14 @@ Use this reference for two-tier epistemic verification (Knowledge Grounding and 
 2. **Flat single-table SQL ONLY** — never write nested `NOT IN (SELECT ... FROM files)` subqueries (GlueSQL hits its 10s timeout on medium/large vaults); fetch small flat result sets and compare sets in context.
 3. **GlueSQL `COALESCE` null-safety:** In GlueSQL, `TRUE OR NULL` collapses to falsy when an optional column is missing/`NULL`. Always wrap optional columns in `COALESCE(<col>, '') = ''` or `COALESCE(<col>, 0) > 0` instead of `(<col> IS NULL OR <col> = '')` or bare `OR <col> > 0`.
 
-**Bulk link-graph shortcut (Checks 5, 7, 10, 11, 12, 13):** the `links` table is the same flat single-table SQL surface as `files`/`tags` — one paged query replaces per-note `get_links` sweeps:
+**Bulk link-graph shortcut (Checks 5, 7, 10, 11, 13):** the `links` table is the same flat single-table SQL surface as `files`/`tags` — one paged query replaces per-note `get_links` sweeps:
 
 ```sql
 SELECT source, target, link_type, is_valid FROM links
 WHERE source LIKE 'projects/<x>/%'
 ORDER BY source, target
 ```
-Page with `LIMIT`/`OFFSET` until exhausted. From the fetched rows, Child→Case completeness and N:M Case↔Dossier symmetry (Check 5), incoming links to `superseded`/archived notes (Checks 7, 10), MoC/Dossier indexing and horizontal `fact` linkage (Check 11), and broken `(source, target)` pairs (Check 12, `is_valid = false`) are all computed in context. `source` is the linking note's full path; `target` is the link text as written — a bare note name, sometimes with a `#heading` suffix (`HeadingRef`) — so compare `target` against note basenames after stripping `#…`, never against paths. Keep per-note `get_links` only when one note's own chain is the question.
+Page with `LIMIT`/`OFFSET` until exhausted. From the fetched rows, Child→Case completeness and N:M Case↔Dossier symmetry (Check 5), incoming links to `superseded`/archived notes (Checks 7, 10), MoC/Dossier indexing and horizontal `fact` linkage (Check 11), and resolved `HeadingRef` rows (Check 13) are all computed in context. Because `links` stores resolved graph edges only (omitting unresolved links), Check 12 broken-link detection MUST always run via paginated `graph_report(kind="broken_links")`. `source` is the linking note's full path; `target` is the link text as written — a bare note name, sometimes with a `#heading` suffix (`HeadingRef`) — so compare `target` against note basenames after stripping `#…`, never against paths. Keep per-note `get_links` only when one note's own chain is the question.
 
 ### 1. Deterministic Pass (13 Checks — TurboVault Tools Only)
 
@@ -102,7 +102,7 @@ Page with `LIMIT`/`OFFSET` until exhausted. From the fetched rows, Child→Case 
     AND path NOT LIKE 'projects/<x>/inbox/%'
   ORDER BY path
   ```
-  Verify every note's `type:` matches its folder (explicitly permitting optional `type: utility` for `KB Log <X>.md`), verify zero `Draft`/`Entwurf` tokens in `cases/artifacts/` filenames, and verify `sources IS NULL` everywhere. Reuse this single flat active inventory for Check 4 filename-prefix checks and Check 6 `status:` enum checks.
+  Verify every note's `type:` matches its folder (explicitly permitting optional `type: utility` for `KB Log <X>.md`), verify zero `Draft`/`Entwurf`/`WIP`/`Final` tokens in `cases/artifacts/` filenames, and verify `sources IS NULL` everywhere. Reuse this single flat active inventory for Check 4 filename-prefix checks and Check 6 `status:` enum checks.
 
 - **Check 3 — Identifier isolation (`case_id:` & retired `dossier_id:`):**
   ```sql
@@ -176,7 +176,7 @@ Page with `LIMIT`/`OFFSET` until exhausted. From the fetched rows, Child→Case 
     AND path NOT LIKE 'projects/<x>/archive/%'
     AND status IS NOT NULL
   ```
-  Expect 0 rows (catches both populated and empty-string `status: ""`). Then run one project-wide sweep: `query_tasks(path="projects/<x>")` — assert **every** returned task path is a non-`draft` `type = 'case'` hub directly under `projects/<x>/cases/` (confirming zero checkboxes in `dossiers/`, `sources/`, `knowledge/`, `cases/activities/`, `cases/artifacts/`, root hubs, and `status = 'draft'` cases). A hit inside `sources/raw/` is an ingest surface-rendering defect — document checkboxes must arrive as `☐`/`☑`/`☒` glyphs (`references/ingest-and-compile.md` §3); since `sources/raw/` is immutable, never edit it to clear the check — surface the hit to the user. Spot-check `cases/` tasks to ensure none sit inside `## Goal & Acceptance Criteria` / `## Ziel & Abschlusskriterien`, and verify `Tasks`/`Aufgaben <X>.md` scopes strictly to `^projects/<x>/cases/`.
+  Expect 0 rows (catches both populated and empty-string `status: ""`). Then run one project-wide sweep: `query_tasks(path="projects/<x>")` — assert **every** returned task path is a non-`draft` `type = 'case'` hub directly under `projects/<x>/cases/` (confirming zero checkboxes in `dossiers/`, `sources/`, `knowledge/`, `cases/activities/`, `cases/artifacts/`, root hubs, and `status = 'draft'` cases). A hit inside `sources/raw/` is an ingest surface-rendering defect — document checkboxes must arrive as `☐`/`☑`/`☒` glyphs (`references/ingest-and-compile.md` §3); since `sources/raw/` is immutable, never edit it to clear the check — surface the hit to the user. Spot-check `cases/` tasks to ensure none sit inside `## Goal & Acceptance Criteria` / `## Ziel & Abschlusskriterien`, and verify `Tasks`/`Aufgaben <X>.md` scopes strictly to `^projects/<x>/cases/[^/]+$`.
 
 - **Check 9 — Open epistemic queue (`COALESCE`-safe), `Knowledge <X>.base` & `blocked` cases:**
   - `SELECT path, status, open_contradictions, as_of FROM files WHERE path LIKE 'projects/<x>/knowledge/facts/%' AND path NOT LIKE 'projects/<x>/archive/%' AND type = 'fact' AND (status IN ('draft', 'stale', 'disputed') OR COALESCE(open_contradictions, 0) > 0)`

@@ -41,8 +41,7 @@ views:
         direction: DESC
   - type: table
     name: "Facts"
-    filters:
-      - 'type == "fact"'
+    filters: 'type == "fact"'
     order:
       - file.name
       - scope
@@ -56,8 +55,7 @@ views:
         direction: DESC
   - type: table
     name: "Masterdata"
-    filters:
-      - 'type == "masterdata"'
+    filters: 'type == "masterdata"'
     order:
       - file.name
       - class

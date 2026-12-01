@@ -15,7 +15,7 @@ topics:
 # <Titel>
 
 <!-- Arbeitsergebnis eines Cases in `cases/artifacts/` (z. B. Risikobewertung, Memo, Antwort).
-     Dateiname trägt <CASE-ID>-Präfix (`<CASE-ID> <Titel>.md` — KEIN `Draft`/`Entwurf` im Dateinamen!), H1-Titel im Body NICHT.
+     Dateiname trägt <CASE-ID>-Präfix (`<CASE-ID> <Titel>.md` — KEIN `Draft`/`Entwurf`/`WIP`/`Final` im Dateinamen!), H1-Titel im Body NICHT.
      status: draft | reviewed | final | superseded (Tier-2 Grounding Check vor draft → reviewed). -->
 
 ## Kurzfassung
