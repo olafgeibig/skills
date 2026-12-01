@@ -1,0 +1,67 @@
+filters:
+  and:
+    - file.inFolder("projects/<x>/knowledge")
+    - not:
+        - file.inFolder("projects/<x>/archive")
+properties:
+  status:
+    displayName: Status
+  scope:
+    displayName: Scope
+  as_of:
+    displayName: As Of
+  reviewed_on:
+    displayName: Reviewed On
+  open_contradictions:
+    displayName: Open Contradictions
+  class:
+    displayName: Class
+  updated:
+    displayName: Updated
+views:
+  - type: table
+    name: "Review Queue"
+    filters:
+      and:
+        - 'type == "fact"'
+        - or:
+            - 'status == "draft"'
+            - 'status == "stale"'
+            - 'status == "disputed"'
+            - 'open_contradictions > 0'
+    order:
+      - file.name
+      - scope
+      - status
+      - open_contradictions
+      - as_of
+      - updated
+    sort:
+      - property: updated
+        direction: DESC
+  - type: table
+    name: "Facts"
+    filters:
+      - 'type == "fact"'
+    order:
+      - file.name
+      - scope
+      - status
+      - as_of
+      - reviewed_on
+      - open_contradictions
+      - updated
+    sort:
+      - property: updated
+        direction: DESC
+  - type: table
+    name: "Masterdata"
+    filters:
+      - 'type == "masterdata"'
+    order:
+      - file.name
+      - class
+      - updated
+    sort:
+      - property: file.name
+        direction: ASC

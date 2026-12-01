@@ -23,5 +23,5 @@ sort by due
 <!-- Für Chronologie <X>.md: datierte Meilensteine (neueste oben, archivierte Notizen nur als Plain-Text) -->
 <!-- - YYYY-MM-DD — Meilenstein / Entscheidung -->
 
-<!-- Für KB Log <X>.md: Änderungsprotokoll für knowledge/kb/ -->
+<!-- Für KB Log <X>.md (nur bei explizitem Opt-in in AGENTS.md): Änderungsprotokoll für knowledge/facts/ -->
 <!-- - YYYY-MM-DD | [[Fact]] | Was sich geändert hat und warum -->

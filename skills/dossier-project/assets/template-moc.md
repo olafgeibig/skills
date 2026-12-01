@@ -1,5 +1,5 @@
 ---
-description: "Einstiegspunkt für {{Projekt}} — Dossiers, Project Knowledge und aktive Fälle"
+description: "Einstiegspunkt für {{Projekt}} — Dossiers, Knowledge und aktive Fälle"
 type: moc
 status: active
 created: {{YYYY-MM-DD}}
@@ -20,7 +20,7 @@ topics:
 - [[projects/{{x}}/AGENTS|Projekt-Handbuch]]
 - [[Aufgaben {{Projekt}}]]
 - [[Chronologie {{Projekt}}]]
-- [[KB Log {{Projekt}}]]
+- [[Knowledge {{Projekt}}.base]]
 
 ## Dossiers
 
@@ -33,9 +33,9 @@ topics:
 
 <!-- Dossiers mit `status: archived` bleiben in `dossiers/` und wandern hierher, solange geschlossene Fälle auf sie verweisen. -->
 
-## Project Knowledge
+## Knowledge
 
-### Fakten (`knowledge/kb/`)
+### Fakten (`knowledge/facts/`)
 
 <!-- Kuratierte Einstiege in atomare `fact`-Notizen (sobald vorhanden) -->
 

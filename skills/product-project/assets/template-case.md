@@ -14,8 +14,9 @@ topics:
 # <CASE-ID> <Titel>
 
 <!-- case_kind: simple | medium | complex (medium = Case → Concept → Spec ohne REQ/EVA).
+     Schlanker Aggregations-/MoC-Hub: knapper Ist-Stand, Kriterien und Verlinkungen; Detailarbeit liegt in `cases/activities/`, `cases/artifacts/` bzw. `cases/product/`.
      status: draft | open | active | done | rejected (draft = geparktes Backlog ohne Deliverables und mit 0 Checkboxes in ## Aufgaben; done bleibt in cases/, nie archivieren).
-     Jede Datei, die zu diesem Case gehört (activities/raw/, activities/, artifacts/, product/), trägt case_id: "<CASE-ID>" im Frontmatter. -->
+     Jede Datei, die zu diesem Case gehört (sources/raw/communication/, cases/activities/, cases/artifacts/, cases/product/), trägt case_id: "<CASE-ID>" im Frontmatter. -->
 
 ## Kurzfassung
 
@@ -42,7 +43,7 @@ topics:
 
 ## Ergebnisse
 
-<!-- Links zu artifacts/ (simple) bzw. product/ Kette (complex). -->
+<!-- Links zu `cases/artifacts/` sowie zu `cases/product/` (`simple`, `medium` oder `complex` Kette). -->
 
 ## Aufgaben
 

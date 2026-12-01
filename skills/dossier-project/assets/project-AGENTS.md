@@ -1,7 +1,7 @@
 # {{Projekt}} — Projekt-Kontext
 
 <!-- Template. The five sections belong to hermes-projects and are not redefined here;
-     this file only fills them for a dossier-project (v2.0.0). Language follows the project's area;
+     this file only fills them for a dossier-project (v3.0.0). Language follows the project's area;
      YAML schema keys/values stay English. -->
 
 ## Zweck
@@ -25,16 +25,16 @@ Sprache: {{Sprache}} (Schemawerte Englisch; Titel, Überschriften und Prosa {{Sp
 ### Verbindliche Skills
 
 Vor der Arbeit `hermes-projects`, `dossier-project`, `vault-ops` und `turbovault-use` laden.
-Seine Trennung in **Project Knowledge** (`knowledge/`), **Dossiers** (`dossiers/`) und **Case Knowledge** (`cases/`, `activities/`, `artifacts/`) sowie Review-Gates und TurboVault-Lint gelten; Abweichungen stehen nur hier.
+Seine Trennung in **Sources** (`sources/raw/{documents, articles, papers, communication}`, `sources/derived/`), **Knowledge** (`knowledge/facts/`, `knowledge/masterdata/`), **Dossiers** (`dossiers/`) und **Cases** (`cases/`, `cases/activities/`, `cases/artifacts/`) sowie Review-Gates und TurboVault-Lint gelten; Abweichungen stehen nur hier.
 
 ## Wichtige Ressourcen
 
 <!-- Drei bis sieben Zeiger, jeder mit Grund („vor ... öffnen“). Der Vollbestand steht im MoC. -->
 
-- `+{{Projekt}}.md` — Einstiegspunkt (Dossiers, Project Knowledge, aktive Fälle)
+- `+{{Projekt}}.md` — Einstiegspunkt (Dossiers, Knowledge, aktive Fälle)
 - `Aufgaben {{Projekt}}.md` — Task-Hub, alle offenen Aufgaben aus `cases/` (EN: `Tasks {{Projekt}}.md`)
 - `Chronologie {{Projekt}}.md` — projektweite Meilensteine (EN: `Chronology {{Projekt}}.md`)
-- `knowledge/kb/KB Log {{Projekt}}.md` — Änderungsprotokoll der Knowledge Base (sobald angelegt)
+- `Knowledge {{Projekt}}.base` — Live-Ansicht auf Review-Queue, Fakten und Stammdaten
 - {{wichtigste Stammdatum-Notiz}} — {{wofür nachschlagen, statt ein Dokument zu lesen}}
 
 ## Regeln
@@ -46,9 +46,10 @@ Veröffentlichung: {{Ziel oder „keine“}}. Der Bereich `wiki/` gehört nicht 
 - {{z. B. Personen-Achse über Tags und Dateinamen; Verwechslungssperren; Root-Ausnahmen mit Grund}}
 - {{z. B. Fristen-Logik, Freigabe-Pflicht, Zahlendisziplin}}
 <!-- Optional — Projektspezifische KB-Promotion-Kriterien (ergänzt Skill-Defaults):
-- **KB-Promotion:** z. B. welche Themen immer in `knowledge/kb/` überführt oder bewusst ausgeschlossen werden. -->
+- **KB-Promotion:** z. B. welche Themen immer in `knowledge/facts/` überführt oder bewusst ausgeschlossen werden. -->
 <!-- Optional — Projektspezifische Verifikations-Gates (verschärft oder lockert Skill-Defaults):
 - **Verifikation:** z. B. Tier-2-Check auch auf jeder `analysis` oder bei jedem Case-Abschluss erzwingen. -->
+<!-- Optional — Audit-Log (`KB Log <X>.md`): nur anlegen/pflegen, wenn hier ausdrücklich aktiviert (Standard: `Knowledge <X>.base`). -->
 
 ## Regeln erweitern
 

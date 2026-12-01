@@ -20,7 +20,7 @@ topics:
 <!-- status (Dokument): draft | reviewed | active | stale (Tier-2 Grounding Check vor draft → reviewed).
      medium-Case: `evaluation:` weglassen und auf `[[<CASE-ID> CON Titel]]` verweisen.
      complex-Case: `concept:` (`CON-x`) und `evaluation:` (`EVA`) sind Pflicht.
-     implementation_status (Team-Umsetzung, optional): planned | in-progress | implemented (erst bei implemented erfolgt State-Delta-Compile nach knowledge/kb/).
+     implementation_status (Team-Umsetzung, optional): planned | in-progress | implemented (erst bei implemented erfolgt State-Delta-Compile nach knowledge/facts/).
      ticket (optional): Jira-Key oder URL. -->
 
 ## Kurzfassung
