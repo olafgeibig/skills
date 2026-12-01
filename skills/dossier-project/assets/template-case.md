@@ -17,6 +17,7 @@ Dossier: [[{{Dossier}}]]
 
 <!-- KEIN `dossier_id:` — N:M-Zuordnung zu ≥1 Dossier erfolgt über `topics:` (z. B. `["[[Dossier A]]", "[[Dossier B]]"]`)
      und wird oben als `Dossier:` / `Dossiers:` gespiegelt.
+     Schlanker Aggregations-/MoC-Hub: knapper Ist-Stand, Kriterien und Verlinkungen; Detailarbeit liegt in `cases/activities/` bzw. `cases/artifacts/`.
      `status: draft | open | active | blocked | closed` (`draft` = geparktes Backlog mit 0 Deliverables und 0 Aufgaben-Checkboxes; `closed` bleibt in `cases/`, nie archivieren).
      **Strenges YAML:** jeden Skalar mit `: ` in Anführungszeichen setzen.
      Englisch: `## Status`, `## Context & Foundations`, `## Log`, `## Deliverables`, `## Goal & Acceptance Criteria`, `## Tasks`. -->
@@ -26,14 +27,14 @@ Dossier: [[{{Dossier}}]]
 ## Stand
 
 <!-- 2–4 Sätze: Wo stehe ich JETZT? Bei `blocked`: woran hängt es und seit wann.
-     KEINE Chronologie (→ `## Log`), KEIN Fach-/Detailwissen (→ `knowledge/kb/`). -->
+     KEINE Chronologie (→ `## Log`), KEIN Fach-/Detailwissen (→ `knowledge/facts/` oder `cases/activities/`). -->
 
 {{Aktueller Stand in 2–4 Sätzen.}}
 
 ## Kontext & Grundlagen
 
 <!-- Warum gibt es diesen Fall, was hängt daran, welches Problem löst er?
-     Detailwissen lebt in `knowledge/kb/` und `knowledge/masterdata/` und wird hier verlinkt. -->
+     Detailwissen lebt in `knowledge/facts/` und `knowledge/masterdata/` und wird hier verlinkt. -->
 
 {{Warum dieser Fall geführt wird und woran er hängt.}}
 
@@ -42,13 +43,13 @@ Dossier: [[{{Dossier}}]]
 <!-- Handgepflegte chronologische Liste, NEUESTES OBEN:
      - YYYY-MM-DD — **<Typ>** [[Link]] — Ergebnis / was sich geändert hat
      Typen: Document, Transcript, Extract, Research, Analysis, Note, Artifact.
-     Auch 1-Zeilen-Vorgänge ohne eigene Datei sind erlaubt. -->
+     Auch 1-Zeilen-Vorgänge ohne eigene Datei (z. B. Routine-Mails) sind erlaubt. -->
 
 - {{YYYY-MM-DD}} — **Note** — Fall eröffnet.
 
 ## Ergebnisse
 
-<!-- Links zu `artifacts/` sowie zu KB-/Distilled-Notizen, die aus diesem Fall entstanden sind. -->
+<!-- Links zu `cases/artifacts/` sowie zu `knowledge/facts/`-/`sources/derived/`-Notizen, die aus diesem Fall entstanden sind. -->
 
 ## Ziel & Abschlusskriterien
 

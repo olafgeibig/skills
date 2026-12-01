@@ -15,7 +15,7 @@ topics:
 <!-- Verwendung:
      - `Chronologie {{Projekt}}.md` (EN: `Chronology {{Projekt}}.md`) am Projekt-Root:
        projektweite Meilensteine, neueste oben (`- YYYY-MM-DD — <Meilenstein>`).
-     - `knowledge/kb/KB Log {{Projekt}}.md`:
+     - `knowledge/facts/KB Log {{Projekt}}.md` (nur bei explizitem Opt-in in `AGENTS.md`):
        Änderungs- und Verifikationsprotokoll der Knowledge Base:
        `- YYYY-MM-DD | created | [[Fakt]] — Kurzbeschreibung`
        `- YYYY-MM-DD | confirmed | [[Fakt]] — Quelle ergänzt (reviewed erhalten)`

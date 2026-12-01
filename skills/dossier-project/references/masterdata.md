@@ -5,7 +5,7 @@ A master data note is what an agent looks up before it acts: the address before 
 ## When to Load
 
 - A value is about to be written into `knowledge/masterdata/`, or an existing entry is edited
-- A fact arrives and it is unclear whether it is a lookup (`masterdata/`), a KB fact (`knowledge/kb/`), or a procedure (`cases/`)
+- A fact arrives and it is unclear whether it is a lookup (`knowledge/masterdata/`), a curated fact (`knowledge/facts/`), or a procedure (`cases/`)
 - A masterdata note has grown prose, a task, a date, or a status
 - A party is new and it is unclear which note takes it
 
@@ -63,7 +63,7 @@ One entity, one note. Decide in this order and stop at the first match:
 
 Contact details for one institution are scattered across vault and correspondence; harvest all of them before writing. Derive the person list from evidence, not from the user's role guesses — a request may name one or two suspected roles, but signature blocks and contract parties say who actually holds which role.
 
-1. **Vault sweep:** Search the project for the institution name and role or department keywords. First-party signature blocks in `activities/raw/` e-mail exports carry per-person direct dials, mobile numbers, and fax numbers; `knowledge/raw/` contracts carry the postal address and the contractually designated channel; invoice footers carry the billing contact.
+1. **Vault sweep:** Search the project for the institution name and role or department keywords. First-party signature blocks in `sources/raw/communication/` e-mail exports carry per-person direct dials, mobile numbers, and fax numbers; `sources/raw/documents/` contracts carry the postal address and the contractually designated channel; invoice footers carry the billing contact.
 2. **Mailbox domain sweep:** Search correspondence by domain (`from:<domain> OR to:<domain>`, via the active mailbox workflow; see `references/correspondence.md`) and mine signature blocks; they are usually the only source for per-person direct lines.
 3. **One line per person:** `role — Name — ☎ … · Mobile … · Fax … · ✉ …` (localizing labels per `AGENTS.md`); lead the entry with the accepted channel, keeping the central number and postal address on the institution line.
 
@@ -75,7 +75,7 @@ Contact details for one institution are scattered across vault and correspondenc
 | Status ("not yet decided", "still missing") | The case's `## Status` / `## Stand` |
 | A task ("keys have to be returned") | `## Tasks` / `## Aufgaben` of the case (zero checkboxes in `masterdata/`) |
 | History (`## Verlauf`, "erledigt" list, old values) | Nowhere — replace with current value |
-| A document (power of attorney, contract, letter) | `knowledge/raw/` (baseline) or `activities/raw/` (case-bound) as `document` |
+| A document (power of attorney, contract, letter, email) | `sources/raw/documents/` (record) or `sources/raw/communication/` (correspondence) as `document` |
 
 ## Project Ownership & Validation
 

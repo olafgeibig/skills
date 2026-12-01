@@ -16,26 +16,27 @@
 
 ## Wichtige Ressourcen
 
-- [[+<X>]] — Haupteinstieg (Project Knowledge und Case Knowledge)
+- [[+<X>]] — Haupteinstieg (Knowledge und Case Knowledge)
 - [[Aufgaben <X>]] — Projektaufgaben
 - [[Chronologie <X>]] — Meilensteine
 - [[Bookmarks <X>]] — Externe Links und Ressourcen (optional)
-- [[KB Log <X>]] — Änderungsprotokoll der Knowledge Base
+- [[Knowledge <X>.base]] — Live-Ansicht auf Review-Queue, Fakten und Stammdaten
 <!-- Optional: Verweis auf verknüpftes cs-project oder externes Repo (mit Zugriffsregel) -->
 
 ## Regeln
 
 - Keine Veröffentlichung aus diesem Projekt heraus (Notizen sind das Ergebnis).
-- **Project Knowledge** (`knowledge/raw/`, `distilled/`, `kb/`, `masterdata/`, ohne `case_id`-Präfix) bleibt strikt getrennt von **Case Knowledge** (`cases/`, `activities/`, `artifacts/`, `product/` mit `case_id:`).
+- **Sources** (`sources/raw/{documents, articles, papers, communication}`, `sources/derived/`) und **Knowledge** (`knowledge/facts/`, `knowledge/masterdata/`, ohne `case_id`-Präfix; einzige `raw/`-Ausnahme mit `case_id:` ist `sources/raw/communication/`) bleiben strikt getrennt von **Case Knowledge** (`cases/`, `cases/activities/`, `cases/artifacts/`, `cases/product/` mit `case_id:`).
 - `knowledge/masterdata/` gehört dem User (Lookup-Werte nur auf explizite Anweisung ändern, keine Checkboxes).
-- Kalibriertes Review-Gate: Substanzielle Agent-Edits an `knowledge/kb/`-Fakten landen als `status: draft`; rein additive Quellenbestätigungen in `## Quellen` / `## Citations` + `as_of`-Bump erhalten `reviewed` + `reviewed_on`.
+- Kalibriertes Review-Gate: Substanzielle Agent-Edits an `knowledge/facts/`-Fakten landen als `status: draft`; rein additive Quellenbestätigungen in `## Quellen` / `## Citations` + `as_of`-Bump erhalten `reviewed` + `reviewed_on`.
 - Quellen stehen einheitlich im Body unter `## Quellen` (bzw. `## Citations` in englischen Projekten) mit Obsidian `[[Wikilinks]]`.
 - `archive/` wird in der Suche (`exclude_paths: ["archive/"]`) und in SQL (`AND path NOT LIKE 'projects/<x>/archive/%'`) ausgeschlossen.
 - Keine Geheimnisse oder Zugangsdaten in Notizen.
 
 <!-- Optionale Projekt-Hooks (bei Bedarf einkommentieren und konkretisieren):
-- KB-Promotionskriterien: Was darf über die Standardregeln hinaus per Promote to KB nach knowledge/kb/ übernommen werden oder ist ausgeschlossen?
-- Verifikations-Gates: Wann soll Tier-2 Grounding oder ein Constraint-Check zusätzlich erzwungen/entspannt werden (z. B. jedes analysis, jede evaluation)? -->
+- KB-Promotionskriterien: Was darf über die Standardregeln hinaus per Promote to KB nach knowledge/facts/ übernommen werden oder ist ausgeschlossen?
+- Verifikations-Gates: Wann soll Tier-2 Grounding oder ein Constraint-Check zusätzlich erzwungen/entspannt werden (z. B. jedes analysis, jede evaluation)?
+- Optionales Audit-Log: `knowledge/facts/KB Log <X>.md` nur anlegen/pflegen, wenn hier ausdrücklich aktiviert. -->
 
 ## Regeln erweitern
 

@@ -14,8 +14,9 @@ topics:
 # <CASE-ID> <Titel>
 
 <!-- case_kind: simple | medium | complex (medium = Case → Concept → Spec ohne REQ/EVA).
+     Schlanker Aggregations-/MoC-Hub: knapper Ist-Stand, Kriterien und Verlinkungen; Detailarbeit liegt in `cases/activities/`, `cases/artifacts/` bzw. `cases/product/`.
      status: draft | open | active | done | rejected (draft = geparktes Backlog ohne Deliverables und mit 0 Checkboxes in ## Aufgaben; done bleibt in cases/, nie archivieren).
-     Jede Datei, die zu diesem Case gehört (activities/raw/, activities/, artifacts/, product/), trägt case_id: "<CASE-ID>" im Frontmatter. -->
+     Jede Datei, die zu diesem Case gehört (sources/raw/communication/, cases/activities/, cases/artifacts/, cases/product/), trägt case_id: "<CASE-ID>" im Frontmatter. -->
 
 ## Kurzfassung
 
@@ -37,12 +38,12 @@ topics:
 
 ## Log
 
-<!-- Handgepflegte Bulleted-Liste mit Datum und Typ (nicht automatisch generiert). Format: `- YYYY-MM-DD — **<Type>** [[Link]] — Kurzbeschreibung` (Typen: Extract, Research, Analysis, Note, Artifact, Requirement, Concept, Evaluation, Spec). Agent prüft per SQL, ob alle Dateien mit dieser case_id hier oder unter Ergebnisse verlinkt sind. -->
+<!-- Handgepflegte Bulleted-Liste mit Datum und Typ (nicht automatisch generiert). Format: `- YYYY-MM-DD — **<Type>** [[Link]] — Kurzbeschreibung` (Typen: Document, Transcript, Extract, Research, Analysis, Note, Artifact, Requirement, Concept, Evaluation, Spec). Agent prüft per SQL, ob alle Dateien mit dieser case_id hier oder unter Ergebnisse verlinkt sind. -->
 - YYYY-MM-DD — **Extract** [[<CASE-ID> YYYY-MM-DD Aktivität]] — Kurzbeschreibung
 
 ## Ergebnisse
 
-<!-- Links zu artifacts/ (simple) bzw. product/ Kette (complex). -->
+<!-- Links zu `cases/artifacts/` sowie zu `cases/product/` (`simple`, `medium` oder `complex` Kette). -->
 
 ## Aufgaben
 

@@ -17,9 +17,9 @@ topics:
 - [[Aufgaben <X>]]
 - [[Chronologie <X>]]
 - [[Bookmarks <X>]]
-- [[KB Log <X>]]
+- [[Knowledge <X>.base]]
 
-## Knowledge Base
+## Knowledge (`knowledge/`)
 
 ### Domain (`scope: domain`)
 

@@ -1,5 +1,5 @@
 ---
-description: "Destillation / Aktivität — <kurze Einordnung>"
+description: "Abgeleitete Quelle / Aktivität — <kurze Einordnung>"
 type: extract
 status: current
 as_of: YYYY-MM-DD
@@ -9,14 +9,15 @@ superseded_by: ""
 tags:
   - project/<x>
 topics:
-  - "[[+<X>]]" # Bei activities/ stattdessen: "[[<CASE-ID> Case-Titel]]"
+  - "[[+<X>]]" # Bei cases/activities/ stattdessen: "[[<CASE-ID> Case-Titel]]"
 ---
 
 # <Titel>
 
 <!-- Case: [[<CASE-ID> <Case-Titel>]] -->
-<!-- knowledge/distilled/: type: extract | research | analysis (ohne case_id; as_of = Stand-Datum der Quelle; Case:-Kommentarzeile oben entfernen).
-     activities/: type: extract | research | analysis | note (mit case_id: "<CASE-ID>", Dateiname <CASE-ID> YYYY-MM-DD <Titel>.md, Case:-Zeile oben aktiv einkommentieren; as_of optional/weglassen).
+<!-- sources/derived/: type: extract | research | analysis (ohne case_id; as_of = Stand-Datum der Quelle; Case:-Kommentarzeile oben entfernen).
+     cases/activities/: type: extract | research | analysis | note (mit case_id: "<CASE-ID>", Dateiname <CASE-ID> YYYY-MM-DD <Titel>.md, Case:-Zeile oben aktiv einkommentieren; as_of optional/weglassen).
+     KEINE Checkboxes (- [ ]) in `sources/derived/` oder `cases/activities/`.
      Grounding-Regel: Jede substanzielle Aussage muss auf eine Quelle in ## Quellen verweisen; bei großen Rohquellen Abschnitt/Zeitstempel/Zitat angeben. -->
 
 ## Kurzfassung
@@ -30,10 +31,6 @@ topics:
 ## Entscheidungen
 
 <!-- Optional: Nur was hier konkret entschieden oder festgehalten wurde. -->
-
-## Aufgaben
-
-<!-- Optional: Konkrete offene Aufgaben aus dieser Quelle (falls vorhanden). -->
 
 <!-- *Verified YYYY-MM-DD (verifier subagent): X/X claims grounded against Citations.* -->
 

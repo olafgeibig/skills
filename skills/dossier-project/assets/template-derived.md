@@ -1,5 +1,5 @@
 ---
-description: "Destillation / Aktivität — {{kurze Einordnung}}"
+description: "Abgeleitete Quelle / Aktivität — {{kurze Einordnung}}"
 type: extract
 status: current
 as_of: {{YYYY-MM-DD}}
@@ -17,10 +17,10 @@ topics:
 
 <!-- Case: [[<CASE-ID> <Fall-Titel>]] -->
 <!-- Verwendung:
-     - `knowledge/distilled/`: `type: extract | research | analysis`, `case_id:`-Zeile entfernen, `as_of:` setzen,
+     - `sources/derived/`: `type: extract | research | analysis`, `case_id:`-Zeile entfernen, `as_of:` setzen,
        `Case:`-Kommentar oben entfernen, `topics: ["[[+{{Projekt}}]]"]`. Nur anlegen, wenn eine große/mehrteilige
-       Quelle oder Quellen-übergreifende Analyse einen Zwischenschritt braucht (Default: direkt `raw → kb`).
-     - `activities/`: `type: extract | research | analysis | note`, Dateiname `<CASE-ID> YYYY-MM-DD <Titel>.md`,
+       Quelle oder Quellen-übergreifende Analyse einen Zwischenschritt braucht (Default: direkt `sources/raw → knowledge/facts`).
+     - `cases/activities/`: `type: extract | research | analysis | note`, Dateiname `<CASE-ID> YYYY-MM-DD <Titel>.md`,
        `case_id: "<CASE-ID>"`, `topics: ["[[<CASE-ID> <Fall-Titel>]]"]`, `Case:`-Zeile oben aktiv einkommentieren,
        `as_of:` optional/weglassen.
      - `status: current | superseded` (`superseded_by: "[[...]]"` bei `superseded`).
