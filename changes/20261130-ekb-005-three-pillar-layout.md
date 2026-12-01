@@ -2,7 +2,7 @@
 change_id: 20261130-ekb-005-three-pillar-layout
 date: 2026-11-30
 branch: edit/ekb-005-three-pillar-layout
-status: draft
+status: reviewed
 case_ref: "akademeia: projects/epistemic-kb-projects/cases/EKB-005 Three-Pillar Project Layout, Status Discipline, and Knowledge Base Views.md"
 affected_skills:
   - dossier-project (2.2.0 -> 3.0.0)
