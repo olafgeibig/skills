@@ -59,6 +59,14 @@ One entity, one note. Decide in this order and stop at the first match:
 - Replace values in place and bump `updated:`. Never accumulate inline history, dates of change, or "previously".
 - Quote any YAML scalar containing `: `.
 
+## Assembling a Contact Entry
+
+Contact details for one institution are scattered across vault and correspondence; harvest all of them before writing. Derive the person list from evidence, not from the user's role guesses — a request may name one or two suspected roles, but signature blocks and contract parties say who actually holds which role.
+
+1. **Vault sweep:** Search the project for the institution name and role or department keywords. First-party signature blocks in `activities/raw/` e-mail exports carry per-person direct dials, mobile numbers, and fax numbers; `knowledge/raw/` contracts carry the postal address and the contractually designated channel; invoice footers carry the billing contact.
+2. **Mailbox domain sweep:** Search correspondence by domain (`from:<domain> OR to:<domain>`, via the active mailbox workflow; see `references/correspondence.md`) and mine signature blocks; they are usually the only source for per-person direct lines.
+3. **One line per person:** `role — Name — ☎ … · Mobile … · Fax … · ✉ …` (localizing labels per `AGENTS.md`); lead the entry with the accepted channel, keeping the central number and postal address on the institution line.
+
 ## What Does Not Belong
 
 | Not this | Where it belongs |
@@ -84,3 +92,4 @@ Validate via TurboVault (`references/verify-and-lint.md` Checks 3, 6, 8):
 - Growing one note past a dozen `##` groups instead of splitting into a second note of the same class.
 - Treating `class:` as a `type:` (`type: contact` is invalid).
 - Writing phone numbers, e-mail or URL handles as `[[…]]` wikilinks (`[[tel:+49…]]`) — a wikilink registers as a link target and surfaces as a broken link in `graph_report`; write handles as plain text or `[text](url)` external links.
+- Recording names or e-mail handles as spelled in contract or OCR text — first-party signature blocks and live correspondence are authoritative (contract appendices can carry a misspelled handle that never worked); keep the confirmed form in masterdata and note the variant in the note that analyzes the document.
