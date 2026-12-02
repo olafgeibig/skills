@@ -1,7 +1,7 @@
 ---
 name: product-project
 description: "Use when running a product-project: KB, cases & product."
-version: "1.0.0"
+version: "1.0.1"
 author: Olaf Geibig
 license: MIT
 metadata:
@@ -16,11 +16,14 @@ metadata:
       - vault
     related_skills:
       - hermes-projects
+      - knowledge-project
       - vault-ops
       - turbovault-use
 ---
 
-# Product Project
+# Product Project *(Deprecated — migrate to `knowledge-project`)*
+
+> **Deprecated:** `product-project` is superseded by **`knowledge-project`** (`v1.0.0`), which unifies `product-project` and `dossier-project`, replaces in-vault `- [ ]` tasks and `cases/product/` with vault-hosted `Backlog.md`, and adds two-gate KB promotion. Do not start new projects on `product-project`; keep this skill only for unmigrated projects until migration completes (`knowledge-project/references/init-project.md` §3).
 
 A vault project kind organizing projects into three pillars — **Sources** (`sources/raw/{documents, articles, papers, communication}` + `sources/derived/`), **Knowledge** (`knowledge/facts/` + `knowledge/masterdata/`), and **Cases** (`cases/` with `activities/`, `artifacts/`, and `product/`) — guarded by calibrated review gates, root `Knowledge <X>.base` views, unified body `## Citations` / `## Quellen`, two-tier epistemic verification, and 100% TurboVault-native lint.
 

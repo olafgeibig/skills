@@ -30,7 +30,7 @@ For each **Projektform**: what exists on disk, which file an agent actually load
 - **Loads:** the `AGENTS.md` only when the session runs in that directory; otherwise it is read because the vault's constitution or `vault-ops` requires it.
 - **Travels:** by vault sync, so it is readable on the phone and present on machines that never saw the workdir.
 - **Publishing:** into itself — the notes are the output.
-- **Projekttyp:** `dossier-project` or `flat`. Both declare `Containertyp: vault`, and both are governed inside `projects/<x>/` only — the rest of the vault keeps the vault's rules.
+- **Projekttyp:** `knowledge-project` (preferred; supersedes deprecated `dossier-project` and `product-project`) or `flat`. Both declare `Containertyp: vault`, and both are governed inside `projects/<x>/` only — the rest of the vault keeps the vault's rules.
 - **Fails when:** the project outgrows notes and gets files that do not belong in a vault (PDFs, code). Move to `hybrid` rather than parking binaries in the vault.
 
 ## `hybrid` — both, in two variants
@@ -59,7 +59,9 @@ The vault sits **beside** the workdir (two independent paths) or **inside** it (
 
 | Projekttyp | Containertyp | Skill |
 |---|---|---|
-| `dossier-project` | `vault` | `dossier-project` |
+| `knowledge-project` | `vault` | `knowledge-project` *(unifies deprecated `product-project` & `dossier-project`)* |
+| `dossier-project` *(deprecated)* | `vault` | `dossier-project` *(transition only; migrate to `knowledge-project`)* |
+| `product-project` *(deprecated)* | `vault` | `product-project` *(transition only; migrate to `knowledge-project`)* |
 | `flat` | `vault` | none — described in `SKILL.md` |
 | `authoring-project` | `workdir` | `authoring-project` |
 | `cs-project` | `workdir` (Projektform `hybrid`: repository plus embedded `csl/` vault as its own subdirectory) | `cs-project` for the project; `csl-vault` for the embedded vault only |

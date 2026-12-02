@@ -1,7 +1,7 @@
 ---
 name: dossier-project
 description: "Use when running a dossier-project: dossiers and cases."
-version: "3.0.0"
+version: "3.0.1"
 author: Olaf Geibig
 license: MIT
 metadata:
@@ -16,11 +16,14 @@ metadata:
       - cases
     related_skills:
       - hermes-projects
+      - knowledge-project
       - vault-ops
       - turbovault-use
 ---
 
-# Dossier Project
+# Dossier Project *(Deprecated — migrate to `knowledge-project`)*
+
+> **Deprecated:** `dossier-project` is superseded by **`knowledge-project`** (`v1.0.0`), which unifies `dossier-project` and `product-project` (with opt-in `dossiers/`, `correspondence`, and `document-review` modules) and replaces in-vault `- [ ]` tasks with vault-hosted `Backlog.md`. Do not start new projects on `dossier-project`; keep this skill only for unmigrated projects (`whv`, `erbe-dieter`) until migration completes (`knowledge-project/references/init-project.md` §3).
 
 A vault project kind for real-world affairs administered over years (care, health, contracts, estates, an authority's file, a house). It organizes projects into three pillars — **Sources** (`sources/raw/{documents, articles, papers, communication}` + `sources/derived/`), **Knowledge** (`knowledge/facts/` + `knowledge/masterdata/`), and **Cases** (`cases/` with `activities/` and `artifacts/`) — linked via **N:M Dossiers** (`dossiers/`), guarded by calibrated review gates, root `Knowledge <X>.base` views, unified body `## Citations` / `## Quellen`, two-tier epistemic verification, and 100% TurboVault-native lint (plus standalone `scripts/eml_to_md.py` for `.eml` MIME conversion).
 

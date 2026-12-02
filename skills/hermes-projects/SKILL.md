@@ -1,7 +1,7 @@
 ---
 name: hermes-projects
 description: "Use when structuring a project that Hermes works in."
-version: "2.1.1"
+version: "2.1.2"
 author: Olaf Geibig
 license: MIT
 metadata:
