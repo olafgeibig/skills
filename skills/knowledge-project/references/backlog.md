@@ -26,16 +26,18 @@ backlog init "<Project Name>" \
   ```
   Do **not** add `backlog/` to Obsidian's *Excluded files* list (which suppresses search, graph edges, and `move_note` link updates).
 
-## 2. Case Anchor & `maintenance` Escape Hatch
+## 2. Case Anchor (Milestones) & `maintenance` Escape Hatch
 
-- **Default rule (substantive work):** Every substantive task belongs to a vault `case` (`cases/<CASE-ID> <Title>.md`). Never encode `<CASE-ID>` into the task ID; link via CLI metadata and body wikilinks:
+- **Default rule (substantive work):** Every active/open vault `case` (`cases/<CASE-ID> <Title>.md`) has a matching Backlog milestone (`backlog milestone add "<CASE-ID> <Title>" -d "Case: [[<CASE-ID> <Title>]]"`), giving a dedicated per-case progress view in `backlog browser` and direct CLI filtering (`backlog task list -m <CASE-ID>`). Never encode `<CASE-ID>` into the task ID and never duplicate `<CASE-ID>` as a label — keep labels strictly for workflow, GTD contexts, dossiers, and `maintenance`. Link each task via milestone, `--doc`, and body wikilink:
   ```bash
   backlog task create "<Task Title>" \
-    -l <CASE-ID> \
+    -m "<CASE-ID> <Title>" \
     --doc "cases/<CASE-ID> <Title>.md" \
     -d "Context and link to [[<CASE-ID> <Title>]]."
   ```
-- **Escape hatch (`maintenance`):** Small housekeeping or routine fixes with no document or evidence trail (e.g., *"update lint check"*, *"submit meter reading"*) may omit a vault case and carry `-l maintenance`. If a durable insight emerges anyway, promote it directly to `knowledge/facts/` via Gate A (`references/ingest-and-compile.md`).
+- **Milestone IDs are auto-assigned and immutable:** `backlog milestone add` generates `m-N`. Never rewrite the `id:` field in `backlog/milestones/*.md` to the case ID — Backlog.md's ID↔file pairing breaks (`milestone list` truncates the displayed title, `milestone archive` can no longer resolve the milestone). The readable case anchor lives in `title: "<CASE-ID> <Title>"` (shown in the Milestones tab and resolved into `## [[<CASE-ID> <Title>]]` in `Tasks <X>.md`).
+- **Case lifecycle sync:** On case rename (`move_note`), run `backlog milestone rename "<old>" "<new>"`. On case close (`status: closed | rejected`), once all tasks are `Done` or re-linked, run `backlog milestone archive "<CASE-ID> <Title>"`.
+- **Escape hatch (`maintenance`):** Small housekeeping or routine fixes with no document or evidence trail (e.g., *"update lint check"*, *"submit meter reading"*) may omit a vault case and milestone and carry `-l maintenance`. If a durable insight emerges anyway, promote it directly to `knowledge/facts/` via Gate A (`references/ingest-and-compile.md`).
 
 ## 3. Strict Write-Ownership & `move_note` Coexistence
 
@@ -51,10 +53,12 @@ Always run `backlog` from `<vault_root>/projects/<x>` (or with `BACKLOG_CWD="<va
 
 - `backlog task list --ready --json` — all unfinished tasks with satisfied dependencies (`isReady: true`), `priority`, `dueDate`, `parentTaskId`, `labels`, and AC counts.
 - `backlog task list --json` — full task list (for digest rendering or cross-checking `--doc` paths).
+- `backlog task list -m <CASE-ID> --json` — all tasks belonging to one vault case (matches milestone title/ID cleanly without needing `m-N`).
 - `backlog task list --parent <ID> --json` — subtasks under a container/epic task.
 - `backlog task <ID> --json` — full task detail plus derived `dependencyGraph` (`blockingDependencies`, `missingDependencies`).
-- `backlog task create -p <PARENT-ID> "<Subtask>" -l <CASE-ID>` — create subtask (`<PREFIX>T-001.01`).
+- `backlog task create -p <PARENT-ID> "<Subtask>" -m "<CASE-ID> <Title>"` — create subtask (`<PREFIX>T-001.01`).
 - `backlog task edit <ID> -s "In Progress"` / `-s "Done"` / `--dep <BLOCKER-ID>` / `--ac "<criterion>"` / `--check-ac 1`.
+- **Task-to-task blockades (`--dep`):** Always link internal task dependencies via `--dep <BLOCKER-ID>` (never via prose or labels alone). `Backlog.md` derives `isReady: false` automatically until the blocker reaches `Done`, and `backlog task list --ready` excludes blocked tasks. Note: `--ready` evaluates **only `--dep`**, not custom statuses such as `Blocked`.
 
 ## 5. `backlog/docs/` & `backlog/decisions/` → KB Compile
 
@@ -83,4 +87,19 @@ Keep a read-only overview table in the project root so the user can see open wor
    ```
    *(Use `--language de` for German projects targeting `Aufgaben <X>.md`; pass `--include-done` only if a completed section is explicitly requested — by default main tables display open tasks only and show the `Done` count in the summary.)*
 2. Read the current `projects/<x>/Tasks <X>.md` (or `Aufgaben <X>.md`) via TurboVault `read_note` to obtain `expected_hash`, then write the rendered stdout via TurboVault `write_note`.
-3. Refresh the digest after substantive backlog updates or on user request. Verify zero `- [ ]` checkboxes exist anywhere in the rendered note.
+3. Refresh the digest after substantive backlog updates or on user request. Verify zero `- [ ]` checkboxes exist anywhere in the rendered note. Group headings are emitted as `## [[<CASE-ID> <Title>]]` wikilinks with titles resolved from `backlog/milestones/` and `cases/`; labels that do not match the case prefix (e.g. `@…` context labels) never affect grouping.
+
+## 7. Review Staging & Status Vocabulary (Drafts, Custom Statuses, Context Labels)
+
+Three orthogonal workflow knobs in `backlog/`; keep their meanings distinct:
+
+- **Drafts = unreviewed agent proposals:** `backlog draft create "<title>" [flags]` stages a task in `backlog/drafts/` under its own `DRAFT-xxx` ID — invisible to `task list`, `board`, and the `Tasks <X>.md` digest. Review in `backlog browser` (or `backlog draft list` / `view`), then `backlog draft promote DRAFT-xxx` — promote by the **`DRAFT-xxx` ID**, not the task or case prefix (the task ID does not exist yet) — to mint the real `<CASE_PREFIX>T-xxx` task in `To Do`, or `backlog draft archive DRAFT-xxx` to discard. Use this when the user wants to review agent-created tasks before they hit the board.
+- **Custom statuses = board vocabulary:** `statuses:` in `backlog/config.yml` adds columns (e.g. `["Backlog", "To Do", "In Progress", "Done"]`); `defaultStatus` sets the creation-time status. A `Backlog`/`Someday` column means *approved but deferred* — distinct from a draft, which is *not yet approved*. A `Blocked` column visually separates externally blocked tasks on the board, though `backlog task list --ready` still includes them unless filtered by status.
+- **Workflow & GTD context labels (two-tier split):**
+  - **Skill-owned English workflow labels** (keep schema-level tags English across all projects):
+    - `@waiting` — blocked externally by a third party / pending reply (no internal `--dep` task; default alternative to a `Blocked` column).
+    - `@check` — active check or follow-up driven by `--due-date` + `--comment` (single-date or recurring **roll-forward**: keep `To Do`, log the check outcome via `backlog task edit <ID> --comment "YYYY-MM-DD: ..."`, and advance `--due-date` to the next check date; set `Done` only when permanently settled).
+    - `@agent` — executable or fully preparable by the agent.
+    - `@phone` — requires a phone call during business hours.
+  - **Project-owned context labels** (declared concisely in `projects/<x>/AGENTS.md` without repeating skill workflow labels): physical presence locations (`@hamburg`, `@wilhelmshaven` — leave the default desk/home location unlabelled and name that default once in `AGENTS.md`), dossier slugs, and cross-cutting topics.
+  - Attach alongside the milestone (`backlog task create "..." -m "<CASE-ID> <Title>" -l @hamburg`) and register the project's full allowed label list in `backlog/config.yml` `labels:` for CLI/UI selection (`maintenance` remains valid alongside `labels:`).

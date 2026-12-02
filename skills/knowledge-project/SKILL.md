@@ -1,7 +1,7 @@
 ---
 name: knowledge-project
 description: "Use when running a knowledge-project: KB, cases, tasks."
-version: "1.0.0"
+version: "1.1.0"
 author: Olaf Geibig
 license: MIT
 metadata:
@@ -114,7 +114,7 @@ All managed vault notes carry `description`, `type`, `updated`, `tags` (`project
 5. **Originals stay put & selective mail intake:** Never edit `sources/raw/` originals (only exception: extending a growing email thread from a complete newer `.eml` export) and never move `sources/raw/communication/` on case close. Routine two-line emails stay in the mailbox and earn one bullet in `cases/<ID>.md` `## Log`.
 6. **Master data belong to the user:** Cite `knowledge/masterdata/` (`contact | asset | system | schedule | glossary`) by `[[Wikilink]]`; never copy lookup values into prose or overwrite them unasked. Keep zero `status:` and zero checkboxes in `masterdata/`.
 7. **Slim case hubs & zero in-vault `- [ ]` tasks:** Keep `cases/<CASE-ID> <Title>.md` concise (2–4 sentence status, numbered criteria `1.`/`2.`, hand-maintained `## Log`, `## Deliverables`; no `cases/product/`). Operative tasks live exclusively in vault-hosted `projects/<x>/backlog/` (`<CASE_PREFIX>T`); `Tasks <X>.md` is a generated read-only Markdown table with zero `- [ ]` checkboxes.
-8. **Vault-hosted `backlog/` ownership & Case anchor:** All active writes in `projects/<x>/backlog/` run 100% through the `backlog` CLI (never TurboVault `write_note`/`edit_note`/`update_frontmatter`/`move_note` targeting backlog files); passive `[[Wikilink]]` updates triggered by TurboVault `move_note` on a vault note are permitted and safe. Every substantive task links to a vault `case` (`-l <CASE-ID>`, `--doc`, `[[<CASE-ID> <Title>]]`); only small housekeeping fixes without evidence/artifact need may use the `-l maintenance` escape hatch without a case.
+8. **Vault-hosted `backlog/` ownership & Case anchor:** All active writes in `projects/<x>/backlog/` run 100% through the `backlog` CLI (never TurboVault `write_note`/`edit_note`/`update_frontmatter`/`move_note` targeting backlog files); passive `[[Wikilink]]` updates triggered by TurboVault `move_note` on a vault note are permitted and safe. Every active/open vault `case` maps 1:1 to a Backlog milestone (`<CASE-ID> <Title>`, archived on case close), and every substantive task links via `-m "<CASE-ID> <Title>"`, `--doc`, and `[[<CASE-ID> <Title>]]` (no duplicate `<CASE-ID>` label; labels hold workflow, GTD context, and dossier tags); milestone IDs stay auto-assigned (`m-N`) — the readable case anchor is the milestone `title:`, never a hand-edited `id:`; only small housekeeping fixes without evidence/artifact need may use the `-l maintenance` escape hatch without a case/milestone.
 9. **Migration preserves epistemic state:** Treat a structural migration as a schema/path change, not a new review or acceptance. Preserve documented approval dates and artifact maturity; never infer `reviewed`/`final` from age, a closed parent case, or migration approval. Record uncertain mappings for user review instead of inventing approval history. Follow the per-note migration mapping in `references/init-project.md`.
 10. **Closed cases & archived dossiers stay link-safe:** Never archive `closed`/`rejected` cases or `sources/raw/communication/`. Keep `status: archived` dossiers inside `dossiers/` while closed cases link them (move to `archive/` only at 0 inbound links).
 11. **Archive & backlog isolation:** Exclude `archive/` (`exclude_paths: ["archive/"]` + `AND path NOT LIKE 'projects/<x>/archive/%'`) and `backlog/` (`AND path NOT LIKE 'projects/<x>/backlog/%'`) from standard epistemic SQL queries — **except** Check 2b, which explicitly queries `projects/<x>/backlog/decisions/%` for supersession cascades (`→ stale`). Zero active notes may link into `archive/`.
@@ -127,7 +127,7 @@ All managed vault notes carry `description`, `type`, `updated`, `tags` (`project
 | Triage `inbox/`, ingest `sources/raw/`, derive `sources/derived/`, 4-way Delta-Compile, Gate A/B promotion & plain `type: fact` hubs | `references/ingest-and-compile.md` |
 | Classify, route, and edit `knowledge/masterdata/` (`contact \| asset \| system \| schedule \| glossary`) | `references/masterdata.md` |
 | Maintain `cases/` (`activities/`, `artifacts/`), Case-Close Gate-A checklist, and opt-in N:M `dossiers/` | `references/case-and-dossier-workflow.md` |
-| Initialize & operate vault-hosted `Backlog.md` (`<CASE_PREFIX>T`), write-ownership, Case↔Task linking, `backlog/decisions/` → KB compile, and read-only `Tasks <X>.md` digest | `references/backlog.md` |
+| Initialize & operate vault-hosted `Backlog.md` (`<CASE_PREFIX>T`), write-ownership, Case↔Task linking, draft review staging, custom statuses, GTD context labels, `backlog/decisions/` → KB compile, and read-only `Tasks <X>.md` digest | `references/backlog.md` |
 | *(Opt-in)* File mail (`.eml` via `scripts/eml_to_md.py`), draft letters, verify authority channels | `references/correspondence.md` |
 | *(Opt-in)* Analyze a counterparty document for defects/open points and produce a clarification list | `references/document-review.md` |
 | Manage transition phase (`superseded`), archive retired notes, protect KB-cited raw files | `references/archive-and-revise.md` |

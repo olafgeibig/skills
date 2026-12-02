@@ -36,6 +36,7 @@ A dossier is a slim, curated **N:M subject map** for a long-lived subject area (
    - Quote every YAML scalar containing `: ` (including `description:`).
 3. Define concrete **Goal & Acceptance Criteria** (`## Goal & Acceptance Criteria` / `## Ziel & Abschlusskriterien`) using a **numbered list (`1.`, `2.`, …)** — **never** Markdown checkboxes (`- [ ]`), so the Obsidian Tasks plugin does not capture criteria as tasks.
 4. Add the case under `### Draft` / `### Entwürfe` (`status: draft`) or `### Active` / `### Aktiv` (`status: open | active | blocked`) in **each linked dossier's** `## Cases` / `## Fälle` (and in `+<X>.md` under `### Draft Cases` / `### Entwürfe` or `### Active Cases` / `### Aktive Fälle` if cases are surfaced there).
+5. When `backlog` is enabled and the case is `open` (or moves from `draft` to `open`/`active`), create its Backlog milestone (`backlog milestone add "<CASE-ID> <Title>" -d "Case: [[<CASE-ID> <Title>]]"`, see `references/backlog.md`).
 
 ### Case 6-Section Anatomy (`cases/<CASE-ID> <Title>.md` — Slim Aggregation Hub)
 
@@ -98,7 +99,7 @@ Closing asserts "this matter is settled". Run all six pre-flight checks before s
 
 1. **Every promised record exists and is linked:** Dispatched letters and final notices sit in `sources/raw/communication/` (or `sources/raw/documents/` for standalone records); verify Child → Case completeness (`WHERE case_id = '<ID>' AND type != 'case'` ⊆ `get_links(case_path, direction="outgoing")`).
 2. **Numbered `## Goal & Acceptance Criteria` checked:** Confirm each numbered item is met — or explain in `## Status` / `## Stand` why the case is closing without it (abandoned/superseded). Run `mode: constraints` verification (`references/verify-and-lint.md`) only on demand or if required by `AGENTS.md`.
-3. **Backlog tasks settled & `Tasks <X>.md` refreshed:** Confirm all `projects/<x>/backlog/` tasks labeled `<CASE-ID>` are `Done` (or re-linked to a successor case via `backlog task edit`). Vault `cases/` carry zero `- [ ]` checkboxes; refresh `Tasks <X>.md` via `scripts/render_tasks_digest.py` + TurboVault `write_note`.
+3. **Backlog tasks settled, milestone archived & `Tasks <X>.md` refreshed:** Confirm all `projects/<x>/backlog/` tasks in the case's milestone (`-m <CASE-ID>`) are `Done` (or re-linked to a successor case via `backlog task edit`), then archive the case's milestone (`backlog milestone archive "<CASE-ID> <Title>"`). Vault `cases/` carry zero `- [ ]` checkboxes; refresh `Tasks <X>.md` via `scripts/render_tasks_digest.py` + TurboVault `write_note`.
 4. **Case-Close Gate-A Promotion Checklist & State-Delta-Compile:**
    - Explicitly audit every `status: current` note in `cases/activities/` (`case_id = '<CASE-ID>'`) and every `accepted`/`decided` record in `backlog/decisions/` linked to this case once against **Gate A** (`references/ingest-and-compile.md` §5) so nothing is silently skipped without adding a `promoted` status.
    - Lookup value changed (contact, asset, system, schedule, glossary)? → Update `knowledge/masterdata/` on user instruction.
