@@ -146,6 +146,33 @@ class TestRenderTasksDigest(unittest.TestCase):
         self.assertIn(r"Bad \| checkbox", proc.stdout)
         self.assertIsNone(re.search(r"-\s*\[[ xX]\]", proc.stdout))
 
+    def test_milestone_mapping_resolves_case_wikilink(self) -> None:
+        tasks = [
+            {
+                "id": "ERBDIT-001",
+                "title": "Follow up land registry",
+                "status": "To Do",
+                "priority": "Medium",
+                "labels": ["erbschaft", "@waiting", "@check"],
+                "milestone": "m-0",
+                "isReady": True,
+                "archived": False,
+            }
+        ]
+        out = render_digest(
+            tasks,
+            project_name="Erbe Dieter",
+            project_slug="erbe-dieter",
+            moc="+Erbe Dieter",
+            case_prefix="ERBDI",
+            language="de",
+            timestamp="2026-12-02 14:15",
+            milestones={"m-0": "ERBDI-002 Grundbuchberichtigung HH"},
+        )
+        self.assertIn("## [[ERBDI-002 Grundbuchberichtigung HH]]", out)
+        self.assertNotIn("## Wartung / Sonstige", out)
+        self.assertIsNone(re.search(r"-\s*\[[ xX]\]", out))
+
 
 if __name__ == "__main__":
     unittest.main()

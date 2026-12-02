@@ -76,24 +76,87 @@ def _is_blocked(task: dict[str, Any]) -> bool:
     return False
 
 
-def _extract_case_id(task: dict[str, Any], case_prefix: str) -> str | None:
+def _extract_case_id(
+    task: dict[str, Any],
+    case_prefix: str,
+    milestones: dict[str, str] | None = None,
+) -> str | None:
     pattern = re.compile(rf"^{re.escape(case_prefix)}-\d+$", re.IGNORECASE)
     for label in task.get("labels") or []:
         m = pattern.match(str(label).strip())
         if m:
             return m.group(0).upper()
+    milestone_id = str(task.get("milestone") or "").strip()
+    if milestone_id and milestones and milestone_id in milestones:
+        title = milestones[milestone_id]
+        m = re.match(rf"^({re.escape(case_prefix)}-\d+)\b", title, re.IGNORECASE)
+        if m:
+            return m.group(1).upper()
     return None
 
 
-def _extract_case_wikilink(tasks: list[dict[str, Any]], case_id: str) -> str:
+def _extract_case_wikilink(
+    tasks: list[dict[str, Any]],
+    case_id: str,
+    milestones: dict[str, str] | None = None,
+    case_titles: dict[str, str] | None = None,
+) -> str:
     prefix_lower = f"{case_id.lower()} "
+    if case_titles and case_id.upper() in case_titles:
+        return f"[[{case_titles[case_id.upper()]}]]"
     for task in tasks:
+        milestone_id = str(task.get("milestone") or "").strip()
+        if milestone_id and milestones and milestone_id in milestones:
+            title = milestones[milestone_id]
+            if title.lower().startswith(prefix_lower) or title.lower() == case_id.lower():
+                return f"[[{title}]]"
         for field in ("documentation", "references"):
             for entry in task.get(field) or []:
                 stem = Path(str(entry)).stem
                 if stem.lower().startswith(prefix_lower):
                     return f"[[{stem}]]"
     return case_id
+
+
+def _load_milestones(backlog_dir: Path) -> dict[str, str]:
+    milestone_dirs = [
+        backlog_dir / "backlog" / "archive" / "milestones",
+        backlog_dir / "backlog" / "milestones",
+    ]
+    mapping: dict[str, str] = {}
+    for milestones_dir in milestone_dirs:
+        if not milestones_dir.is_dir():
+            continue
+        for path in sorted(milestones_dir.glob("*.md")):
+            text = path.read_text(encoding="utf-8")
+            if not text.startswith("---"):
+                continue
+            parts = text.split("---", 2)
+            if len(parts) < 3:
+                continue
+            mid: str | None = None
+            title: str | None = None
+            for line in parts[1].splitlines():
+                if line.startswith("id:"):
+                    mid = line.split(":", 1)[1].strip().strip('"').strip("'")
+                elif line.startswith("title:"):
+                    title = line.split(":", 1)[1].strip().strip('"').strip("'")
+            if mid and title:
+                mapping[mid] = title
+    return mapping
+
+
+def _load_case_titles(backlog_dir: Path, case_prefix: str) -> dict[str, str]:
+    cases_dir = backlog_dir / "cases"
+    if not cases_dir.is_dir():
+        return {}
+    mapping: dict[str, str] = {}
+    pattern = re.compile(rf"^({re.escape(case_prefix)}-\d+)\s+", re.IGNORECASE)
+    for path in sorted(cases_dir.glob("*.md")):
+        m = pattern.match(path.stem)
+        if m:
+            mapping[m.group(1).upper()] = path.stem
+    return mapping
 
 
 def _order_tasks(tasks: list[dict[str, Any]]) -> list[tuple[dict[str, Any], bool]]:
@@ -170,6 +233,8 @@ def render_digest(
     language: str = "en",
     include_done: bool = False,
     timestamp: str | None = None,
+    milestones: dict[str, str] | None = None,
+    case_titles: dict[str, str] | None = None,
 ) -> str:
     labels = LABELS_DE if language == "de" else LABELS_EN
     ts = timestamp or dt.datetime.now().strftime("%Y-%m-%d %H:%M")
@@ -223,14 +288,16 @@ def render_digest(
         case_groups: dict[str, list[dict[str, Any]]] = {}
         maintenance: list[dict[str, Any]] = []
         for task in open_tasks:
-            cid = _extract_case_id(task, case_prefix)
+            cid = _extract_case_id(task, case_prefix, milestones)
             if cid:
                 case_groups.setdefault(cid, []).append(task)
             else:
                 maintenance.append(task)
 
         for cid in sorted(case_groups):
-            heading = _extract_case_wikilink(case_groups[cid], cid)
+            heading = _extract_case_wikilink(
+                case_groups[cid], cid, milestones=milestones, case_titles=case_titles
+            )
             lines.append(f"## {heading}")
             lines.append("")
             lines.extend(_render_table(case_groups[cid], labels))
@@ -298,8 +365,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--timestamp", help="Optional YYYY-MM-DD HH:MM override.")
 
     args = parser.parse_args(argv)
+    milestones: dict[str, str] | None = None
+    case_titles: dict[str, str] | None = None
     if args.backlog_dir is not None:
         tasks = _load_tasks_from_backlog(args.backlog_dir)
+        milestones = _load_milestones(args.backlog_dir)
+        case_titles = _load_case_titles(args.backlog_dir, args.case_prefix)
     elif args.input_json == "-":
         tasks = _parse_json_payload(sys.stdin.read())
     else:
@@ -314,6 +385,8 @@ def main(argv: list[str] | None = None) -> int:
         language=args.language,
         include_done=args.include_done,
         timestamp=args.timestamp,
+        milestones=milestones,
+        case_titles=case_titles,
     )
     sys.stdout.write(output)
     return 0
