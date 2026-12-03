@@ -1,7 +1,7 @@
 ---
 name: antigravity-cli-use
 description: "Antigravity CLI (agy): delegate, review, plugins, auth."
-version: "1.0.0"
+version: "1.2.0"
 author: Olaf Geibig
 license: MIT
 platforms:
@@ -186,27 +186,41 @@ Definitionen im Originalcode nach, damit Findings belegt sind.
 
 ## Integration: canonical skills + MCP servers
 
-`agy` can be wired permanently into a machine's skill corpus and MCP stack —
-no flags on each call. `scripts/setup-agy.sh [SKILLS_DIR]` does it idempotently;
-on a new machine, clone the canonical repo to the same path, add it to
-`skills.external_dirs`, then run the script once. It defaults `SKILLS_DIR` to
-`$HOME/work/agent-skills/personal/skills/skills`.
+`agy` can be wired permanently into a machine's personal skill corpus and
+TurboVault MCP server — no flags on each call. `scripts/setup-agy.sh` does it
+idempotently and requires the canonical personal skills directory and TurboVault
+executable explicitly; do not infer either from a host-specific checkout layout.
+The interface is intended for macOS and Linux; verify execution on each target
+OS before claiming cross-platform runtime support:
+
+```bash
+bash scripts/setup-agy.sh \
+  --skills-dir /path/to/personal/skills/skills \
+  --turbovault-bin /path/to/turbovault \
+  --turbovault-config /path/to/personal-turbovault.yaml
+```
+
+Optional flags: `--turbovault-profile <P>` (default `production`),
+`--cache-dir <DIR>` (default `$HOME/.cache/agy-turbovault` for isolated
+`XDG_CACHE_HOME`), `--no-confirm-destructive`. Re-running updates both the
+symlink and the `turbovault` MCP entry in place.
 
 **Skills.** A plugin is the only way `agy` loads skills (`--add-dir` merely makes
 files readable). The install step **copies** the plugin and rejects symlinks
 that point outside it, so a plain `agy plugin install <canonical skills dir>`
 fails with "symlink … points outside". Workaround, verified working:
 
-1. `agy plugin install ~/.hermes/agy-plugins/hermes-skills` (manifest + a
-   placeholder skill — install needs ≥1 component)
-2. replace the copied `skills/` with a symlink to the canonical directory
+1. `agy plugin install "${HERMES_HOME:-$HOME/.hermes}/agy-plugins/hermes-skills"`
+   (manifest + a placeholder skill — install needs ≥1 component)
+2. replace the copied `skills/` with a symlink to the canonical personal skills
+   directory
 
 Layout ends up as:
 
 ```
-~/.hermes/agy-plugins/hermes-skills/          # source: plugin.json only
-~/.gemini/config/plugins/hermes-skills/       # installed
-└── skills -> <canonical skills dir>          # the directory in skills.external_dirs
+${HERMES_HOME:-$HOME/.hermes}/agy-plugins/hermes-skills/  # source: plugin.json only
+~/.gemini/config/plugins/hermes-skills/                   # installed
+└── skills -> <canonical personal skills dir>             # passed via --skills-dir
 ```
 
 The loader follows the symlink at load time, so **new and edited skills appear
@@ -214,15 +228,23 @@ without reinstalling** (verified by dropping in a throwaway skill). Skill bodies
 over 24000 bytes are truncated by the loader — `agy plugin validate --json`
 lists which ones.
 
-**MCP.** `agy mcp add <name> -- <cmd> <args...>` (`--` is required when the
-command's own args start with `-`). TurboVault:
+**MCP (TurboVault only — isolate work/external MCPs).** Do **not** blindly copy
+every server from Hermes's `mcp_servers` into `agy`: `~/.gemini/config/mcp_config.json`
+is global per OS user, and `agy` often runs under a personal Google account.
+Register **only** `turbovault`, bind it to a non-sensitive personal YAML via
+`--turbovault-config` on mixed work/personal hosts, and isolate `XDG_CACHE_HOME`
+so its project cache never collides with Hermes profiles:
 
-```
-agy mcp add turbovault -- "$HOME/.local/bin/turbovault" --profile production
+```bash
+agy mcp add --env "XDG_CACHE_HOME=$HOME/.cache/agy-turbovault" \
+  turbovault -- /path/to/turbovault --profile production --config /path/to/personal.yaml
 ```
 
-Its 50 tools show up as `turbovault` and are callable in print mode; MCP tool
-calls need `--dangerously-skip-permissions`. Note the config lives in the
+Discover the current tool inventory rather than hardcoding a tool count; tools
+are callable in print mode. The verified smoke-test route uses
+`--dangerously-skip-permissions`; use it only after checking the global MCP
+allowlist and a non-sensitive working directory, because it bypasses permission
+checks for the whole run. Note the config lives in the
 *global* Gemini dir (`~/.gemini/config/plugins`, `agy mcp list`), not under
 `~/.gemini/antigravity-cli` — a plugin dropped into `antigravity-cli/plugins/`
 is invisible to `agy plugin list`.
@@ -398,8 +420,34 @@ Datei:Zeile, Schweregrad, Problem, Fix.'
 
 ## Verification
 
-Confirm the install is real and usable, all through the `terminal` tool (read
-files with `read_file`):
+Distinguish **CLI ready** (authenticated print call works) from **integration
+ready** (canonical skills load and the intended MCP backend responds). Report
+readiness briefly in German with the tested boundary and any remaining blocker;
+do not equate a successful setup exit with a working integration.
+
+For setup changes, verify in this order:
+
+1. Run `bash -n scripts/setup-agy.sh`, check `--help`, and confirm missing required
+   flags fail before installation. Supply host paths explicitly when executing
+   the setup; select a personal-only TurboVault config on mixed-sensitivity hosts.
+2. Run setup twice with the same arguments; require the second run to retain the
+   same plugin and skills symlink. Idempotency must also update changed MCP paths
+   or config, not merely skip an existing server.
+3. Read back `~/.gemini/config/mcp_config.json` and check the exact executable,
+   arguments, enabled state, cache environment, and server allowlist. Check the
+   installed `skills` symlink independently; listing a plugin alone does not prove
+   it points at the canonical directory.
+4. From a non-sensitive scratch directory, run `agy -p` with a model selected
+   from `agy models`, `--output-format json`, and the authorized permission mode.
+   Ask it to call `turbovault:list_vaults` and confirm `antigravity-cli-use` is
+   available. Compare returned vault names with the intended config; a successful
+   JSON envelope alone does not prove the correct data boundary.
+5. Report the OS actually tested; parameterized paths alone do not establish a
+   Linux runtime pass. Keep structural skill validation separate from this live
+   integration test.
+
+For basic installation diagnostics, use the `terminal` tool (read files with
+`read_file`):
 
 1. `terminal(command="command -v agy")`
 2. `terminal(command="agy --version")`
@@ -411,7 +459,8 @@ files with `read_file`):
 
 ## Support files
 
-- `scripts/setup-agy.sh` — idempotent: installs the `hermes-skills` plugin,
-  symlinks it to the canonical skills dir, registers TurboVault MCP.
+- `scripts/setup-agy.sh` — idempotent setup (`--skills-dir`, `--turbovault-bin`,
+  optional `--turbovault-config`/`--cache-dir`): installs/updates `hermes-skills`
+  symlink and registers TurboVault MCP only.
 - `references/cli-docs.md` — condensed notes from the getting-started, usage,
   and features docs.

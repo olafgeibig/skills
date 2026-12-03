@@ -72,6 +72,8 @@ through the separate reference checkout.
 
 ### own
 
-- `scripts/setup-agy.sh` — wires `agy` to the canonical skills directory (plugin + symlink) and
-  registers the TurboVault MCP server. Machine-neutral by argument (`setup-agy.sh [SKILLS_DIR]`).
+- `scripts/setup-agy.sh` — wires `agy` to the canonical personal skills directory
+  (plugin + symlink) and registers the TurboVault MCP server only.
+  Machine-neutral via required `--skills-dir` and `--turbovault-bin` flags
+  (plus optional `--turbovault-config`, `--turbovault-profile`, `--cache-dir`).
 - `UPSTREAM.md` — this file.
