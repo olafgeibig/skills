@@ -1,7 +1,7 @@
 ---
 name: antigravity-cli-use
 description: "Antigravity CLI (agy): delegate, review, plugins, auth."
-version: "1.2.0"
+version: "1.6.0"
 author: Olaf Geibig
 license: MIT
 platforms:
@@ -142,9 +142,10 @@ review capacity can absorb.
 - Reasoning depth is `--effort low|medium|high|xhigh|max`; the engine is
   `--model '<display string>'` from `agy models`; execution mode is
   `--mode accept-edits|auto|plan`.
-- **Large context must go into files, never into the prompt** — an inline
-  prompt is truncated at roughly 191 KB, and stdin is ignored in text print
-  mode. See "Context handover" below.
+- **Keep prompts short; let the worker retrieve authoritative context** from
+  the repository and configured MCP backends. Materialize only context it cannot
+  access directly; inline prompts truncate at roughly 191 KB, and stdin is
+  ignored in text print mode. See "Context handover" below.
 
 ### Orchestration boundary
 
@@ -159,8 +160,16 @@ another agent's plan or diff.
 
 ## Context handover (measured, agy 1.5.21)
 
-The rule that governs every delegation: **context goes into files, not into the
-prompt.** Measured on this install:
+Prefer **locators over copies**: name the repository roots, authoritative
+specification, vault-relative paths, relevant skills, and review boundary in a
+short prompt or scope file. Check installed skills and MCP access before
+exporting anything. When TurboVault is configured, instruct `agy` to load
+`turbovault-use` and read the named vault directly; use `--add-dir` for local
+roots outside its workspace. Do not dump accessible notes and whole diffs into
+a second context tree merely to hand them over.
+
+For context that really must be materialized, use files rather than large
+inline prompts. Measured on this install:
 
 | Route | Verdict |
 | --- | --- |
@@ -170,84 +179,22 @@ prompt.** Measured on this install:
 | Inline prompt text | **truncated at ~191 KB** (258 KB prompt lost 67 KB) |
 | `git diff \| agy -p ...` | **stdin ignored** in text print mode |
 
-Practical shape for review or delegation: write `diff.patch` / `CONTEXT.md` /
-`TASK.md` into the workspace, name it by relative path in the prompt, and tell
-agy to read it *first* and to consult the repo for call sites. Reading files
-needs no permission flag; writes and terminal commands do
-(`--dangerously-skip-permissions` or `--mode accept-edits`).
-
-Prompt skeleton that works:
-
-```
-Der zu prüfende Diff liegt vollständig in `diff.patch`. Lies diese Datei ZUERST
-und vollständig. Nutze das Arbeitsverzeichnis als Kontext: schlage Call-Sites und
-Definitionen im Originalcode nach, damit Findings belegt sind.
-```
+Use `diff.patch` / `CONTEXT.md` only for an intentional frozen snapshot,
+inaccessible source, or selected baseline that the worker cannot obtain itself.
+Name such files in the prompt and retain their provenance. Permission settings
+are a separate decision: select them for the required reads, commands, and
+artifact writes, not as a substitute for context discovery.
 
 ## Integration: canonical skills + MCP servers
 
-`agy` can be wired permanently into a machine's personal skill corpus and
-TurboVault MCP server — no flags on each call. `scripts/setup-agy.sh` does it
-idempotently and requires the canonical personal skills directory and TurboVault
-executable explicitly; do not infer either from a host-specific checkout layout.
-The interface is intended for macOS and Linux; verify execution on each target
-OS before claiming cross-platform runtime support:
-
-```bash
-bash scripts/setup-agy.sh \
-  --skills-dir /path/to/personal/skills/skills \
-  --turbovault-bin /path/to/turbovault \
-  --turbovault-config /path/to/personal-turbovault.yaml
-```
-
-Optional flags: `--turbovault-profile <P>` (default `production`),
-`--cache-dir <DIR>` (default `$HOME/.cache/agy-turbovault` for isolated
-`XDG_CACHE_HOME`), `--no-confirm-destructive`. Re-running updates both the
-symlink and the `turbovault` MCP entry in place.
-
-**Skills.** A plugin is the only way `agy` loads skills (`--add-dir` merely makes
-files readable). The install step **copies** the plugin and rejects symlinks
-that point outside it, so a plain `agy plugin install <canonical skills dir>`
-fails with "symlink … points outside". Workaround, verified working:
-
-1. `agy plugin install "${HERMES_HOME:-$HOME/.hermes}/agy-plugins/hermes-skills"`
-   (manifest + a placeholder skill — install needs ≥1 component)
-2. replace the copied `skills/` with a symlink to the canonical personal skills
-   directory
-
-Layout ends up as:
-
-```
-${HERMES_HOME:-$HOME/.hermes}/agy-plugins/hermes-skills/  # source: plugin.json only
-~/.gemini/config/plugins/hermes-skills/                   # installed
-└── skills -> <canonical personal skills dir>             # passed via --skills-dir
-```
-
-The loader follows the symlink at load time, so **new and edited skills appear
-without reinstalling** (verified by dropping in a throwaway skill). Skill bodies
-over 24000 bytes are truncated by the loader — `agy plugin validate --json`
-lists which ones.
-
-**MCP (TurboVault only — isolate work/external MCPs).** Do **not** blindly copy
-every server from Hermes's `mcp_servers` into `agy`: `~/.gemini/config/mcp_config.json`
-is global per OS user, and `agy` often runs under a personal Google account.
-Register **only** `turbovault`, bind it to a non-sensitive personal YAML via
-`--turbovault-config` on mixed work/personal hosts, and isolate `XDG_CACHE_HOME`
-so its project cache never collides with Hermes profiles:
-
-```bash
-agy mcp add --env "XDG_CACHE_HOME=$HOME/.cache/agy-turbovault" \
-  turbovault -- /path/to/turbovault --profile production --config /path/to/personal.yaml
-```
-
-Discover the current tool inventory rather than hardcoding a tool count; tools
-are callable in print mode. The verified smoke-test route uses
-`--dangerously-skip-permissions`; use it only after checking the global MCP
-allowlist and a non-sensitive working directory, because it bypasses permission
-checks for the whole run. Note the config lives in the
-*global* Gemini dir (`~/.gemini/config/plugins`, `agy mcp list`), not under
-`~/.gemini/antigravity-cli` — a plugin dropped into `antigravity-cli/plugins/`
-is invisible to `agy plugin list`.
+For installation or integration changes, follow
+[Skills and MCP integration](references/skills-and-mcp-integration.md):
+explicit setup paths, plugin-backed canonical skills, and isolated TurboVault.
+Keep the MCP allowlist personal-only on mixed-sensitivity hosts; never copy all
+Hermes backends into Antigravity's global config. Check the actual account and
+vault boundary before granting permission bypasses. `--add-dir` grants file
+access, not skill installation. Verify live skill loading and MCP access using
+the ordered checks under Verification below.
 
 ## Reviewing work (dynamic, no baked prompts)
 
@@ -259,18 +206,47 @@ findings afterwards.
 
 Two steps, one conversation:
 
-**1 — Subject materialized, then let `agy` brief itself.**
+**1 — Locate the subject, then let `agy` brief itself.**
+
+Use a unique scratch workspace per review run for the brief, findings, and JSON
+results; add the subject repository with `--add-dir` and identify vault content
+through TurboVault. A scratch workspace separates output artifacts, but is not
+a read-only sandbox. Do not reuse another run's output directory: matching
+filenames do not establish which conversation produced an artifact.
+Before a repeat review, retire the previous run's brief/findings from the active
+workspace when cleanup is authorized; preserve needed evidence in an explicitly
+named archive outside the next review's context. Match artifacts to the captured
+conversation ID before moving or deleting them, because another writer may own
+a similarly named report. Do not copy old findings into a fresh review by default.
+
+Before launch, establish the review boundary:
+
+1. Inspect status and tracked paths in each repository; name the intended packages,
+   authoritative spec, and known pre-existing edits in a short scope file. Let the
+   reviewer inspect these sources directly; if a snapshot is needed, export only
+   relevant paths, not the entire dirty worktree or every untracked file.
+2. Include new in-scope files explicitly: `git diff` omits untracked files. If the
+   subject has no tracked baseline, label it a current-state/spec review; do not
+   invent a before-state or attribute the full file to the implementation.
+3. Separate independently executed checks from implementer self-reports. Preserve
+   the actual commands and results, but keep suspect claims open for review. Count
+   metadata constraints on parsed values, not serialized YAML quotes or whitespace.
+4. Check the reviewer account, workspace sensitivity, and MCP allowlist before
+   launch. Treat prompt-only write prohibitions as instructions, not enforced
+   permissions—especially with `--dangerously-skip-permissions`. If read-only
+   enforcement is required, establish it before granting access; a later snapshot
+   comparison can detect changes but cannot prevent them or prove no writes occurred.
+
+From that run's scratch workspace, use this shape (replace placeholders with
+verified roots and the exact model name from `agy models`):
 
 ```
-git diff --no-color --find-renames <base> > .agy-review/diff.patch
-git log -1 --format='%H%n%s%n%b' > .agy-review/commit.txt
-
-agy -p 'Der Change liegt in .agy-review/diff.patch, die Commit-Nachricht in
-.agy-review/commit.txt. Schreibe .agy-review/BRIEF.md: was geändert wurde und
-mit welcher Absicht, was fachlich zu prüfen ist, und welche Risiken dieser
-Change konkret mitbringt. Kriterien aus dem geladenen Skill <passender Skill>.
-Keine Bewertung, nur Scope. Antworte nur mit dem Pfad.'
+agy --add-dir <subject-repo> --model '<exact model display name>' --output-format json -p 'Lies zuerst ./SCOPE.md. Lade die dort genannten Skills. Prüfe den Repository-Stand direkt; lies die dort benannten Vault-Notizen über TurboVault. Schreibe ./BRIEF.md: Änderungsabsicht, konkrete Prüfkriterien und Risiken. Noch keine Bewertung und keine Änderungen am Prüfgegenstand. Antworte nur mit dem Pfad.'
 ```
+
+Keep the JSON envelope and capture its `conversation_id` for step 2. Include
+an explicit Git baseline in `SCOPE.md` when reviewing a diff, or state that the
+review is current-state/spec-based when no tracked baseline exists.
 
 The briefing is the deliverable of step 1: it names the affected areas, the
 cross-references that must still hold, and the specific risks. It is far more
@@ -279,11 +255,11 @@ targeted than any static list because the model just read the change.
 **2 — Review against that briefing, in the same conversation.**
 
 ```
-agy --continue -p 'Reviewe jetzt diesen Change gegen dein eigenes BRIEF.md.
-Arbeite die Prüfpunkte ab, belege jeden Befund an der Datei (im Repo suchen,
-Stellen lesen). Nur verifizierte Befunde, keine Vermutungen, keine
-Stil-Nitpicks. Schreibe das Ergebnis nach .agy-review/FINDINGS.md mit je
-Datei:Zeile, Schweregrad, Problem, Fix.'
+agy --conversation <captured-conversation-id> --add-dir <subject-repo> --model '<exact model display name>' --output-format json -p 'Reviewe jetzt diesen Change gegen dein eigenes BRIEF.md.
+Arbeite die Prüfpunkte ab, belege jeden Befund an den Originalquellen.
+Nur verifizierte Befunde, keine Vermutungen, keine Stil-Nitpicks und keine
+Änderungen am Prüfgegenstand. Schreibe ./FINDINGS.md mit je Datei:Zeile,
+Schweregrad, Problem, Fix.'
 ```
 
 - `--continue` (or better, `--conversation <id>` captured from step 1's `--output-format json` envelope, which stays safe if parallel `agy` runs occur) reuses the conversation, so a large diff is not read twice.
@@ -291,9 +267,55 @@ Datei:Zeile, Schweregrad, Problem, Fix.'
   the file survives.
 - Budget `(High)`-model structural reviews generously: step 1 + step 2 on a ~36-file diff with `'Gemini 4 Neon (High)'` took ~3.5m + ~10.2m, so use `timeout=900` (or `background=true`) rather than a 600s default; use `(Medium)` for routine diffs.
 - Static parsing is not a runtime check: when a change introduces or modifies schema, SQL, or `.base` query artifacts, instruct step 2 to run a live runtime smoke test against the target tool/MCP (e.g. TurboVault `query_base`), or run it in the calling agent — `yaml.safe_load` misses semantic errors.
-- Always verify: spot-check two or three findings against the repo before
-  forwarding them. Self-reported findings are claims, not facts. A finding that
-  does not reproduce is deleted, not softened.
+- Verify every finding you accept or fix against the current repository or runtime;
+  spot-checking a few does not justify claiming all findings reproduce. Keep an
+  unverified finding explicitly pending, and reject one that fails reproduction.
+  If an artifact or script appears missing, resolve its path from the package or
+  review workspace before rejecting the reviewer's claim.
+- Classify each accepted discrepancy before editing: implementation defect,
+  outdated specification, or internally contradictory specification. Read all clauses
+  governing the disputed behavior and compare the baseline; do not silently choose
+  one clause and call the other an implementation defect. If the user has already
+  authorized that behavior, reconcile the specification; otherwise present the exact
+  conflict and a recommendation before changing the contract. When the user chooses
+  existing behavior, correct the specification and affected instructions rather than
+  changing implementation to satisfy a superseded requirement. For stale consumer
+  metadata, verify the consumer's current shape first; correct obsolete declarations
+  rather than widening a shared compatibility contract to preserve them.
+- **A pre/post snapshot difference proves that something changed, not who
+  changed it.** Before reverting any file a snapshot comparison flags, identify
+  the actor. A second authorized writer can share the working tree (a background
+  self-improvement review, a parallel worker, the user's own editor), and its
+  edits look exactly like a permission violation. Modification times and matching
+  filenames do not establish authorship either. Reverting first and asking later
+  destroys authorized work. Leave unknown attribution explicit; revert only when
+  evidence establishes an unauthorized change.
+- After applying findings, distinguish **reviewed original**, **fixes incorporated**, and
+  **fixed revision re-reviewed**. Do not report the last state without another review of
+  the changed bytes; a review's conditional approval does not verify its proposed fixes.
+  Keep document approval status unchanged until the user explicitly approves it.
+- When reviewing a package split or major skill upgrade, trace existing consumers before
+  accepting a deferred migration: an in-place package replacement affects unmigrated
+  projects immediately. Check template fields against the target lint, ownership of every
+  retained rule/file, and coverage across excluded subtrees; manifests alone miss these seams.
+- Track dispositions by finding ID: fixed, specification corrected, deferred, rejected,
+  or unverified. Derive remaining counts and lists from those dispositions; a finding
+  resolved by a specification correction is not still open. Keep executed test counts
+  separate from earlier runs and reviewer self-reports, because stale totals misstate coverage.
+- When asked to audit what happened or clarify review scope, inspect read-only first
+  and report before making more fixes or deleting artifacts; an audit request is not
+  permission to keep implementing. Separate implementation, consumer/config changes,
+  review artifacts, and unrelated concurrent edits. Include changed specifications
+  and consumers in integration review even when the primary deliverable is a package.
+- Reconcile the finding dispositions with the change doc, task state, and case log
+  before reporting; stale summaries obscure what was actually reviewed. Evaluate
+  compatibility exceptions per subcheck and its prerequisites, not only by check ID,
+  because a mixed check can combine schema validation with unavailable backlog checks.
+- Report completion briefly: artifact, actual review verdict, incorporated fixes, remaining
+  approval or verification boundary. Link the detailed report rather than repeating the spec.
+  When the user asks what a check or finding means, explain its purpose, one concrete
+  failure example, practical consequence, and proposed decision in plain language before
+  using check numbers or severity labels; those identifiers are not explanations.
 - `.agy-review/` belongs in `.gitignore`.
 - For a machine-readable variant, add `--output-format json --json-schema
   <file>` to step 2 — but keep the *prompt* dynamic; the schema only fixes the
