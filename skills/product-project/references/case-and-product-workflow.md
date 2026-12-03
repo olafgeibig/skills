@@ -1,0 +1,86 @@
+# Product Case & Artifact Workflow
+
+Use this reference for Case anatomy, Epic hubs, artifacts (CON, EVA, SPEC, general deliverables), activities, optional communication intake, Gate-A triggers, and Case close and reopen. Ticket types, milestones, and CLI rules live in `backlog.md`. Lint lives in `verify-and-lint.md`.
+
+## 1. Case Anatomy (`cases/<CASE-ID> <Title>.md`)
+
+Each Case is a slim hub with `type: case`, scalar `case_id:`, a `status:`, and `topics:`. Zero `- [ ]` checkboxes anywhere in the file.
+
+```text
+# <CASE-ID> <Title>
+Dossier: [[<Epic>]]                 (only when dossiers: enabled; N:M → Dossiers: [[A]], [[B]])
+
+## Problem                          what is wrong or missing, 2–4 sentences, no solution
+## Motivation                       why now; who is affected; what triggered the Case
+## Acceptance Criteria              numbered 1. 2. …; never checkboxes
+## Log                              newest first: - YYYY-MM-DD HH:MM — **<Type>** [[Link]] — outcome
+## Deliverables                     links to cases/artifacts/ and promoted knowledge/facts/
+## Tasks                            checkbox-free wikilinks: - [[<prefix>t-001 - <slug>|<PREFIX>T-001]]
+```
+
+- **Zero premature solution design.** The Case states problem, motivation, and criteria. Options, architecture, and component design belong to CON and EVA artifacts. A Case with a solution section is defective.
+- **Log timestamps** use local time, `YYYY-MM-DD HH:MM`, newest first. Types: Document, Transcript, Analysis, Concept, Evaluation, Spec, Artifact, Decision, Note. Log is hand-maintained; never auto-overwrite it.
+- **Status:** `draft` (parked idea, no deliverables), `open` (accepted), `active`, `blocked` (name the blocker and its date in the latest Log entry), `closed`, `rejected`. `closed` and `rejected` stay in `cases/`.
+- **Standing collection Cases** (for example `[[<PREFIX>-009 Chores and Maintenance]]` and `[[<PREFIX>-010 Bugs and Fixes]]`) stay `active` for the life of the project. Chore and bug tickets link in through `## Tasks`. They skip the Case-close checklist because they are not single matters.
+- The Case file carries its Epic only through `topics:` (and the `Dossier:` line) when dossiers are enabled. Otherwise `topics: ["[[+<X>]]"]`.
+
+## 2. Epic Hubs (`dossiers/`, opt-in)
+
+An Epic is a long-lived product-area hub: `dossiers/<Title>.md`, `type: dossier`, `status: active | archived`, no `case_id`, no checkboxes, no history.
+
+- Sections: `## Cases` (`### Active`, `### Draft`, `### Closed`), `## Reference Knowledge` (curated `knowledge/facts/` and `knowledge/masterdata/` links), `## Key Documents` (CON and SPEC baselines).
+- N:M: a Case may appear in several Epics, and a Case lists every Epic in `topics:`. The Epic's `## Cases` section must list the Case (section-scoped check, `verify-and-lint.md` P6).
+- Retiring: set `status: archived` and keep the note in `dossiers/` while any Case still links it. Move it to `archive/` only at zero inbound links. Its milestone is archived only when all its tickets are Done.
+
+## 3. Artifacts (`cases/artifacts/`)
+
+All artifacts are `type: artifact`, carry scalar `case_id:`, and use `status: draft | reviewed | final | superseded`. `reviewed_on:` is required for `reviewed`; `superseded_by:` for `superseded`. No Draft, Entwurf, WIP, or Final in filenames.
+
+| Kind | Filename | Use | Template |
+|---|---|---|---|
+| Concept (CON) | `<CASE-ID> CON <Title>.md` (multi-concept: `CON-a`, `CON-b`) | Design, target model, trade-offs, `## Decisions Resolved`. Sufficient without a SPEC when concrete. | `template-concept` |
+| Evaluation (EVA) | `<CASE-ID> EVA <Title>.md` (revision `EVA-r2`) | Optional in `feature`. Comparison matrix and a chosen/rejected verdict. Never rewrites concepts. | `template-evaluation` |
+| Specification (SPEC) | `<CASE-ID> SPEC <Title>.md` | Optional. Only when CON and ticket ACs are not concrete enough: file manifest, schema diffs, verification commands. | `template-spec` |
+| General artifact | `<CASE-ID> <Title>.md` | Memos, assessments, responses outside CON, EVA, and SPEC. | `template-artifact` |
+
+- **H1:** CON, EVA, and SPEC use `# <Title>` with no CASE-ID. Directly below H1 comes the line `Case: [[<CASE-ID> <Case Title>]] · Dossier: [[<Epic>]]`. Drop the Dossier part when dossiers are disabled.
+- **Artifact → Dossier backlinks (when dossiers are enabled):** an artifact inherits its parent Case's Epics. Every Dossier listed in the parent Case's `topics:` must also appear in the artifact's `topics:`. Cases without Epics pass automatically.
+- **Verification:** Tier-2 grounding (`project-wiki/references/verify-and-lint.md`) before `draft → reviewed` and before external dispatch. A CON is marked `reviewed` only after the user approves it.
+- **Activities** (`cases/activities/<CASE-ID> YYYY-MM-DD <Title>.md`, `type: extract | research | analysis | note`, `status: current | superseded`) hold derived case work. Routine one-line events earn a Log bullet instead of a note. Never place case activities in `sources/derived/`; that folder belongs to `project-wiki`.
+
+## 4. Communication Intake (optional `sources/raw/communication/`)
+
+Enabled only when `AGENTS.md` says so. Then `sources/raw/communication/` appears in `exclude_subpaths`.
+
+- Scope: meeting transcripts and substantive stakeholder threads. File: `YYYY-MM-DD <Title>.md` with no CASE-ID prefix, scalar `case_id:` required, `topics: ["[[<CASE-ID> <Case Title>]]"]`. The body is verbatim and immutable (template: `template-communication`).
+- Routine two-line mails stay in the mailbox and earn one Log bullet.
+- `.eml` conversion and correspondence drafting are not part of `product-project`; they belong to `dossier-project`.
+
+## 5. Gate-A Triggers & State-Delta-Compile
+
+Product Gate-A triggers decide *when* knowledge may graduate. `project-wiki` decides *whether* it is admitted and runs Gate B.
+
+- **Normative decisions:** a `backlog/decisions/` ADR or a CON `## Decisions Resolved` entry becomes a candidate at `decided` or user acceptance.
+- **Realized behaviour:** a candidate only once the implementing ticket reaches **`Done`** (or the behaviour is verified current). A planned SPEC never qualifies.
+- **Case-Close audit:** each candidate from the Case is audited once at close, so none is skipped silently.
+- **Packaging:** send the candidate claim with its citations (CON, SPEC, `sources/`) to `project-wiki/references/ingest-and-compile.md`: Gate-A blocker filter, 4-way Delta-Compile, Gate B.
+- **State-Delta-Compile:** when a realized-state fact changes (SPEC `implemented` or ticket `Done`), refresh that fact through `project-wiki` and supersede or mark stale facts that depended on the old state.
+
+## 6. Closing a Case
+
+Run the checklist before setting `status: closed` (or `rejected`):
+
+1. **Promised records exist and are linked.** Verify **Case → Child** (`get_links(case_path, direction="outgoing")` against the SQL child set) and **Child → Case** (`get_links(case_path, direction="incoming")` or the child's `topics:`) as two separate checks. Outgoing links prove hub coverage only.
+2. **Acceptance criteria.** Each numbered criterion is met, or the closing Log entry explains why it is not. For skill or schema changes, separate delivery from live rollout: retain the rollout tasks and name the target baseline. Narrowing acceptance requires user approval.
+3. **Tickets settled.** Every ticket linked from `## Tasks` is `Done` or re-linked to a successor Case with `backlog task edit`.
+4. **Gate-A audit and State-Delta-Compile** (§5).
+5. **Blocked → closed** requires delivery or an explicit rationale in the final Log entry.
+6. **Outcome.** Add a Log entry: `- YYYY-MM-DD HH:MM — **Decision** [[<CASE-ID> <Title>]] — closed: <outcome>`. Set `status: closed`, or `rejected` with the rationale.
+7. **Leave files in place.** Never move a closed Case, its artifacts, activities, or communication notes into `archive/`.
+8. Run the Product Workflow Lint (`verify-and-lint.md`) and the `project-wiki` Core Wiki Lint.
+
+Closing statuses: `closed` states the resolved result or the successor Case. `rejected` states why the Case was deliberately abandoned or declined.
+
+## 7. Reopening
+
+Prepend a dated Log line stating the reason, set `status: active` (or `open`), and move the Case's Epic link back to `### Active` in each linked Epic. The prior closing line stays in the Log for continuity.

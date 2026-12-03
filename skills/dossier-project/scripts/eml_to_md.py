@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Turn an exported .eml into the body of a correspondence note.
 
-    python3 eml_to_md.py mail.eml            # markdown body on stdout
-    python3 eml_to_md.py mail.eml --no-header
+Part of the dossier-project skill (`references/correspondence.md`); the output
+feeds `sources/raw/communication/` notes of a Case.
+
+    python3 scripts/eml_to_md.py mail.eml            # markdown body on stdout
+    python3 scripts/eml_to_md.py mail.eml --no-header
 
 The body is the outer message's header block followed by the plain-text part
 of the whole thread. The conversion normalises only the surface: the

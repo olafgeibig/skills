@@ -2,6 +2,8 @@
 
 Draft correspondence, verify delivery requirements, and file letters or mail exports as evidence.
 
+Scope: `dossier-project` only (`sources/raw/communication/`, `cases/artifacts/`). Script paths below are relative to the `dossier-project` skill directory (`scripts/eml_to_md.py`). Mail is pulled through the host's mailbox tool; the vault `AGENTS.md` names the channel.
+
 ## When to Load
 
 - Mail has to be recorded — from an `.eml` export, a pasted text, or a mailbox the agent can read
@@ -62,7 +64,7 @@ Quote any YAML scalar containing `: `. Write `attachment:` only when the attachm
 
 ## Distilling a Thread
 
-The thread note in `sources/raw/communication/` is the evidence; the case's `## Log` and `## Status` / `## Stand` are the default distillation. A thread extract in `cases/activities/` (`<CASE-ID> YYYY-MM-DD <Title>.md`, `type: extract`, `case_id:`) earns its place only when the thread carries more than a `## Log` row and `## Status` / `## Stand` should hold — several messages, several obligations, deadlines, payments, or terms that will be quoted again. When a routine two-line mail is already captured in `## Log`, a separate `extract` note is redundant. If the thread contains lasting project facts, compile them into `knowledge/facts/` (`type: fact`, `references/ingest-and-compile.md` §5–§6) citing the raw thread in `## Citations` / `## Quellen`.
+The thread note in `sources/raw/communication/` is the evidence; the case's `## Log` and `## Status` / `## Stand` are the default distillation. A thread extract in `cases/activities/` (`<CASE-ID> YYYY-MM-DD <Title>.md`, `type: extract`, `case_id:`) earns its place only when the thread carries more than a `## Log` row and `## Status` / `## Stand` should hold — several messages, several obligations, deadlines, payments, or terms that will be quoted again. When a routine two-line mail is already captured in `## Log`, a separate `extract` note is redundant. If the thread contains lasting project facts, compile them into `knowledge/facts/` (`type: fact`; project-wiki's `ingest-and-compile.md` §5–§6) citing the raw thread in `## Citations` / `## Quellen`.
 
 ## Without an Export
 

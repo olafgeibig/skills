@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for scripts/eml_to_md.py (stdlib only, no network).
+"""Unit tests for scripts/eml_to_md.py (dossier-project; stdlib only, no network).
 
     python3 scripts/test_eml_to_md.py
 """

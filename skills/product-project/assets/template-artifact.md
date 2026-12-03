@@ -1,34 +1,39 @@
 ---
-description: "Artefakt zu <CASE-ID> — <ein Satz zum Inhalt>"
+description: "{{CASE-ID}} artifact — {{one sentence on the content}}"
 type: artifact
-case_id: "<CASE-ID>"
+case_id: "{{CASE-ID}}"
 status: draft
-updated: YYYY-MM-DD
+created: {{YYYY-MM-DD}}
+updated: {{YYYY-MM-DD}}
 reviewed_on: ""
 superseded_by: ""
 tags:
-  - project/<x>
+  - project/{{x}}
 topics:
-  - "[[<CASE-ID> Case-Titel]]"
+  - "[[{{CASE-ID}} {{Case Title}}]]"
+  - "[[{{Epic Dossier}}]]"
 ---
 
-# <Titel>
+# {{Title without CASE-ID}}
 
-<!-- Arbeitsergebnis eines Cases in `cases/artifacts/` (z. B. Risikobewertung, Memo, Antwort).
-     Dateiname trägt <CASE-ID>-Präfix (`<CASE-ID> <Titel>.md` — KEIN `Draft`/`Entwurf`/`WIP`/`Final` im Dateinamen!), H1-Titel im Body NICHT.
-     status: draft | reviewed | final | superseded (Tier-2 Grounding Check vor draft → reviewed). -->
+<!-- File: cases/artifacts/<CASE-ID> <Title>.md for memos, assessments, responses, and other deliverables
+     outside CON, EVA, and SPEC (see template-concept, template-evaluation, template-spec).
+     No Draft, Entwurf, WIP, or Final in the filename: lifecycle lives in status:.
+     status: draft | reviewed | final | superseded. reviewed_on is required for reviewed.
+     Run the Tier-2 grounding check (project-wiki verify-and-lint reference) before draft -> reviewed and before external dispatch.
+     topics: parent Case plus parent Epic Dossier(s) when dossiers: enabled; drop the Epic link otherwise.
+     No CASE-ID in the H1. No sources: array. Zero checkboxes. -->
 
-## Kurzfassung
+## Summary
 
-<!-- Kernaussage / Empfehlung in 2–3 Sätzen. -->
+{{Core message or recommendation in 2–3 sentences.}}
 
-## Inhalt
+## Content
 
-<!-- Eigentliches Arbeitsergebnis. -->
+{{The deliverable itself.}}
 
-<!-- *Verified YYYY-MM-DD (verifier subagent): X/X claims grounded against Citations.* -->
+## Citations
 
-## Quellen
+<!-- Wikilinks or [Title](URL). Large raw sources need a section, page, timestamp, or short verbatim quote. -->
 
-<!-- Englisch: ## Citations. Einheitliche Quellenliste per [[Wikilink]] oder [Titel](URL). -->
-- [[<CASE-ID> YYYY-MM-DD Aktivität oder Rohquelle]] — <Abschnitt / Anker>
+- [[{{YYYY-MM-DD Raw source or activity}}]] — {{section or anchor}}

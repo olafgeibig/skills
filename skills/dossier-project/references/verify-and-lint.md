@@ -1,232 +1,110 @@
-# Verification, TurboVault-Native Lint, and Retrieval
+# Dossier Workflow Lint (TurboVault-Native)
 
-Use this reference for two-tier epistemic verification (Knowledge Grounding and Constraint Satisfaction), the 100% TurboVault-native Lint cycle, and TurboVault-native retrieval. Do **not** create `check.py`, `search.py`, or external epistemic stores.
+Use this reference to verify a dossier-project's workflow layer: `cases/`, `dossiers/`, `sources/raw/communication/`, Case ↔ Child links, Case ↔ Dossier symmetry, the backlog boundary, and the checkbox sweep.
 
----
+**Not in this file:** the Core Wiki Lint for `inbox/`, `sources/`, `knowledge/`, and `Knowledge <X>.base`, the HeadingRef and basename checks, and the Tier-1/Tier-2 grounding protocol. Those belong to project-wiki's `verify-and-lint.md`. Run both and report them separately.
 
-## Part 1 — Two-Tier Epistemic Verification Protocol
+## 0. Rules for every query
 
-### 1. Verification Modes (Priority Order)
+1. **Scope:** `WHERE path LIKE 'projects/<x>/%' AND path NOT LIKE 'projects/<x>/archive/%' AND path NOT LIKE 'projects/<x>/backlog/%'`. Check W5 is the exception, because it reads `backlog/decisions/`.
+2. **Flat single-table SQL only.** Never write nested `NOT IN (SELECT … FROM files)` subqueries; GlueSQL times out on medium vaults. Fetch small flat sets and compare them in context.
+3. **COALESCE for optional columns:** `COALESCE(<col>, '') = ''` or `COALESCE(<col>, 0) > 0`. In GlueSQL, `TRUE OR NULL` collapses to falsy.
+4. **Link graph in bulk:** `SELECT source, target, link_type, is_valid FROM links WHERE source LIKE 'projects/<x>/%' ORDER BY source, target`, paged with `LIMIT`/`OFFSET`. Use per-note `get_links` only when one note's chain is the question.
 
-1. **Primary — Knowledge Grounding & Contradiction Check (`mode: grounding`):**
-   Verifies that every factual claim in a target note is supported by its `## Citations` / `## Quellen` (and primary `sources/raw/` or statutory evidence for critical facts, figures, dates, and legal citations) with zero *bare assertions* and no contradiction against active `reviewed` facts in `knowledge/facts/`.
-   - **Default Tier-2 triggers:** `knowledge/facts/` `draft` facts before `draft → reviewed` (including onboarding, mid-case promotions, and close-time State-Delta-Compile), `cases/artifacts/` before `draft → reviewed` (and before external dispatch), and periodic semantic lint.
-   - **Selective Tier-2 triggers:** Decision-bearing `cases/activities/` (`analysis` / `research`) used as input for deliverables or KB promotions, and dense or high-stakes `sources/derived/` notes.
-2. **Secondary — Constraint Satisfaction Check (`mode: constraints`):**
-   Verifies whether a case satisfies every numbered `## Goal & Acceptance Criteria` / `## Ziel & Abschlusskriterien` item or answers a multi-constraint query.
-   - **Default trigger:** **On demand** (user-requested) or when explicitly enabled in `projects/<x>/AGENTS.md` (Tier-1 visible chat table by default; Tier-2 subagent when requested).
+## 1. Checks
 
-### 2. Core Epistemic Rules (Mandatory in Both Modes & Tiers)
-
-- **Atomic, explicit decomposition:** Break the target note into atomic, **explicitly stated**, externally verifiable items $C_1 \dots C_n$ (exclude implicit assumptions or formatting constraints). Assess each item **independently** — never bundle multiple claims into a single verdict.
-- **TurboVault-only retrieval:** Read via TurboVault (`exclude_paths: ["archive/"]` on `search`; `AND path NOT LIKE 'projects/<x>/archive/%'` on active SQL; `get_links(path, direction="outgoing")` for citations).
-- **Strict tri-state verdict per item:**
-  - `true`: explicit, unambiguous textual proof matching the exact **scope, subject, and meaning** + `[[Note]]` + section/page/timestamp + short verbatim quote.
-  - `false`: explicit contradiction **or scope mismatch** (related-but-different fact that does not satisfy the exact scope) + `[[Note]]` + section/page/timestamp + short verbatim quote.
-  - `null`: no conclusive evidence found in the read notes — **evidence MUST stay `null`** (never attach decorative citations to an unverified claim).
-- **Hard ban on the Exhaustion Rule:** Never convert `null` to `false` solely because a search returned no hit; in an incomplete vault, absence of evidence is a gap (`null`), not a refutation.
-- **Stagnation Stop ($N = 3$):** After 3 search steps that change zero verdicts, stop searching, do not guess, and report remaining `null` gaps to the user.
-- **Primary-Evidence Rule:** Trace document-existence claims (receipt, notice, delivery date), figures, dates, and statutory/legal citations back to `sources/raw/` or the current primary text (e.g., `gesetze-im-internet` for German federal law) — `sources/derived/` is secondary, never copy blindly from curated prose. Recompute numeric criticisms programmatically before sending — including criticisms inherited from earlier draft artifacts, which are unverified work product to re-derive from the source, never to reuse as findings.
-
-### 3. Tier 1 vs. Tier 2 Execution & Graceful Fallback
-
-- **Tier 1 (Lightweight / Ad-Hoc):** Present a visible evidence table directly in chat (`Item | Verdict | Evidence`). Ephemeral unless the user asks to save it.
-- **Tier 2 (Isolated Verifier Subagent via `delegate_task`):**
-  - **Context isolation — pass ONLY:**
-    1. Target vault name (`vault="<vault>"`) and project subtree (`projects/<x>/`).
-    2. `mode` (`grounding` or `constraints`).
-    3. Exact target note path(s) (and explicit constraint list when `mode: constraints`).
-    4. Cited paths (`get_links(target, direction="outgoing")`) and/or `knowledge/facts/` scope paths.
-    **Never** pass the working agent's draft rationale, assumptions, or conclusions.
-  - **Prompt contract for the verifier subagent:**
-    - Read only the target and cited notes via TurboVault (`vault="<vault>"`, excluding `archive/`); fetch external `[Title](url)` citations (statutory primary text, provider pages) read-only via `web_extract`.
-    - Decompose into atomic items $C_1 \dots C_n$ and evaluate each strictly against read text.
-    - Return an `Item | Verdict (true/false/null) | Evidence ([[Note]] + section/page/timestamp + short verbatim quote)` table.
-    - Explicitly flag bare assertions, overlooked refutations, contradictions against `reviewed` KB facts, and internal inconsistencies.
-    - Never apply the Exhaustion Rule; stop after $N = 3$ stagnant lookups and report remaining `null` gaps.
-  - **Parallel batches:** For multi-note runs, dispatch several verifier subagents at once with disjoint target sets (each keeps its own context isolation) and merge their tables before fixing flagged gaps.
-  - **Graceful Fallback:** If `delegate_task` is unavailable or fails (e.g., model/endpoint error), degrade explicitly to a strict Tier-1 line-by-line evidence table and state prominently that independent Tier-2 verification could not run.
-
-### 4. Where Verification Outcomes Are Persisted (No New Note Type)
-
-- **`knowledge/facts/` `fact`:** Do **not** add verification tables to `fact` bodies. Fix flagged `draft` gaps directly (or set `status: disputed`), show the verifier summary in the review dialog (and append `- YYYY-MM-DD | verified | [[Fact]] — grounded against citations (verifier subagent)` to `KB Log <X>.md` only if opted in via `AGENTS.md`).
-- **Verified `cases/activities/` (`analysis`/`research`), `cases/artifacts/`, dense `sources/derived/`:** Optional compact one-line note directly above `## Citations` / `## Quellen` (e.g., `*Verified YYYY-MM-DD (verifier subagent): 8/8 claims grounded against Citations.*`).
-- **On-demand `cases/<ID>.md` constraint checks:** Compact `## Verification` table placed directly after `## Goal & Acceptance Criteria` / `## Ziel & Abschlusskriterien`.
-
-### 5. 3-Level Gate Configurability
-
-1. **Skill defaults (`dossier-project`):** Grounding-first Tier-2 defaults above; constraint checks on demand.
-2. **Project override (`projects/<x>/AGENTS.md`):** May tighten (e.g., require Tier-2 on every `analysis` or every case close, or opt into `KB Log <X>.md`) or relax (e.g., batch-only or on-demand).
-3. **Case specificity (`cases/<ID>.md`):** Numbered `## Goal & Acceptance Criteria` / `## Ziel & Abschlusskriterien` defines case-specific criteria when checked.
-
----
-
-## Part 2 — 100% TurboVault-Native Lint Cycle
-
-**Three mandatory SQL rules for EVERY query below:**
-1. Scope every active-note query with `WHERE path LIKE 'projects/<x>/%' AND path NOT LIKE 'projects/<x>/archive/%'`.
-2. **Flat single-table SQL ONLY** — never write nested `NOT IN (SELECT ... FROM files)` subqueries (GlueSQL hits its 10s timeout on medium/large vaults); fetch small flat result sets and compare sets in context.
-3. **GlueSQL `COALESCE` null-safety:** In GlueSQL, `TRUE OR NULL` collapses to falsy when an optional column is missing/`NULL`. Always wrap optional columns in `COALESCE(<col>, '') = ''` or `COALESCE(<col>, 0) > 0` instead of `(<col> IS NULL OR <col> = '')` or bare `OR <col> > 0`.
-
-**Bulk link-graph shortcut (Checks 5, 7, 10, 11, 13):** the `links` table is the same flat single-table SQL surface as `files`/`tags` — one paged query replaces per-note `get_links` sweeps:
-
+### W1 — YAML parse guard
 ```sql
-SELECT source, target, link_type, is_valid FROM links
-WHERE source LIKE 'projects/<x>/%'
-ORDER BY source, target
+SELECT path, type FROM files
+WHERE (path LIKE 'projects/<x>/cases/%'
+    OR path LIKE 'projects/<x>/dossiers/%'
+    OR path LIKE 'projects/<x>/sources/raw/communication/%')
+  AND path NOT LIKE 'projects/<x>/archive/%'
+  AND COALESCE(type, '') = ''
 ```
-Page with `LIMIT`/`OFFSET` until exhausted. From the fetched rows, Child→Case completeness and N:M Case↔Dossier symmetry (Check 5), incoming links to `superseded`/archived notes (Checks 7, 10), MoC/Dossier indexing and horizontal `fact` linkage (Check 11), and resolved `HeadingRef` rows (Check 13) are all computed in context. Because `links` stores resolved graph edges only (omitting unresolved links), Check 12 broken-link detection MUST always run via paginated `graph_report(kind="broken_links")`. `source` is the linking note's full path; `target` is the link text as written — a bare note name, sometimes with a `#heading` suffix (`HeadingRef`) — so compare `target` against note basenames after stripping `#…`, never against paths. Keep per-note `get_links` only when one note's own chain is the question.
+Expect 0 rows. A hit usually means an unquoted `: ` in a scalar, so TurboVault dropped the frontmatter.
 
-### 1. Deterministic Pass (13 Checks — TurboVault Tools Only)
+### W2 — Folder ↔ `type:` ↔ filename, `sources IS NULL`
+```sql
+SELECT path, type, status, case_id, sources FROM files
+WHERE (path LIKE 'projects/<x>/cases/%'
+    OR path LIKE 'projects/<x>/dossiers/%'
+    OR path LIKE 'projects/<x>/sources/raw/communication/%')
+  AND path NOT LIKE 'projects/<x>/archive/%'
+ORDER BY path
+```
+Expect the following, and **zero** rows where `sources IS NOT NULL`:
+- `cases/*.md` root hubs → `type: case`, `<CASE-ID> <Title>.md`.
+- `cases/activities/` → `extract | research | analysis | note`, `<CASE-ID> YYYY-MM-DD <Title>.md`.
+- `cases/artifacts/` → `artifact`, `<CASE-ID> <Title>.md`, with no `Draft`, `Entwurf`, `WIP`, or `Final` tokens in the filename.
+- `dossiers/` → `dossier`, `<Title>.md` with no ID prefix.
+- `sources/raw/communication/` → `document | transcript`, `YYYY-MM-DD <Title>.md` with no `<CASE-ID>` prefix.
 
-- **Check 1 — Strict YAML parse-failure guard & `inbox/` hygiene:**
-  ```sql
-  SELECT path, type FROM files
-  WHERE path LIKE 'projects/<x>/%'
-    AND path NOT LIKE 'projects/<x>/archive/%'
-    AND path NOT LIKE 'projects/<x>/inbox/%'
-    AND COALESCE(type, '') = ''
-  ```
-  Ignore only `AGENTS.md`, `conventions.md`, `README.md`, `INDEX.md` (non-Markdown `.base` files are excluded from `files`). Any other hit indicates missing `type:` OR malformed YAML (most commonly unquoted `: ` in a scalar such as `description:` or `source:`) that caused TurboVault to drop frontmatter silently. Also verify `inbox/` carries no frontmatter:
-  ```sql
-  SELECT path, type, status, updated FROM files
-  WHERE path LIKE 'projects/<x>/inbox/%'
-    AND (type IS NOT NULL OR status IS NOT NULL OR updated IS NOT NULL)
-  ```
+### W3 — Identifiers
+```sql
+SELECT path, case_id, dossier_id FROM files
+WHERE path LIKE 'projects/<x>/%'
+  AND path NOT LIKE 'projects/<x>/archive/%'
+  AND path NOT LIKE 'projects/<x>/backlog/%'
+  AND (dossier_id IS NOT NULL
+    OR (path LIKE 'projects/<x>/dossiers/%' AND case_id IS NOT NULL))
+```
+Expect 0 rows (`dossier_id:` is absent everywhere, `case_id:` is absent in `dossiers/`). Then:
+- `COALESCE(case_id, '') = ''` on `cases/` and `sources/raw/communication/` → 0 rows.
+- Duplicate `case_id` among `type = 'case'` hubs → 0 rows (`GROUP BY case_id HAVING COUNT(*) > 1`).
 
-- **Check 2 — Folder ↔ `type:` matrix, draft-free artifacts, complete active inventory & zero frontmatter `sources:`:**
-  ```sql
-  SELECT path, type, status, case_id, sources FROM files
-  WHERE path LIKE 'projects/<x>/%'
-    AND path NOT LIKE 'projects/<x>/archive/%'
-    AND path NOT LIKE 'projects/<x>/inbox/%'
-  ORDER BY path
-  ```
-  Verify every note's `type:` matches its folder (explicitly permitting optional `type: utility` for `KB Log <X>.md`), verify zero `Draft`/`Entwurf`/`WIP`/`Final` tokens in `cases/artifacts/` filenames, and verify `sources IS NULL` everywhere. Reuse this single flat active inventory for Check 4 filename-prefix checks and Check 6 `status:` enum checks.
+### W4 — Completeness, backlinks & N:M symmetry
+For every hub from `SELECT path, case_id, status, topics FROM files WHERE path LIKE 'projects/<x>/cases/%' AND path NOT LIKE 'projects/<x>/archive/%' AND type = 'case'`:
+- **Case → Child (outgoing):** Children = `SELECT path FROM files WHERE … AND case_id = '<ID>' AND type != 'case'`. Assert `children ⊆ get_links(case_path, direction="outgoing")`.
+- **Child → Case (incoming):** Assert `children ⊆ get_links(case_path, direction="incoming")`. Inspect each missing child's pointer or `topics:`.
+- **N:M Case ↔ Dossier:** `topics_dossiers` (dossier wikilinks in `topics:`) must be non-empty, and must equal `in_dossiers` = incoming links from `projects/<x>/dossiers/`. Confirm each dossier lists the case under `## Cases` / `## Fälle` with a section-scoped `read_note(heading_equals=...)`.
 
-- **Check 3 — Identifier isolation (`case_id:` & retired `dossier_id:`):**
-  ```sql
-  SELECT path, case_id, dossier_id, status FROM files
-  WHERE path LIKE 'projects/<x>/%'
-    AND path NOT LIKE 'projects/<x>/archive/%'
-    AND (dossier_id IS NOT NULL
-      OR ((path LIKE 'projects/<x>/sources/raw/documents/%'
-        OR path LIKE 'projects/<x>/sources/raw/articles/%'
-        OR path LIKE 'projects/<x>/sources/raw/papers/%'
-        OR path LIKE 'projects/<x>/sources/derived/%'
-        OR path LIKE 'projects/<x>/knowledge/%'
-        OR path LIKE 'projects/<x>/dossiers/%')
-          AND case_id IS NOT NULL))
-  ```
-  Expect 0 rows (`dossier_id:` is unconditionally absent — including empty-string `""`; `case_id:` is absent in `sources/raw/{documents, articles, papers}/`, `sources/derived/`, `knowledge/`, and `dossiers/`).
+Report the outgoing check, the incoming check, and the N:M check as separate results.
 
-- **Check 4 — Case Knowledge & `communication/` `case_id` presence, uniqueness & filename prefixes:**
-  ```sql
-  SELECT path, type, case_id FROM files
-  WHERE (path LIKE 'projects/<x>/cases/%'
-      OR path LIKE 'projects/<x>/sources/raw/communication/%')
-    AND path NOT LIKE 'projects/<x>/archive/%'
-    AND COALESCE(case_id, '') = ''
-  ```
-  Plus duplicate `case_id` check on `cases/` root case hubs (`AND type = 'case'` is mandatory because `cases/activities/` and `cases/artifacts/` share their parent case's `case_id`):
-  ```sql
-  SELECT case_id, COUNT(*) AS cnt FROM files
-  WHERE path LIKE 'projects/<x>/cases/%'
-    AND path NOT LIKE 'projects/<x>/archive/%'
-    AND type = 'case'
-  GROUP BY case_id HAVING COUNT(*) > 1
-  ```
-  Using the complete active inventory from Check 2 (`path, type, case_id`), verify filename prefix rules across all `cases/` (`type = 'case'`), `cases/activities/`, `cases/artifacts/`, and `sources/raw/*` paths (`<CASE-ID> ` on `cases/*.md`/`cases/activities/`/`cases/artifacts/`; NO `<CASE-ID>` prefix on `sources/raw/*`; `YYYY-MM-DD` date prefix on `sources/raw/*`, and after `<CASE-ID> ` on `cases/activities/`).
+### W5 — Enums, gates, cascades & Check 2b
 
-- **Check 5 — Case completeness & Bidirectional N:M Case ↔ Dossier symmetry:**
-  Run across **every non-archived case hub (`AND type = 'case'`) in `cases/`** (`draft`, `open`, `active`, `blocked`, `closed` — exempting `draft` cases from active-deliverable/blocker nudges while still enforcing N:M dossier symmetry):
-  ```sql
-  SELECT path, case_id, status, topics FROM files
-  WHERE path LIKE 'projects/<x>/cases/%'
-    AND path NOT LIKE 'projects/<x>/archive/%'
-    AND type = 'case'
-  ORDER BY case_id
-  ```
-  - **Child → Case:** Query `SELECT path FROM files WHERE path LIKE 'projects/<x>/%' AND path NOT LIKE 'projects/<x>/archive/%' AND case_id = '<ID>' AND type != 'case'` and assert `child_paths ⊆ get_links(case_path, direction="outgoing")` (covers `cases/activities/`, `cases/artifacts/`, and `sources/raw/communication/`).
-  - **Case ↔ Dossier (N:M, body-mention-safe):** Extract the dossier wikilinks declared in each case's frontmatter `topics:` (`topics_dossiers`) and compare against `in_dossiers = {p in get_links(case_path, direction="incoming") if p starts with "projects/<x>/dossiers/"}`. Assert `topics_dossiers` is non-empty (every case belongs to ≥1 dossier) AND `topics_dossiers == in_dossiers` (every declared dossier mirrors the case under `## Cases`/`## Fälle`, without false positives from incidental dossier mentions in case prose). Because `get_links` proves only that the dossier links the case *somewhere*, confirm the entry sits under `## Cases` / `## Fälle` via section-scoped `read_note(heading_equals=...)` (case-sensitive).
+- **Enums:**
+  - Case: `draft | open | active | blocked | closed | rejected`.
+  - Activity: `current | superseded`.
+  - Artifact: `draft | reviewed | final | superseded`.
+  - Dossier: `active | archived`.
+  - Communication: `raw | incomplete`.
 
-- **Check 6 — Review, supersession & enum hygiene (`COALESCE`-safe):**
-  ```sql
-  SELECT path, type, status, reviewed_on, superseded_by, class FROM files
-  WHERE path LIKE 'projects/<x>/%'
-    AND path NOT LIKE 'projects/<x>/archive/%'
-    AND ((COALESCE(status, '') = 'reviewed' AND COALESCE(reviewed_on, '') = '')
-      OR (COALESCE(status, '') = 'superseded' AND COALESCE(superseded_by, '') = '')
-      OR (COALESCE(type, '') = 'masterdata' AND COALESCE(class, '') NOT IN ('contact', 'asset', 'schedule')))
-  ```
-  Using the complete active inventory from Check 2 (`path, type, status`), verify every note's `status:` matches the allowed enum for its `type:` (including `draft` on `cases/`).
-
-- **Check 7 — `superseded` → `stale` cascades:**
-  ```sql
-  SELECT path, type, superseded_by FROM files
-  WHERE path LIKE 'projects/<x>/%' AND path NOT LIKE 'projects/<x>/archive/%'
-    AND status = 'superseded'
-  ```
-  For each returned path, call `get_links(path, direction="incoming")`; flag any dependent active `knowledge/facts/` `fact` as `status: stale`.
-
-- **Check 8 — Zero checkboxes outside `cases/` root files & `masterdata/` status hygiene:**
+  Query each `type` for `COALESCE(status, '')` outside its enum. Expect 0 rows.
+- **Gates:** `COALESCE(status, '') = 'reviewed' AND COALESCE(reviewed_on, '') = ''` → 0 rows. `COALESCE(status, '') = 'superseded' AND COALESCE(superseded_by, '') = ''` on activities and artifacts → 0 rows. `case_kind IS NOT NULL` → 0 rows.
+- **Blocked cases:** `SELECT path FROM files WHERE … AND type = 'case' AND status = 'blocked'`. Confirm `## Status` / `## Stand` names the blocker.
+- **Check 2b — backlog decision supersession:**
   ```sql
   SELECT path, status FROM files
-  WHERE path LIKE 'projects/<x>/knowledge/masterdata/%'
-    AND path NOT LIKE 'projects/<x>/archive/%'
-    AND status IS NOT NULL
+  WHERE path LIKE 'projects/<x>/backlog/decisions/%'
+    AND LOWER(COALESCE(status, '')) IN ('superseded', 'rejected', 'deprecated')
   ```
-  Expect 0 rows (catches both populated and empty-string `status: ""`). Then run one project-wide sweep: `query_tasks(path="projects/<x>")` — assert **every** returned task path is a non-`draft` `type = 'case'` hub directly under `projects/<x>/cases/` (confirming zero checkboxes in `dossiers/`, `sources/`, `knowledge/`, `cases/activities/`, `cases/artifacts/`, root hubs, and `status = 'draft'` cases). A hit inside `sources/raw/` is an ingest surface-rendering defect — document checkboxes must arrive as `☐`/`☑`/`☒` glyphs (`references/ingest-and-compile.md` §3); since `sources/raw/` is immutable, never edit it to clear the check — surface the hit to the user. Spot-check `cases/` tasks to ensure none sit inside `## Goal & Acceptance Criteria` / `## Ziel & Abschlusskriterien`, and verify `Tasks`/`Aufgaben <X>.md` scopes strictly to `^projects/<x>/cases/[^/]+$`.
+  For each hit, run `get_links(decision_path, direction="incoming")` and keep the paths under `projects/<x>/knowledge/facts/`. Hand that list to project-wiki's stale rule (its Core Wiki Lint): each citing fact becomes `status: stale`, or `disputed` on conflict. This skill runs the detection. project-wiki owns the status change.
 
-- **Check 9 — Open epistemic queue (`COALESCE`-safe), `Knowledge <X>.base` & `blocked` cases:**
-  - `SELECT path, status, open_contradictions, as_of FROM files WHERE path LIKE 'projects/<x>/knowledge/facts/%' AND path NOT LIKE 'projects/<x>/archive/%' AND type = 'fact' AND (status IN ('draft', 'stale', 'disputed') OR COALESCE(open_contradictions, 0) > 0)`
-  - When `projects/<x>/Knowledge <X>.base` exists, confirm `query_base(path="projects/<x>/Knowledge <X>.base", view="Review Queue")` evaluates cleanly and matches the open queue.
-  - `SELECT path, case_id FROM files WHERE path LIKE 'projects/<x>/cases/%' AND path NOT LIKE 'projects/<x>/archive/%' AND type = 'case' AND status = 'blocked'` → confirm `## Status` / `## Stand` names the concrete blocker.
+### W6 — Checkbox sweep & backlog boundary
+1. Run `query_tasks(path="projects/<x>")` and page through all results. Every returned task path must sit under `projects/<x>/backlog/`. Any hit elsewhere is a **failure**, except a legacy exception (below).
+2. Confirm that the Obsidian Tasks Global Query includes `path does not include /backlog/`. This is a configuration check, reported as **not run** unless verified.
+3. Confirm that `Tasks <X>.md` (or `Aufgaben <X>.md`) is a rendered digest with zero `- [ ]` and that `Chronologie <X>.md` holds no tasks.
 
-- **Check 10 — Archive isolation & `archived` tag:**
-  Run two flat queries and compare sets so every archived note carries tag `archived`:
-  ```sql
-  SELECT path FROM files WHERE path LIKE 'projects/<x>/archive/%'
-  ```
-  ```sql
-  SELECT path FROM tags WHERE path LIKE 'projects/<x>/archive/%' AND tag = 'archived'
-  ```
-  For each archived path, call `get_links(path, direction="incoming")` and verify zero links originate outside `projects/<x>/archive/`.
+### W7 — Archive boundary for the workflow layer
+- `closed` and `rejected` cases, and every `sources/raw/communication/` note, are **not** under `archive/`: `SELECT path FROM files WHERE path LIKE 'projects/<x>/archive/%' AND (type = 'case' OR path LIKE '%/sources/raw/communication/%')` → 0 rows.
+- Every `status: archived` dossier with closed or rejected case links remains in `dossiers/`.
+- Archive isolation for the rest of the project (zero active inbound links into `archive/`) is project-wiki's archive check.
 
-- **Check 11 — MoC/Dossier indexing, horizontal `fact` linkage & unprocessed `sources/raw/` (advisory):**
-  - Scope explicitly to `type = 'fact'` (excluding optional `KB Log <X>.md`) and `type = 'masterdata'`: verify every active note is linked from `+<X>.md` or a dossier's `## Reference Knowledge` / `## Grundlagenwissen`.
-  - When `knowledge/facts/` holds ≥2 `type = 'fact'` notes, verify via `get_links(fact_path, direction="outgoing")` that each `fact` carries ≥1 horizontal link to another `fact` or `knowledge/masterdata/` note.
-  - For `sources/raw/documents/`, `sources/raw/articles/`, and `sources/raw/papers/` (`status = 'raw'`), call `get_links(raw_path, direction="incoming")` to spot unprocessed baseline sources without mutating raw frontmatter (**exclude `sources/raw/communication/`** so routine case correspondence never triggers unprocessed-KB noise).
+### W8 — Graph (workflow subset)
+Page through `graph_report(kind="broken_links")` and keep the rows whose source sits in `cases/`, `dossiers/`, `sources/raw/communication/`, or `Tasks`/`Chronologie`. The full report belongs to project-wiki Core Check 12.
 
-- **Check 12 — Graph & age signals:**
-  Consume **all pages** of `graph_report(kind="broken_links")` and `graph_report(kind="isolated_clusters")` before filtering to `projects/<x>/`, plus `find_stale_notes` as an advisory age signal.
+### W9 — Constraint check (`mode: constraints`, on demand)
+Verifies a case's numbered `## Goal & Acceptance Criteria` item by item. Default: a Tier-1 table in chat (`Item | Verdict | Evidence`). Tier-2 verifier subagent only when the user asks for it. Verdicts are strictly `true`, `false`, or `null`, and `null` is never turned into `false` by absence of search hits. Persist the result as a compact `## Verification` table directly after `## Goal & Acceptance Criteria` in the case hub, only if asked.
 
-- **Check 13 — `[[Target#Anchor]]` integrity & basename-clash check (covers `knowledge/facts/`, `knowledge/masterdata/`, and all project `HeadingRef` links):**
-  1. **Fetch `HeadingRef` rows & catch unclosed `[[` defects:**
-     ```sql
-     SELECT source, target, is_valid FROM links
-     WHERE source LIKE 'projects/<x>/%'
-       AND source NOT LIKE 'projects/<x>/archive/%'
-       AND link_type = 'HeadingRef'
-     ```
-     Inspect returned rows in agent context (no GlueSQL newline escapes): flag any row where `is_valid = false`, or where `target` contains a newline (`\n`) or `[[` (unclosed `[[` parsed across lines).
-  2. **Detect vault-wide basename clashes:** For each distinct bare stem (the part before `#`, when it contains no `/`), run flat vault-wide SQL `SELECT path FROM files WHERE path LIKE '%/<stem>.md' OR path = '<stem>.md'`. If `count > 1`, flag the clash and disambiguate via specific note naming or path-qualified `[[projects/<x>/.../<stem>#Anchor]]`.
-  3. **Verify exact target heading:** For each resolved `(target_path, anchor)`, call `read_note(path=target_path, heading_equals=anchor)` (exact, case-sensitive). Flag a broken anchor whenever `sections_matched == 0`.
-  4. **Check same-document `[[#Heading]]` anchors:** Because TurboVault's `links` table omits same-document anchors, verify any `[[#Heading]]` inside touched or reviewed notes directly via `read_note` during Tier-2 grounding or review.
+## 2. Grounding delegation
 
-### 2. Semantic Pass (Tier-2 Verifier Subagent)
+Tier-2 grounding for `cases/artifacts/` before `draft → reviewed` or dispatch, and for decision-bearing `cases/activities/`, is run per project-wiki's `verify-and-lint.md`. Do not restate its protocol here.
 
-- **Pairwise contradiction check:** Group active `reviewed` `fact` notes by topic (and optionally by citing dossier via `get_links`); pass related pairs/groups to the Tier-2 verifier subagent to detect direct contradictions → mark `status: disputed` with the conflict callout (`references/ingest-and-compile.md`) and surface to the user.
-- **Grounding spot-check:** Sample `knowledge/facts/` `fact` notes; fetch outgoing citation paths via `get_links(path, direction="outgoing")` and run the Tier-2 verifier (`mode: grounding`) to catch *bare assertions*.
+## 3. Legacy exceptions
 
----
+For a `v3.0.x` project without `backlog: enabled` (see `references/init-project.md` §1), the following are **known legacy exceptions**: in-vault `- [ ]` tasks in `cases/`, the `Aufgaben <X>.md` task hub, and the absence of `backlog/`. Report them as `not applicable (legacy v3.0.x guard)`, never as `failed`, until the approved migration runs. W1, W2, W3, W4, W7, and W8 still apply. In W5 the enum, gate, and blocked-case checks still apply, but Check 2b is not applicable without `backlog/decisions/`. W6 (checkbox sweep & backlog boundary) and W9 (on demand) are suspended.
 
-## Part 3 — TurboVault-Native Retrieval Playbook
+## 4. Completion reporting
 
-Read `knowledge/facts/` and `sources/derived/` first; open `sources/raw/` to verify critical claims. Never treat ranking signals as proof — verify claims in the cited note or primary original.
-
-- **Topic / knowledge search:** `search(query=..., exclude_paths=["archive/"], frontmatter_filters=[{"key": "type", "value": "fact"}])` (omit `frontmatter_filters` to search across cases, `sources/raw/documents/`, and `sources/derived/` too; always pass `exclude_paths: ["archive/"]` unless explicitly searching archived notes).
-- **Live Knowledge view:** `query_base(path="projects/<x>/Knowledge <X>.base", view="Review Queue" | "Facts" | "Masterdata")` for structured review queues and inventories.
-- **Precedent / similar notes:** `find_similar(path="projects/<x>/cases/<CASE-ID> <Title>.md")` to find earlier cases or analyses of the same shape.
-- **Graph, citation & dossier chains:** `get_links(path, direction="outgoing" | "incoming")` and `get_related_notes(path=...)` to trace citations, dossier membership, and linked evidence.
-- **Structured project slices (case files, blocked cases, open queue):** Flat single-table `query_frontmatter_sql` with mandatory `WHERE path LIKE 'projects/<x>/%' AND path NOT LIKE 'projects/<x>/archive/%'` (filtering `AND type = 'case'` for case hubs).
+Report each check as **passed**, **failed**, **not run**, or **not applicable**, with the exact scope tested. A partial predicate is not the full lint cycle. For checkbox sweeps, say "zero checkboxes outside `backlog/`", not "zero in the project", and count only after the paged results are filtered. Keep schema integrity separate from grounding and from human approval. Treat an unverified Obsidian Tasks configuration as an outstanding check, not as a pass.

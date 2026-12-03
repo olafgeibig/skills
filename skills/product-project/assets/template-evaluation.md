@@ -1,50 +1,45 @@
 ---
-description: "Evaluation zu <CASE-ID> — Entscheidung über Lösungsansätze"
-type: evaluation
-case_id: "<CASE-ID>"
+description: "Evaluation for {{CASE-ID}} — {{options compared}}"
+type: artifact
+case_id: "{{CASE-ID}}"
 status: draft
-updated: YYYY-MM-DD
-decided_on: ""
-requirement: "[[<CASE-ID> REQ Titel]]"
-chosen: ""
-supersedes: ""
+created: {{YYYY-MM-DD}}
+updated: {{YYYY-MM-DD}}
+reviewed_on: ""
 superseded_by: ""
 tags:
-  - project/<x>
+  - project/{{x}}
 topics:
-  - "[[<CASE-ID> Case-Titel]]"
+  - "[[{{CASE-ID}} {{Case Title}}]]"
+  - "[[{{Epic Dossier}}]]"
 ---
 
-# <CASE-ID> EVA <Titel>
+# {{Evaluation Title}}
 
-<!-- status: draft | decided | superseded.
-     Auch für Einzelkonzepte anlegen, damit Review und Entscheidung einheitlich dokumentiert sind.
-     chosen: "[[<CASE-ID> CON-x ...]]" oder leer, wenn alle Konzepte verworfen wurden.
-     Bei Revision: neue Evaluation <CASE-ID> EVA-r2 anlegen und supersedes/superseded_by pflegen. -->
+Case: [[{{CASE-ID}} {{Case Title}}]] · Dossier: [[{{Epic Dossier}}]]
 
-## Kurzfassung
+<!-- File: cases/artifacts/<CASE-ID> EVA <Title>.md. Optional in feature tickets; use it when several concepts compete.
+     Compares the concepts side by side and gives a chosen/rejected verdict. It never rewrites a concept.
+     A revision is a new EVA (EVA-r2) and the older one carries superseded_by.
+     status: draft | reviewed | final | superseded. Drop the Dossier part of the line when dossiers: is disabled. -->
 
-<!-- Ergebnis der Evaluation in 1–2 Sätzen. -->
+## Summary
 
-## Vergleich
+{{Verdict in 1–2 sentences.}}
 
-<!-- Gegenüberstellung der betrachteten Konzepte (mit Wikilinks [[<CASE-ID> CON-a ...]]). -->
+## Comparison
 
-<!-- Optional (on-demand / per AGENTS.md): ## Verification
-| Anforderung | CON-a Urteil | Beleg |
-|---|---|---|
-| R1 ... | true / false / null | [[Quelle]] — "..." | -->
+| Criterion | {{CON-a}} | {{CON-b}} | Basis |
+|---|---|---|---|
+| {{criterion}} | {{assessment}} | {{assessment}} | [[{{source}}]] |
 
-## Ergebnis
+## Verdict
 
-<!-- Gewähltes Konzept (oder Begründung für Ablehnung aller Ansätze), Teilnehmer und Datum. -->
+- **Chosen:** [[{{CASE-ID}} CON-a {{Title}}]] — {{reason}}
+- **Rejected:** [[{{CASE-ID}} CON-b {{Title}}]] — {{reason}}
 
-## Begründung
+<!-- If every option is rejected, say so and name the follow-up. -->
 
-<!-- Entscheidungsgründe, Trade-offs und bewusst in Kauf genommene Risiken. -->
+## Citations
 
-## Quellen
-
-<!-- Englisch: ## Citations. -->
-- [[<CASE-ID> REQ Titel]]
-- [[<CASE-ID> CON-a Titel]]
+- [[{{CON or source}}]] — {{anchor}}

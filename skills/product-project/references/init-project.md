@@ -1,72 +1,103 @@
-# Initialize or Adopt a `product-project`
+# Initialize, Adopt, Migrate, or Onboard a `product-project`
 
-Use this reference when creating a new `product-project` under `projects/<x>/`, adopting an existing vault project onto this kind, assessing a version migration (`0.x` → `1.0.0`), or onboarding sparse **Knowledge**.
+Use this reference when creating a `product-project` under `projects/<x>/`, adopting a `flat` project, migrating a `product-project v1.0.x` or `knowledge-project` onto v2.0.0, or onboarding sparse Knowledge via `grill-me`. Every migration is **read-only first**: assess, present the approval list, then write only after explicit approval.
 
 ## 1. Set Up a New `product-project`
 
-1. Confirm the active vault and target path `projects/<x>/` via `turbovault-use` (`list_vaults`, `get_vault_context`). Read the vault root `AGENTS.md`.
-2. Verify that the vault root `AGENTS.md` allows a Projektskill to define project-local `type:` values. If not, note the needed amendment for the user rather than editing root `AGENTS.md` silently.
-3. Choose the project's `case_prefix` (e.g. `PRJ`) and documentation language (per vault language policy).
-4. Create the root files from `assets/`:
-   - `projects/<x>/AGENTS.md` from `assets/project-AGENTS.md` — declare `Projektform: vault`, `Projekttyp: product-project`, `Containertyp: vault`, `case_prefix`, language, external links, and optional project-specific promotion, verification-gate, or `KB Log` opt-in overrides.
-   - `projects/<x>/+<X>.md` from `assets/template-moc.md` — entry MoC with Knowledge (`domain`, `solution`, `masterdata`) and Cases (Active / Completed).
-   - `projects/<x>/Tasks <X>.md` (or `Aufgaben <X>.md`) from `assets/template-utility.md` — single `tasks` query block scoped strictly to `path regex matches /^projects\/<x>\/cases\/[^\/]+$/`.
-   - `projects/<x>/Chronology <X>.md` (or `Chronologie <X>.md`) from `assets/template-utility.md` — milestone log.
-   - `projects/<x>/Knowledge <X>.base` from `assets/template-knowledge.base` — Obsidian Base providing live `Review Queue`, `Facts`, and `Masterdata` views over `knowledge/` (replacing mandatory `KB Log <X>.md`; create `knowledge/facts/KB Log <X>.md` only if explicitly opted into via `AGENTS.md`).
-   - `projects/<x>/Bookmarks <X>.md` (`type: bookmarks`, optional) — curated external links (sits at root, not in `knowledge/`).
-5. Create subfolders lazily as notes enter (`inbox/`, `sources/raw/{documents,articles,papers,communication}/`, `sources/derived/`, `knowledge/{facts,masterdata}/`, `cases/{activities,artifacts,product}/`, `archive/`), or scaffold only requested folders.
-6. Register `projects/<x>/+<X>.md` in `projects/INDEX.md` and bump its `updated:` date.
-7. Read back `AGENTS.md` and `+<X>.md` and verify with `graph_report(kind="broken_links")` (and `query_base` once `knowledge/` has notes).
+Preconditions: `Projektform: vault`, `Containertyp: vault`, the vault is registered in TurboVault, and the vault root `AGENTS.md` is read.
 
-## 2. Adopt an Existing Project
+1. Confirm the vault and target path `projects/<x>/` via `turbovault-use` (`list_vaults`, `get_vault_context`). Verify that the root `AGENTS.md` lets a Projektskill define project-local `type:` values.
+2. Choose a `case_prefix` (2–5 uppercase ASCII letters, unique across the vault, e.g. `EKB`). `Backlog.md` appends `T` to form the task prefix. Confirm the documentation language under the vault language policy (YAML keys and values stay English).
+3. Decide the opt-in modules in `AGENTS.md`: `dossiers` (Epic hubs, default `disabled`) and communication intake (`sources/raw/communication/`, default `disabled`).
+4. Bind `project-wiki` in `AGENTS.md` `## Setup`: `wiki_root: projects/<x>/`, `entry_hub: +<X>` (without `.md`), and `exclude_subpaths` (§2).
+5. Create the root files:
+   - `projects/<x>/AGENTS.md` from `assets/project-AGENTS.md`.
+   - `projects/<x>/+<X>.md` from `project-wiki/assets/template-moc.md` (`type: moc`, Knowledge and Cases sections).
+   - `projects/<x>/Chronology <X>.md` (DE: `Chronologie <X>.md`) from `assets/template-utility.md`, variant A.
+   - `projects/<x>/Knowledge <X>.base` from `project-wiki/assets/template-knowledge.base`, with the `wiki_root_prefix` parameters filled in.
+   - `projects/<x>/Bookmarks <X>.md` (optional, `type: bookmarks`).
+6. Initialize `projects/<x>/backlog/` per `backlog.md` §1, then render `Tasks <X>.md` with `scripts/render_tasks_digest.py` (`backlog.md` §10) and TurboVault `write_note`.
+7. Create Epic hubs only when `dossiers: enabled`, from `assets/template-dossier.md`, with one milestone per Epic (`backlog.md` §3).
+8. Register the project in `projects/INDEX.md` with a routing abstract and a bumped `updated:` date, and add the reciprocal pointer in the area sub-index. An entry without a directory, or a directory without an entry, is a defect.
+9. **No empty folders.** Create `sources/`, `knowledge/`, `cases/`, `cases/activities/`, `cases/artifacts/`, `dossiers/`, and `archive/` only with their first note.
+10. Read back `AGENTS.md` and `+<X>.md`, then run the Product Workflow Lint (`verify-and-lint.md`) and the `project-wiki` Core Wiki Lint.
 
-Follow `hermes-projects` adoption rules — never bulk-migrate existing notes without explicit approval:
+## 2. Mandatory Skills & Binding (`AGENTS.md` `## Setup`)
 
-1. Inventory existing notes with `query_frontmatter_sql`:
-   ```sql
-   SELECT path, type, status FROM files
-   WHERE path LIKE 'projects/<x>/%'
-     AND path NOT LIKE 'projects/<x>/archive/%'
-   ORDER BY path
-   ```
-2. Classify each note into **Sources** (`sources/raw/{documents,articles,papers,communication}/`, `sources/derived/`), **Knowledge** (`knowledge/facts/`, `knowledge/masterdata/`), **Case Knowledge** (`cases/`, `cases/activities/`, `cases/artifacts/`, `cases/product/`), **root hubs** (`Bookmarks`, `Tasks`, `Chronology`, `Knowledge <X>.base`), or `inbox/` (e.g. items belonging in another vault/project).
-3. Present the read-only mapping table and wait for user confirmation.
-4. Write `AGENTS.md` declaring `Projekttyp: product-project`, `Containertyp: vault`, and `case_prefix`.
-5. Migrate approved notes via TurboVault (`move_note`, `update_frontmatter`, `edit_note`), update `+<X>.md`, and verify zero new broken links.
+```text
+Projekttyp: product-project
+Containertyp: vault
+Mandatory skills: hermes-projects, product-project, project-wiki, vault-ops, turbovault-use
+wiki_root: projects/<x>/            (wiki_root_prefix is derived from it)
+entry_hub: +<X>
+exclude_subpaths: [backlog/, cases/]
+  + dossiers/                       when dossiers: enabled
+  + sources/raw/communication/      when communication intake is enabled
+dossiers: disabled | enabled
+```
 
-### Assess Migration to a New Skill Version (`0.x` → `1.0.0`, Read-Only)
+- `project-wiki` owns `sources/` and `knowledge/`. Its Core lint skips every `exclude_subpaths` entry, so the Case and backlog content is never linted against wiki rules.
+- The `sources/raw/communication/` entry stays in `exclude_subpaths` for as long as its `case_id:` rules are not yet unified with the wiki core. Remove it only after that unification is approved.
 
-1. Read the current `SKILL.md`, affected workflow references, and matching templates alongside the project's `AGENTS.md`. If skill Git history is available, inspect the relevant release delta; label an unrecorded project baseline as unknown rather than deriving a version from old formatting.
-2. Inventory active notes using the scoped SQL above, then read representative bodies and every suspected exception. Compare folder/type/status, filenames (incl. checking for `Draft`/`Entwurf`/`WIP`/`Final` in `artifacts/`), scalar relations, body citations, review gates, and navigation against the current contract. A clean graph proves link resolution, not schema conformity or factual grounding.
-3. Map `0.x → 1.0.0` three-pillar relocations cleanly:
-   - `knowledge/raw/` → `sources/raw/documents/` (DMS/internal specs), `sources/raw/articles/` (web/READMEs), or `sources/raw/papers/` (studies/papers) without `case_id:`.
-   - `activities/raw/` → `sources/raw/communication/` (emails, transcripts — keeping scalar `case_id:`) OR `sources/raw/documents/` (specs, contracts, reports — removing `case_id:` and updating `topics: ["[[+<X>]]"]` while keeping case links).
-   - `knowledge/distilled/` → `sources/derived/`; `knowledge/kb/` → `knowledge/facts/`.
-   - `activities/` → `cases/activities/`; `artifacts/` → `cases/artifacts/` (stripping `Draft`/`Entwurf`/`WIP`/`Final` from filenames); `product/` → `cases/product/`.
-   - Add root `Knowledge <X>.base` from `assets/template-knowledge.base`, update `Tasks`/`Aufgaben <X>.md` to `path regex matches /^projects\/<x>\/cases\/[^\/]+$/` (confirming via `query_tasks(path="projects/<x>")` that zero checkboxes sit inside `cases/{activities,artifacts,product}/`), and update `+<X>.md` and `AGENTS.md`. Move any existing `knowledge/kb/KB Log <X>.md` → `knowledge/facts/KB Log <X>.md` with its historical entries untouched (continue updating only if opted in via `AGENTS.md`; otherwise point `+<X>.md` and `AGENTS.md` to `Knowledge <X>.base` or archive the legacy log on explicit user request).
-4. For each active case, compare all scoped `case_id` rows against outgoing case links. Separately check that notes in `cases/product/` belong to a `complex` or `medium` case and that chain targets have the required types; an artifact linked under a “Concepts” heading does not become a `concept`. Present promotion versus retaining a simple assessment as an ownership/scope decision, not an automatic conversion.
-5. Build an exact old-path → proposed-path mapping from the current filename matrix and templates. Preserve existing identifiers in the inventory, but flag their mismatch explicitly; do not invent a hybrid naming pattern that retains a legacy sequence where the current schema specifies `REQ`. Plan link-aware TurboVault moves and read-back verification of inbound links, case logs, and hubs.
-6. Trace conflicting dates and unsupported critical claims to `sources/raw/` or authoritative evidence. Distinguish an obvious typographical defect from an unresolved event date; leave the latter open rather than selecting the filename or a majority of repeated secondary claims. Apply an explicit user date correction consistently to filename, body, citations, case log, and hub links. Moving `sources:` into body citations does not validate the claims they accompany. During mechanical migration, preserve substantive wording and uncertainty qualifiers; do not turn possible propagation into confirmed exposure, absence of observed misuse into proof of no leakage, or a conditional risk assessment into an accepted decision.
-7. Inspect root utilities and scratch notes for duplicated tasks or content. Recommend cleanup separately; check incoming links before proposing deletion and do not erase unique content. Treat masterdata extraction, topic-first KB compilation, and substantive grounding remediation as optional content work requiring their own approved scope, not prerequisites for mechanical schema migration.
-8. Report a compact summary followed by three groups: **mandatory conformity changes**, **decisions/evidence gaps**, and **optional improvements**. Give exact affected paths and the necessary decisions. Do not ask permission for already-authorized low-risk inspection, and do not perform migration writes when only an assessment was requested.
-9. Define verification before approval: rerun scoped schema/gate checks, case completeness, task checks, and graph checks after the approved moves. For vault-wide paginated graph results, consume every page before filtering to the project and asserting zero project findings; a page without project hits is not proof of a clean project. Report structural conformity separately from grounding and human review status.
+## 3. Adopt a `flat` Project
 
-## 3. External Integration (e.g. with a `cs-project`)
+Follow the `hermes-projects` adoption rules. Never restructure existing notes without explicit approval.
 
-When a `cs-project` references a `product-project` as an external knowledge source:
+1. Inventory active notes with flat single-table SQL (`path`, `type`, `status`, `case_id`) and capture every page of `graph_report(kind="broken_links")` as `(source_file, target)` pairs.
+2. Classify each note: `sources/` and `knowledge/` (`project-wiki`), `cases/` and `cases/artifacts/` (this skill), epics (`dossiers/`), root hubs, or `inbox/` (items that belong in another project).
+3. Propose a mapping grid (old path → target path, `case_id`, `status`, Epic `topics:`). Check for vault-wide case-insensitive basename collisions and ban `Draft`, `Entwurf`, `WIP`, and `Final` in `cases/artifacts/` filenames.
+4. Wait for approval, then move and edit through TurboVault (`move_note`, `edit_note`, `update_frontmatter`).
+5. Run the lint cycle and compare the broken-link pairs against the baseline. Hand over for user inspection before declaring the adoption complete.
 
-- Declare the `product-project` vault name and subtree in the `cs-project`'s `AGENTS.md` as **read-only** unless explicitly requested.
-- Ownership split:
-  - `product-project` owns **Sources** (`sources/`), **Knowledge** (`knowledge/facts/`, `knowledge/masterdata/`), operational **Case Knowledge** (`cases/`, `cases/activities/`, `cases/artifacts/`), and product/security design chains (`cases/product/`).
-  - `cs-project` (`repos/`, `csl/`) owns source code evidence and formal compliance/security deliverables managed by that companion project.
-- Reference across the boundary by link or identifier; never mirror content in both places.
+## 4. Migrate `product-project v1.0.x` → `v2.0.0`
 
-## 4. Knowledge Onboarding (New / Early-Stage Projects)
+Read-only assessment first. Use a single flat inventory, then read every suspected exception.
 
-When starting a project with sparse documentation:
+1. **Remove retired keys and fields:** `case_kind:` from every Case (removed in v2.0.0); `scope:` from `knowledge/facts/` (project-wiki mapping, applied in the same approved batch); `status: done` on Cases → `closed`; `status: draft | open | active | blocked | rejected` unchanged.
+2. **Retire `cases/product/`.** Map every file in it to `cases/artifacts/` (`type: artifact`) or to the Case hub. Map by document kind:
+   - `<CASE-ID> REQ <Title>.md` (requirement): fold its constraints into the Case's `## Acceptance Criteria` (numbered) when they are criteria. Keep the requirement as a general artifact only when it holds substantive content that the criteria cannot carry. Never drop a unique constraint silently.
+   - `<CASE-ID> CON <Title>.md` (concept, `CON-a` for complex Cases): → `cases/artifacts/<CASE-ID> CON <Title>.md`, with the CON structure from `template-concept.md`. Status: `draft` → `draft`; `reviewed` → `reviewed` (keep `reviewed_on:` exactly); `evaluated` → `reviewed` only when a recorded review date exists, otherwise `draft` on the approval list.
+   - `<CASE-ID> EVA <Title>.md` (evaluation): → `cases/artifacts/<CASE-ID> EVA <Title>.md`. `draft` → `draft`; `decided` → `reviewed` only when the note records an explicit human acceptance, with that date as `reviewed_on:`; otherwise `draft` on the approval list. Move `chosen:` into the body's Verdict section.
+   - `<CASE-ID> SPEC <Title>.md`: → `cases/artifacts/<CASE-ID> SPEC <Title>.md`. `reviewed` keeps `reviewed_on:`. `active` → `final` only with recorded acceptance, otherwise `reviewed`. `stale` → `superseded` with `superseded_by:` when a successor exists, otherwise `draft` on the approval list.
+   - Strip Draft, Entwurf, WIP, and Final from every filename. Multi-concept suffixes (`CON-a`) stay in the filename.
+3. **Remove retired relations** from the migrated files: `requirement:`, `concept:`, `evaluation:`, `implementation_status:`, `ticket:`, `case_kind:`, `origin:`. Preserve every other provenance key unless its removal is part of the approved mapping.
+4. **Rewrite Case hubs** to the v2.0.0 anatomy (`template-case.md`): `## Problem`, `## Motivation`, `## Acceptance Criteria`, `## Log`, `## Deliverables`, `## Tasks`. Existing solution text moves to a CON artifact, never deletes. Keep existing Log lines. Do not invent times for date-only entries; leave them date-only and list them for the user if times matter. New entries use `YYYY-MM-DD HH:MM`.
+5. **Migrate checkboxes to tickets.** Each open `- [ ]` in a Case or artifact becomes one ticket (`backlog.md` §2 for `--type`; `-m "<Epic>"` when `dossiers` is enabled) with `--doc` pointing to the governing artifact, then the checkbox line is removed and replaced by a `## Tasks` wikilink. Completed `- [x]` lines are not imported as history; confirm that the Case Log records them, and add a missing Log line only.
+6. **Create Epic hubs and milestones** when `dossiers` is enabled (§1, step 7). Map each Case to its Epic(s) through `topics:` and the Epic's `## Cases` section.
+7. **Backlog board.** Set `statuses` to `["To Do", "In Progress", "Review", "Done"]` in `backlog/config.yml`, and remove labels the project no longer uses.
+8. **Digest.** Replace `Tasks <X>.md` with the renderer output (`backlog.md` §10).
+9. **Knowledge-side mappings** (`people` → `contact`, `fact.scope` removal, masterdata `status:` removal, `Knowledge <X>.base` replacement) belong to `project-wiki`. Apply them in the same approved batch, and do not duplicate them here.
+10. **Rewrite `AGENTS.md`** to the `## Setup` shape in §2, keeping the `hermes-projects` five-section layout.
+11. Show the complete approval list: ambiguous mappings, date gaps, status decisions, and removed tickets. Apply only after approval, via TurboVault `move_note` and targeted frontmatter edits. Read back every migrated target to check status, dates, provenance, and links. Remove `cases/product/` only when it is empty.
+12. Run the Product Workflow Lint and the `project-wiki` Core Wiki Lint, and report structural conformity separately from grounding and human review status.
 
-1. Run a structured user interview using the `grill-me` skill covering: product/solution purpose, core domain rules & constraints, key people/systems/schedules/glossary (`knowledge/masterdata/`), and current solution state.
-2. Optionally scan any initial baseline documents placed in `sources/raw/documents/`.
-3. Create initial user-confirmed lookup notes in `knowledge/masterdata/` (`class: people | system | schedule | glossary`; omit `status:`).
-4. Record the onboarding interview synthesis in `sources/derived/` (`type: extract` or `research`, `status: current`, `as_of: YYYY-MM-DD`) if large or multi-topic, with `## Citations` / `## Quellen`.
-5. Compile initial atomic `knowledge/facts/` `fact` notes (`scope: domain` and `scope: solution`) as `status: draft`, run the pre-review grounding check (`references/verify-and-lint.md`), verify `Knowledge <X>.base` (`Review Queue`), and present to the user for review (`status: reviewed` + `reviewed_on:`).
+## 5. Migrate `knowledge-project` → `product-project`
+
+`knowledge-project` already uses the same Case paths and a vault-hosted `backlog/`, so the migration is smaller. Assess read-only first.
+
+1. **AGENTS.md:** `Projekttyp: product-project`, Mandatory skills per §2, `wiki_root` and `exclude_subpaths` bound. Keep `dossiers` enabled only if Epics are actually in use.
+2. **Dossiers → Epics.** Keep `dossiers/` notes only when Epics are used. Then set `type: dossier` and the statuses `active | archived`, and move each Epic's `## Cases` into `### Active`, `### Draft`, `### Closed`.
+3. **Milestones.** Current milestones named `<CASE-ID> <Title>` do not render as Epics. Re-assign each open ticket to its Epic milestone (`backlog task edit <ID> -m "<Epic Title>"`) or leave it unmilestoned (Maintenance). Archive an old Case milestone (`backlog milestone archive`) only after all its tickets are re-linked. Never edit `backlog/` files through TurboVault.
+4. **Ticket types.** Every ticket gets `--type` (`feature | enhancement | chore | bug | task`). Map by its existing kind and list the ambiguous ones for approval.
+5. **Labels.** The Product Flow uses only `step:*` labels and the project's registered workstream labels. Dossier-specific context labels (`@waiting`, `@check`, `@phone`, location tags) are not part of this flow. Keep one only when the project declares it in `AGENTS.md`, and put the rest on the approval list.
+6. **Modules.** `correspondence` and `document-review` belong to `dossier-project`. Keep `sources/raw/communication/` only under the §4 rules of the communication intake, and list it in `exclude_subpaths`.
+7. **Case status.** `done` → `closed` (if still present); `case_kind:` removed.
+8. **Digest and Chronology.** Replace `Tasks <X>.md` with the product renderer output; keep `Chronology <X>.md` as is.
+9. Run the Product Workflow Lint and `project-wiki` Core Wiki Lint, then compare broken-link pairs against the baseline and hand over for inspection.
+
+## 6. Knowledge Onboarding (`grill-me`)
+
+For sparse projects, start with a structured interview using `grill-me`: product purpose, domain rules and constraints, people, systems, schedules, and glossary (for `knowledge/masterdata/`, via `project-wiki`), and the current solution state. Then:
+
+1. Optionally scan baseline documents in `sources/raw/documents/` (`project-wiki`).
+2. Record the interview synthesis in `sources/derived/` through `project-wiki` when it is large or multi-topic.
+3. Compile initial facts as `draft` through `project-wiki`, then present them for review.
+4. Create the first Cases (`open`) for the agreed problems. Create Epics only when `dossiers` is enabled and the user agrees.
+
+## 7. External Integration (e.g. a `cs-project`)
+
+When a `cs-project` consumes a `product-project` as an external knowledge source:
+
+- Declare the product vault name and subtree in the `cs-project`'s `AGENTS.md` as **read-only** unless explicitly requested.
+- Ownership: `product-project` owns Cases, artifacts, Epics, and the backlog; `project-wiki` owns `sources/` and `knowledge/`; `cs-project` owns its repositories and compliance deliverables.
+- Reference across the boundary by link or identifier. Never mirror the same content in both places.

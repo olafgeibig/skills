@@ -1,43 +1,60 @@
-# <Project Name> — Projektkontext
+# {{Project}} — Project Context
 
-## Zweck
+<!-- Template for a product-project (product-project v2.0.0). Fill it per project. The five sections
+     follow hermes-projects. Language follows the project's area; YAML schema keys and values stay English. -->
 
-<!-- Kurzbeschreibung: Welches Produkt / welche Lösung wird hier entwickelt und dokumentiert? -->
+## Purpose
+
+{{One paragraph: the product or solution, its scope, and what Cases and Epics cover. No note lists here.}}
 
 ## Setup
 
-- Projektform: `vault`
-- Projekttyp: `product-project`
-- Containertyp: `vault`
-- Case-Präfix (`case_prefix`): `<PREFIX>` (z. B. `PRJ` → `PRJ-001`)
-- Projektverzeichnis: dieses Verzeichnis (`projects/<x>/`) — diese Datei ist das Betriebshandbuch.
-- Sprache: Deutsch / Englisch (Schema-Werte Englisch; Titel, Überschriften und Fließtext nach Projektvorgabe)
-- Pflicht-Skills: `hermes-projects`, `product-project`, `vault-ops`, `turbovault-use`
+Projektform: vault
+Containertyp: vault
+Projekttyp: product-project
+case_prefix: {{PREFIX}}
+wiki_root: projects/{{x}}/
+entry_hub: +{{X}}
+exclude_subpaths: [backlog/, cases/]
+<!-- Add dossiers/ to exclude_subpaths when dossiers: enabled.
+     Add sources/raw/communication/ when communication intake is enabled.
+     wiki_root_prefix is derived from wiki_root and is not declared separately. -->
+dossiers: {{disabled | enabled}}
 
-## Wichtige Ressourcen
+- **Notes:** this directory (vault `{{VaultName}}`)
+- **Backlog:** `backlog/` (`Backlog.md`, `--no-git`, task prefix `{{PREFIX}}T`, statuses To Do | In Progress | Review | Done)
+- **Epics:** {{enabled — `dossiers/` holds Epic hubs, 1 Dossier = 1 Milestone | disabled — milestones omitted}}
+- **Communication intake:** {{enabled — `sources/raw/communication/` (scalar `case_id`) | disabled}}
+- **Language:** {{Language}} (YAML schema keys and values English; titles, headings, and prose {{Language}})
 
-- [[+<X>]] — Haupteinstieg (Knowledge und Case Knowledge)
-- [[Aufgaben <X>]] — Projektaufgaben
-- [[Chronologie <X>]] — Meilensteine
-- [[Bookmarks <X>]] — Externe Links und Ressourcen (optional)
-- [[Knowledge <X>.base]] — Live-Ansicht auf Review-Queue, Fakten und Stammdaten
-<!-- Optional: Verweis auf verknüpftes cs-project oder externes Repo (mit Zugriffsregel) -->
+### Mandatory Skills
 
-## Regeln
+Load `hermes-projects`, `product-project`, `project-wiki`, `vault-ops`, and `turbovault-use` before working here.
+`project-wiki` owns `sources/` and `knowledge/`; `product-project` owns Cases, Epics, the Backlog, and the digest. Project-specific deviations live only in this file.
 
-- Keine Veröffentlichung aus diesem Projekt heraus (Notizen sind das Ergebnis).
-- **Sources** (`sources/raw/{documents, articles, papers, communication}`, `sources/derived/`) und **Knowledge** (`knowledge/facts/`, `knowledge/masterdata/`, ohne `case_id`-Präfix; einzige `raw/`-Ausnahme mit `case_id:` ist `sources/raw/communication/`) bleiben strikt getrennt von **Case Knowledge** (`cases/`, `cases/activities/`, `cases/artifacts/`, `cases/product/` mit `case_id:`).
-- `knowledge/masterdata/` gehört dem User (Lookup-Werte nur auf explizite Anweisung ändern, keine Checkboxes).
-- Kalibriertes Review-Gate: Substanzielle Agent-Edits an `knowledge/facts/`-Fakten landen als `status: draft`; rein additive Quellenbestätigungen in `## Quellen` / `## Citations` + `as_of`-Bump erhalten `reviewed` + `reviewed_on`.
-- Quellen stehen einheitlich im Body unter `## Quellen` (bzw. `## Citations` in englischen Projekten) mit Obsidian `[[Wikilinks]]`.
-- `archive/` wird in der Suche (`exclude_paths: ["archive/"]`) und in SQL (`AND path NOT LIKE 'projects/<x>/archive/%'`) ausgeschlossen.
-- Keine Geheimnisse oder Zugangsdaten in Notizen.
+## Important Resources
 
-<!-- Optionale Projekt-Hooks (bei Bedarf einkommentieren und konkretisieren):
-- KB-Promotionskriterien: Was darf über die Standardregeln hinaus per Promote to KB nach knowledge/facts/ übernommen werden oder ist ausgeschlossen?
-- Verifikations-Gates: Wann soll Tier-2 Grounding oder ein Constraint-Check zusätzlich erzwungen/entspannt werden (z. B. jedes analysis, jede evaluation)?
-- Optionales Audit-Log: `knowledge/facts/KB Log <X>.md` nur anlegen/pflegen, wenn hier ausdrücklich aktiviert. -->
+<!-- Three to seven pointers, each with a reason ("open before ..."). -->
 
-## Regeln erweitern
+- `[[+{{X}}]]` — entry hub (Knowledge, Epics when enabled, Cases)
+- `[[Tasks {{X}}]]` — read-only task digest rendered from `backlog/` (DE: `[[Aufgaben {{X}}]]`)
+- `[[Chronology {{X}}]]` — project milestones (DE: `[[Chronologie {{X}}]]`)
+- `[[Knowledge {{X}}.base]]` — live view of the Review Queue, Facts, and Masterdata
 
-Regeln, die über eine Seite hinauswachsen, gehören in `conventions.md` (erst anlegen, wenn benötigt, und hier verlinken).
+## Rules
+
+Case anatomy, ticket flow, artifact contracts, and the Gate-A triggers belong to `product-project`. Source, fact, and grounding rules belong to `project-wiki`. Project-specific rules only:
+
+- **Publication:** {{Target or "none"}}. `wiki/` belongs exclusively to `vault-wiki`.
+- **TurboVault only:** All vault note reads and writes in this directory go through TurboVault (`vault="{{VaultName}}"`). Active edits inside `backlog/` run exclusively through the `backlog` CLI.
+- **Standing collection Cases:** {{e.g. `[[{{PREFIX}}-009 Chores and Maintenance]]` and `[[{{PREFIX}}-010 Bugs and Fixes]]` — or none}}
+- **Labels:** {{Project workstream or topic labels registered in `backlog/config.yml`, or none}}
+<!-- Optional overrides (uncomment and specify only when needed):
+- **Gate-A triggers:** project-specific promotion exclusions.
+- **Verification:** tighten or relax Tier-2 triggers per project risk.
+- **Legacy audit log:** opt in explicitly only if a `KB Log` is required. -->
+
+## Extending the Rules
+
+Vault conventions belong to the vault `AGENTS.md`; methodology belongs to `product-project`; KB rules belong to `project-wiki`.
+When project-specific rules outgrow a single page, create `conventions.md` as a full vault note and link it here in the same change.

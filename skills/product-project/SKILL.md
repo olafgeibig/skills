@@ -1,7 +1,7 @@
 ---
 name: product-project
-description: "Use when running a product-project: KB, cases & product."
-version: "1.0.1"
+description: "Use when running a product project on Cases and Backlog."
+version: "2.1.0"
 author: Olaf Geibig
 license: MIT
 metadata:
@@ -10,152 +10,128 @@ metadata:
     category: personal
     tags:
       - projects
-      - knowledge-base
-      - cases
       - product
+      - cases
+      - backlog
       - vault
     related_skills:
       - hermes-projects
-      - knowledge-project
+      - project-wiki
       - vault-ops
       - turbovault-use
 ---
 
-# Product Project *(Deprecated — migrate to `knowledge-project`)*
+# Product Project
 
-> **Deprecated:** `product-project` is superseded by **`knowledge-project`** (`v1.0.0`), which unifies `product-project` and `dossier-project`, replaces in-vault `- [ ]` tasks and `cases/product/` with vault-hosted `Backlog.md`, and adds two-gate KB promotion. Do not start new projects on `product-project`; keep this skill only for unmigrated projects until migration completes (`knowledge-project/references/init-project.md` §3).
+Projekttyp `product-project`, Containertyp `vault`, under `projects/<x>/`. The skill owns the product workflow: Cases, artifacts (CON, EVA, SPEC, general), optional Epic hubs, the vault-hosted Backlog, Product Gate-A triggers, and the Product Workflow Lint. It composes the `project-wiki` companion for `sources/` and `knowledge/`.
 
-A vault project kind organizing projects into three pillars — **Sources** (`sources/raw/{documents, articles, papers, communication}` + `sources/derived/`), **Knowledge** (`knowledge/facts/` + `knowledge/masterdata/`), and **Cases** (`cases/` with `activities/`, `artifacts/`, and `product/`) — guarded by calibrated review gates, root `Knowledge <X>.base` views, unified body `## Citations` / `## Quellen`, two-tier epistemic verification, and 100% TurboVault-native lint.
-
-Project setup and Projektform belong to `hermes-projects`; generic note mechanics belong to `vault-ops`; TurboVault calls belong to `turbovault-use`. **Projekttyp `product-project`, Containertyp `vault`** under `projects/<x>/`. Always read the project's `AGENTS.md` on entry (`case_prefix`, language, external links, optional gates/promotion/KB-log rules).
+Project setup and Projektform belong to `hermes-projects`; generic note mechanics belong to `vault-ops`; TurboVault calls belong to `turbovault-use`. Always read the project's `AGENTS.md` on entry: `case_prefix`, language, `wiki_root`, `entry_hub`, `exclude_subpaths`, the `dossiers` flag, and communication intake.
 
 ## When to Use
 
-- Initialize or adopt a `product-project`, assess version migration (`0.x` → `1.0.0`), or onboard sparse Knowledge (`grill-me`)
-- Triage `inbox/`, maintain `knowledge/masterdata/`, or compile `sources/raw → derived → knowledge/facts` (`fact`)
-- Open, log, promote mid-case, or close a `simple`, `medium`, or `complex` case (`<CASE-ID>`)
-- Work the `cases/product/` chain (`medium`: `CON → SPEC`; `complex`: `REQ → CON → EVA → SPEC`), revisions, or delivery
-- Run Tier-1/Tier-2 epistemic verification, TurboVault-native lint, `Knowledge <X>.base` queries, or archive retired chains
+- Initialize, adopt, or migrate a product project (`product-project v1.0.x` or `knowledge-project`), or onboard sparse Knowledge: `references/init-project.md`
+- Open, shape, log, block, or close a Case (`<CASE-ID>`), or author its CON, EVA, SPEC, or general artifacts: `references/case-and-product-workflow.md`
+- Create or move tickets, Epic milestones, drafts, or decisions in `backlog/`, or refresh the `Tasks <X>.md` digest: `references/backlog.md`
+- Run the Product Workflow Lint, Check 2b, or a constraint check against a Case: `references/verify-and-lint.md`
+- Source, fact, masterdata, grounding, and archive questions belong to `project-wiki`; this skill delegates them.
+
+Not for `dossier-project` work (correspondence, counterparty reviews, `.eml` intake) or standalone authoring (`authoring-project`).
+
+## Composition with `project-wiki`
+
+Mandatory skills in `AGENTS.md`: `hermes-projects`, `product-project`, `project-wiki`, `vault-ops`, `turbovault-use`.
+
+| Owner | Scope |
+|---|---|
+| `project-wiki` | `sources/raw/{documents,articles,papers}/`, `sources/derived/`, `knowledge/` (facts, masterdata, `Knowledge <X>.base`), wiki-side `inbox/` routing, Gate B, grounding, Core Wiki Lint, archive isolation |
+| `product-project` | `cases/` (hubs, `activities/`, `artifacts/`), `backlog/`, `Tasks <X>.md`, `Chronology <X>.md`, opt-in `dossiers/` (Epic hubs), opt-in `sources/raw/communication/` (`case_id` required), Product Gate-A triggers, Product Workflow Lint |
+
+- `inbox/` drops for wiki targets are routed by `project-wiki`. Case, Epic, communication, and backlog items are routed to this skill.
+- `exclude_subpaths` in `AGENTS.md` lists `backlog/` and `cases/`, plus `dossiers/` when enabled and `sources/raw/communication/` when communication intake is enabled. Core Wiki Lint then skips those paths.
+- Binding parameters are `wiki_root` (for example `projects/<x>/`), `entry_hub` (`+<X>`, the note name without `.md`), and `exclude_subpaths`. The `wiki_root_prefix` is derived from `wiki_root`.
 
 ## Directory Structure
 
 ```text
 projects/<x>/
-├── +<X>.md                # type: moc — entry hub (Knowledge + Master Data + Cases)
-├── AGENTS.md              # project manual (Projekttyp, Containertyp, case_prefix, language)
-├── Tasks <X>.md           # type: utility — single tasks query scoped strictly to ^projects/<x>/cases/[^/]+$ (DE: Aufgaben <X>.md)
-├── Chronology <X>.md      # type: utility — project milestones
-├── Knowledge <X>.base     # Obsidian Base — Review Queue, Facts, Masterdata (replaces default KB Log)
-├── Bookmarks <X>.md       # type: bookmarks — curated external links (optional)
-├── inbox/                 # unclassified drops (no required frontmatter)
-├── sources/               # Pillar 1: Primary & derived evidence (raw/ except communication/ has NO case_id)
-│   ├── raw/               # immutable primary inputs (YYYY-MM-DD <Title>.md, status: raw | incomplete)
-│   │   ├── documents/     # DMS-backed docs, internal specs, contracts (NO case_id)
-│   │   ├── articles/      # web articles, online docs, converted GitHub READMEs (NO case_id)
-│   │   ├── papers/        # scientific papers, studies, e-books (outside DMS; NO case_id)
-│   │   └── communication/ # case-bound comms: email threads, meeting/call transcripts (scalar case_id required)
-│   └── derived/           # timeless extracts, research & analyses (only when needed; NO case_id)
-├── knowledge/             # Pillar 2: High-trust curated knowledge (NO case_id)
-│   ├── facts/             # atomic curated facts (type: fact) + optional KB Log <X>.md
-│   └── masterdata/        # user-owned lookup data (type: masterdata; no status/checkboxes)
-├── cases/                 # Pillar 3: Case Knowledge — all case-bound work (scalar case_id required)
-│   ├── <CASE-ID> <Title>.md   # slim case aggregation hub (type: case)
-│   ├── activities/        # case extracts, research, analyses, notes (<CASE-ID> YYYY-MM-DD <Title>.md)
-│   ├── artifacts/         # deliverables (<CASE-ID> <Title>.md; NO Draft/Entwurf in filename)
-│   └── product/           # product chain (<CASE-ID> REQ/CON/EVA/SPEC ...)
-└── archive/               # retired/rejected items; excluded from normal retrieval
+├── +<X>.md                 entry hub (project-wiki entry_hub)
+├── AGENTS.md               project manual
+├── Tasks <X>.md            read-only digest rendered from backlog/ (DE: Aufgaben <X>.md)
+├── Chronology <X>.md       project milestones (DE: Chronologie <X>.md)
+├── Knowledge <X>.base      Review Queue, Facts, Masterdata (project-wiki)
+├── inbox/ sources/ knowledge/ archive/        project-wiki
+├── backlog/                Backlog.md, CLI-owned writes, prefix <CASE_PREFIX>T
+├── dossiers/               opt-in Epic hubs (1 Epic = 1 milestone)
+└── cases/
+    ├── <CASE-ID> <Title>.md   Case hub (type: case)
+    ├── activities/            <CASE-ID> YYYY-MM-DD <Title>.md
+    └── artifacts/             CON, EVA, SPEC, general (<CASE-ID> ...)
 ```
 
-## Folders, Types, and Status Matrix
+Standing collection Cases (for example `Chores and Maintenance`, `Bugs and Fixes`) live in `cases/` and stay active for the life of the project.
 
-All managed notes carry `description`, `type`, `updated`, `tags` (`project/<x>`), and `topics:`. **Strict YAML rule:** quote **every** YAML scalar containing `: ` (especially `description:` and `source:`). Hubs, `sources/raw/{documents, articles, papers}/`, `sources/derived/`, `knowledge/`, and `cases/` root files set `topics: ["[[+<X>]]"]`; all case-bound child notes (`sources/raw/communication/`, `cases/activities/`, `cases/artifacts/`, `cases/product/`) carry scalar `case_id` and `topics: ["[[<CASE-ID> <Case Title>]]"]`. Provenance lives in body `## Citations` / `## Quellen` (not frontmatter); only `sources/raw/` keeps scalar `source:`.
+## Case, Ticket & Artifact Contract
 
-### Sources (`sources/`)
-
-| Folder | `type:` | Filename pattern | Additional properties | `case_id` / `topics:` | Allowed `status:` |
-|---|---|---|---|---|---|
-| `sources/raw/documents/`, `articles/`, `papers/` | `document`, `transcript` | `YYYY-MM-DD <Title>.md` | `created`, scalar `source`, opt `sha256` | **NO `case_id`**; `["[[+<X>]]"]` | `raw`, `incomplete` |
-| `sources/raw/communication/` | `document`, `transcript` | `YYYY-MM-DD <Title>.md` *(NO `<CASE-ID>` prefix)* | scalar `case_id` required, `created`, scalar `source`, opt `sha256`, `document_type`, `messages` | **scalar `case_id` required**; `["[[<CASE-ID> <Case Title>]]"]` | `raw`, `incomplete` |
-| `sources/derived/` | `extract`, `research`, `analysis` | `YYYY-MM-DD <Title>.md` *(or `<Title>.md`)* | `as_of`, opt `superseded_by` | **NO `case_id`**; `["[[+<X>]]"]` | `current`, `superseded` |
-
-### Knowledge (`knowledge/` — NO `case_id`; `topics: ["[[+<X>]]"]`)
-
-| Folder | `type:` | Filename pattern | Additional properties | Allowed `status:` |
-|---|---|---|---|---|
-| `knowledge/facts/` | `fact` *(opt `KB Log <X>.md` as `utility`)* | `<Title>.md` | `scope` (`domain` \| `solution`), `as_of`, `reviewed_on`, opt `superseded_by`, opt integer `open_contradictions` | `draft`, `reviewed`, `stale`, `disputed`, `superseded` |
-| `knowledge/masterdata/` | `masterdata` | `<Title>.md` | `class` (`people` \| `system` \| `schedule` \| `glossary`) | *(omit `status:`)* |
-
-### Case Knowledge (`cases/` — scalar `case_id` required)
-
-| Folder | `type:` | Filename pattern | Additional properties | Allowed `status:` |
-|---|---|---|---|---|
-| `cases/` *(root files)* | `case` | `<CASE-ID> <Title>.md` | `case_id`, `case_kind` (`simple` \| `medium` \| `complex`) | `draft`, `open`, `active`, `done`, `rejected` |
-| `cases/activities/` | `extract`, `research`, `analysis`, `note` | `<CASE-ID> YYYY-MM-DD <Title>.md` | `case_id`, opt `superseded_by` | `current`, `superseded` |
-| `cases/artifacts/` | `artifact` | `<CASE-ID> <Title>.md` *(no `Draft`/`Entwurf`/`WIP`/`Final`)* | `case_id`, `reviewed_on`, opt `superseded_by` | `draft`, `reviewed`, `final`, `superseded` |
-
-### Product Chain (`cases/product/` — `medium` & `complex` cases; unidirectional scalar wikilinks only)
-
-```text
-medium:   case ──── 1 concept ──── 1 spec
-complex:  requirement 1 ──── n concept n ──── 1 evaluation 1 ──── 1 spec
-```
-
-| `type:` | Filename pattern | Scalar frontmatter properties | Allowed `status:` |
-|---|---|---|---|
-| `requirement` *(complex)* | `<CASE-ID> REQ <Title>.md` | `case_id`, `origin` (`feature` \| `problem` \| `compliance` \| `initiative`) | `open`, `active`, `done`, `rejected` |
-| `concept` | `<CASE-ID> CON <Title>.md` *(complex: `CON-a`)* | `case_id`, `requirement` *(complex only)*, opt `reviewed_on` *(required when `reviewed` in `medium`)* | `draft`, `reviewed`, `evaluated` |
-| `evaluation` *(complex)* | `<CASE-ID> EVA <Title>.md` *(rev: `EVA-r2`)* | `case_id`, `requirement`, `chosen`, `decided_on`, opt `supersedes`, `superseded_by` | `draft`, `decided`, `superseded` |
-| `spec` | `<CASE-ID> SPEC <Title>.md` *(rev: `SPEC-r2`)* | `case_id`, `concept`, `evaluation` *(complex only)*, `reviewed_on`, opt `implementation_status` (`planned` \| `in-progress` \| `implemented`), `ticket` | `draft`, `reviewed`, `active`, `stale` |
+- **Case hub:** Problem, Motivation, numbered Acceptance Criteria (`1.`, `2.`), a `YYYY-MM-DD HH:MM` Log (newest first), Deliverables, and checkbox-free `## Tasks` wikilinks. Solution design stays out of the hub.
+- **Scope discipline:** Keep architectural extraction separate from behavioural redesign. Preserve the existing source schema and processing rules during a skill split unless the user explicitly includes their redesign. If an absorbed Case turns out to be an independent prerequisite or follow-up, reopen it, restore its ticket and dependency, and reset only artifacts whose approval no longer covers the changed scope to `draft`; preserve unaffected review history. This prevents a bounded workflow change from expanding into an intake or knowledge-model redesign.
+- **Ticket types** (`--type`): `feature` and `enhancement` get a dedicated Case; `chore` and `bug` are logged in standing collection Cases; `task` has no Case until promoted; unconfirmed ideas are drafts.
+- **Epic milestones** (only when `dossiers` is enabled): 1 Epic = 1 milestone with the same title. A multi-Epic ticket uses `-m` for the primary Epic and `--ref` for the others.
+- **Artifacts** in `cases/artifacts/`: CON (`<CASE-ID> CON <Title>.md`), EVA (optional, `feature`), SPEC (optional), and general deliverables. H1 carries no CASE-ID. CON, EVA, and SPEC carry a `Case: … · Dossier: …` line under H1. An artifact's `topics:` mirror the Epics of its parent Case.
+- **Status:** Case `draft | open | active | blocked | closed | rejected`; artifact `draft | reviewed | final | superseded`; `reviewed` requires `reviewed_on:`.
 
 ## Hard Rules
 
-1. **Calibrated review gate:** Substantive agent edits to `fact` notes set `status: draft` and clear `reviewed_on:`; only user approval sets `reviewed` + `reviewed_on:`. **Exception:** pure additive citation confirmation (appending to `## Citations` / `## Quellen` + bumping `as_of:`) or adding a non-substantive see-also link under `## Related` / `## Verwandte Fakten` with zero claim/body substance change preserves `reviewed` and `reviewed_on:`. `evaluation` → `decided` and `spec`/`artifact` → `reviewed` require human check.
-2. **Topic-first current-state body & conflict handling:** Cut `knowledge/facts/` notes by **topic/concept/component** (never 1:1 source summaries), cross-link related `fact` and `masterdata/` notes horizontally, and keep `fact`/`concept`/`spec` at current state only. Track open/reviewed facts in root `Knowledge <X>.base` (and optional `KB Log <X>.md` only if declared in `AGENTS.md`). Never silently overwrite a `reviewed` fact on contradiction — for non-anchored or core-thesis conflicts set `status: disputed` with the conflict callout; for scoped disputes on opt-in `### CLM-xx <Short Title>` anchors, add `### CTR-xx <Short Title>` under `## Contradictions` / `## Widersprüche` and increment integer `open_contradictions:` while preserving `reviewed` on unaffected claims. Surface all disputes to the user.
-3. **Unified `## Citations` / `## Quellen` provenance:** List sources in body `## Citations` / `## Quellen` via `[[Wikilinks]]` (or `[Title](url)` for external URLs). Large/multi-section raw sources require section, timestamp, or short verbatim quote anchors.
-4. **Primary-evidence verification:** Trace critical facts, figures, dates, and legal/compliance citations back to `sources/raw/` or the authoritative primary source (`sources/derived/` is secondary), and recompute numeric claims/criticisms programmatically — including figures or criticisms inherited from earlier draft artifacts or notes, which are unverified work product to re-derive from the source, never to reuse as findings. Run Tier-2 grounding checks before `draft → reviewed`. Never apply an Exhaustion Rule (`null` stays `null`, never `false`).
-5. **Originals stay put & selective mail intake:** Never edit `sources/raw/` originals (except appending a complete newer email thread export) and never move `sources/raw/communication/` on case close. Routine two-line emails stay in the mailbox and earn a single bullet in `cases/<ID>.md` `## Log`; create a `sources/raw/communication/` note only for substantive/evidence-bearing threads or transcripts.
-6. **Master data belong to the user:** Cite `knowledge/masterdata/` by `[[Wikilink]]`; never copy lookup values into prose or overwrite them unasked. Keep zero checkboxes and no history in `masterdata/`.
-7. **Slim case hubs, hand-maintained log & completeness check:** Keep `cases/<CASE-ID> <Title>.md` concise as an aggregation/MoC hub (2–4 sentence summary, numbered criteria, links in `## Log`/`## Deliverables`; put deep detail in `cases/activities/` or `cases/product/`). Never auto-overwrite `## Log`; verify via scoped SQL (`WHERE case_id = '<ID>'`) vs. `get_links(case_path, direction="outgoing")`. Keep an assessment or coordination case `simple` unless its work requires the product chain; a leftover legacy requirement is not evidence that the case is unfinished or must become `complex`. Remove an approved redundant requirement only after preserving unique constraints and repairing incoming links.
-8. **One fact, one place, draft-free artifacts & scalar product relations:** Never duplicate chosen/rejected state on `concept` (read `evaluation.chosen`); never use YAML wikilink arrays for `cases/product/` relations; never embed `Draft`/`Entwurf`/`WIP`/`Final` in `cases/artifacts/` filenames (`status:` holds lifecycle state).
-9. **Universal evaluation (`complex`) & realized-state KB feedback:** Every `complex` case (even single-concept) goes through `evaluation`; `medium` cases flow directly `Case → Concept → Spec` (with `concept` `draft → reviewed` + `reviewed_on:`). Update `scope: solution` facts only for realized state (`spec.implementation_status: implemented` or verified current behavior), never unimplemented planned specs.
-10. **Archive isolation:** Pass `exclude_paths: ["archive/"]` to TurboVault `search` AND `AND path NOT LIKE 'projects/<x>/archive/%'` in every SQL query. Zero active notes may link into `archive/`.
+Rules 1–6 and 11 (calibrated review gate, `## Citations`, primary-evidence verification, raw immutability, master data, archive isolation) belong to `project-wiki` and apply here unchanged. This skill owns Rules 7–10.
+
+7. **Concise completion replies & solution-free Cases.** Keep Case hubs slim: problem, motivation, criteria, Log, deliverables, and task links. Solution design lives in CON, EVA, and SPEC artifacts. A completion reply names the Case and the requested artifact, their lifecycle and review status, and the next decision. It leaves file inventories and check-by-check output in the notes unless asked. It separates structural checks performed, grounding (`project-wiki` Tier-2), and human approval. A draft neither approves its recommendations nor authorizes implementation.
+
+8. **Backlog write-ownership & Epic milestones.** Every change under `backlog/` runs through the `backlog` CLI. TurboVault `write_note`, `edit_note`, `update_frontmatter`, and `move_note` never target backlog files; passive link updates triggered by moving a vault note are safe. With `dossiers` enabled, each Epic maps to exactly one milestone carrying the Epic's title. Milestone IDs are auto-assigned and never hand-edited. `--modified-file` holds project-relative paths inside `projects/<x>/` (for example `cases/artifacts/<file>.md`), never absolute paths or `..`. The flag replaces the whole list; preserve existing entries when adding outputs. Unreviewed proposals are staged with `backlog draft create` (`DRAFT-xxx`) and promoted by their draft ID.
+
+9. **Epistemic state survives migration; rollouts are tracked separately; labels stay minimal.** A migration changes schema and path, not review state. Preserve `reviewed_on:` and artifact maturity. Never infer `reviewed` or `final` from age, from a closed parent Case, or from migration approval; list uncertain mappings for the user. A released skill is not an adopted one: retain live-project rollout tasks and name the target baseline. Register only the `step:*` labels plus the project's own workstream labels, and keep ordinary work unlabelled. Step labels are mutually exclusive.
+
+10. **Closed Cases, rejected Cases, and archived Epics stay link-safe.** Never move a `closed` or `rejected` Case, its artifacts, its activities, or its communication notes into `archive/`. An archived Epic stays in `dossiers/` while any Case links it, and moves only at zero inbound links. A milestone is archived only when its Epic is archived and every ticket in it is `Done`.
+
+## Gate-A Triggers (Product)
+
+- A normative decision (an ADR in `backlog/decisions/`, or a CON `## Decisions Resolved` entry) becomes a promotion candidate at `decided` or user acceptance.
+- Realized behaviour becomes a candidate only when its implementing ticket reaches **`Done`**. A planned SPEC never qualifies.
+- The Case-Close audit covers every candidate once.
+- Hand each candidate, with its citations, to `project-wiki` for the Gate-A blocker filter, the 4-way Delta-Compile, and Gate B. This skill decides *when* knowledge may graduate. `project-wiki` decides *whether* it is admitted and approves it.
 
 ## Workflows
 
 | Task | Reference |
 |---|---|
-| Set up, adopt, assess version migration (`0.x` → `1.0.0`), integrate, or onboard Knowledge (`grill-me`) | `references/init-project.md` |
-| Triage `inbox/`, manage `knowledge/masterdata/`, derive `sources/raw → derived`, 4-way Delta-Compile | `references/ingest-and-compile.md` |
-| Run `simple`/`medium`/`complex` cases, `cases/activities/`, `cases/artifacts/`, `Promote to KB`, and close | `references/case-workflow.md` |
-| Work `REQ → CON → EVA → SPEC` inside `cases/product/`, revisions, and implemented-state feedback | `references/product-chain.md` |
-| Manage transition phase, archiving, and incoming-link cleanup | `references/archive-and-revise.md` |
-| Run Tier-1/Tier-2 epistemic verification & 100% TurboVault-native Lint | `references/verify-and-lint.md` |
+| Set up, adopt, migrate, or onboard Knowledge | `references/init-project.md` |
+| Open, shape, log, and close Cases; author artifacts; communication intake; Gate-A triggers | `references/case-and-product-workflow.md` |
+| Ticket types, Epic milestones, step labels, drafts, decisions, digest | `references/backlog.md` |
+| Product Workflow Lint, Check 2b, constraint checks | `references/verify-and-lint.md` |
 
-Templates live in `assets/`. Read the matching template before creating a note.
+Templates live in `assets/`: `project-AGENTS.md`, `template-dossier.md` (Epic), `template-case.md`, `template-artifact.md`, `template-concept.md`, `template-evaluation.md`, `template-spec.md`, `template-activity.md`, `template-utility.md`, `template-communication.md`. Read the matching template before creating a note.
+
+Scripts live in `scripts/`: `render_tasks_digest.py` renders the digest (Epic groups, Type and Step columns). Run `python3 scripts/test_render_tasks_digest.py` after changing it.
 
 ## Validation (TurboVault First)
 
-Every `query_frontmatter_sql` query MUST be **flat single-table SQL** (no nested `SELECT ... FROM files` subqueries), use **`COALESCE(<col>, '') = ''` / `COALESCE(<col>, 0) > 0`** for optional columns (GlueSQL collapses `TRUE OR NULL` to falsy), and scope to `WHERE path LIKE 'projects/<x>/%' AND path NOT LIKE 'projects/<x>/archive/%'` (full 12-check checklist in `references/verify-and-lint.md`):
-
-- **Strict YAML & `case_id`:** Check `COALESCE(type, '') = ''` on active non-inbox notes (catches unquoted `: ` YAML drops); check zero `Draft`/`Entwurf`/`WIP`/`Final` in `cases/artifacts/` filenames; check `cases/` and `sources/raw/communication/` for missing `case_id` (and verify `case_id` absence in `sources/raw/{documents, articles, papers}/`, `sources/derived/`, `knowledge/`); compare `WHERE case_id = '<ID>'` vs. `get_links(case_path, direction="outgoing")` on `open | active` cases (filtering `AND type = 'case'` for case hubs!) and verify zero `- [ ]` tasks inside `draft` cases or `cases/{activities,artifacts,product}/`.
-- **Gates & scalar relations:** Check missing `reviewed_on` (incl. `medium` `concept`), `decided_on`, `superseded_by` via `COALESCE`; validate `medium` vs. `complex` `cases/product/` relations (`spec.concept` required for both; `requirement`/`evaluation` required for `complex` only) and enum hygiene (`fact.scope`, `requirement.origin`, `case.case_kind`, `case.status`, `concept.status`, `spec.implementation_status`, `masterdata.class`).
-- **Epistemic queue, `masterdata/`, MoC & cascades:** Query open epistemic queue with `status IN ('draft', 'stale', 'disputed') OR COALESCE(open_contradictions, 0) > 0` (plus `query_base` on `Knowledge <X>.base`); confirm `masterdata` has no `status` and `query_tasks` returns zero checkboxes outside non-`draft` `cases/` root files; verify MoC indexing, horizontal `fact` links, `→ stale` cascades, and unprocessed `sources/raw/{documents, articles, papers}/` (excluding `communication/`).
-- **Graph, anchors & archive:** Run `graph_report(kind="broken_links")` & `graph_report(kind="isolated_clusters")`, verify `HeadingRef` anchor integrity & vault-wide basename clashes (Check 12), and confirm zero incoming links into `archive/`.
+- Scope standard queries with `WHERE path LIKE 'projects/<x>/%' AND path NOT LIKE 'projects/<x>/archive/%' AND path NOT LIKE 'projects/<x>/backlog/%'`. Use flat single-table SQL and `COALESCE` for optional columns.
+- Run the Product Workflow Lint (P1–P12 in `references/verify-and-lint.md`), then the `project-wiki` Core Wiki Lint and Tier-2 grounding for the notes you changed.
+- Check 2b cascades `superseded`, `rejected`, or `deprecated` decisions in `backlog/decisions/` to citing facts through the `project-wiki` stale rule.
+- Report structural conformity, grounding, and human approval as three separate results.
 
 ## Pitfalls
 
-- Do not leave unquoted `: ` in YAML scalars (`description:`, `source:`) — TurboVault's strict YAML parser silently drops the entire frontmatter block.
-- Do not write nested `NOT IN (SELECT ... FROM files)` GlueSQL subqueries or bare `OR <optional_col> > 0` / `IS NULL OR = ''` predicates — use flat single-table SQL with `COALESCE(...)`, and filter `AND type = 'case'` when querying `cases/` for case hubs.
-- Treat migration assessment as read-only: distinguish mandatory schema changes, unresolved evidence, and optional content improvements; do not infer the project's original skill version from legacy formatting alone. Use the migration procedure in `references/init-project.md` before proposing moves or deletions.
-- Do not put case meetings, emails, or investigations in `sources/derived/` — route case communication to `sources/raw/communication/` and derived case work to `cases/activities/` with `case_id:`.
-- Do not add frontmatter source arrays, invent unlisted activity types, or embed `Draft`/`Entwurf`/`WIP`/`Final` in `cases/artifacts/` filenames.
-- Do not move `done` cases or `sources/raw/communication/` originals on close, and do not use `- [ ]` checkboxes for Acceptance Criteria (`1.`, `2.` instead), inside `status: draft` cases, or inside `cases/{activities,artifacts,product}/`.
-- Do not create custom Python lint scripts or external epistemic stores — validation is 100% TurboVault-native (`references/verify-and-lint.md`).
-- When a `spec` (or any deliverable) includes an enumerated table (files to change, checklist items) and a numeric claim in Acceptance Criteria or Summary, count the actual table rows and cross-check before setting `status: reviewed` — a mismatch signals the table and criteria drifted apart during drafting.
+- An unquoted `: ` in a YAML scalar makes TurboVault drop the whole frontmatter block silently. Quote every scalar that contains `: `.
+- Solution text in a Case hub, or checkboxes in a Case, an artifact, or `Tasks <X>.md`. Use numbered criteria and checkbox-free `## Tasks` wikilinks.
+- Writing under `backlog/` through TurboVault, or hand-editing a milestone `id:`.
+- A milestone titled with a legacy Case ID. The digest renders it under Maintenance, not as an Epic.
+- Reintroducing `cases/product/`, `case_kind:`, `fact.scope`, or `sources:` arrays.
+- Treating `decided` as `Done`. A decision can graduate at `decided`; realized behaviour only at `Done`.
+- Rendering the digest from `--input-json` for Epic grouping. That path has no milestone map, so every ticket lands in Maintenance; use `--backlog-dir`.
+- Promoting a draft by its Case ID. Promote by `DRAFT-xxx`.
 
 ## Verification
 
-- Project `AGENTS.md` read (`Projekttyp: product-project`, `Containertyp: vault`, `case_prefix`, language, optional overrides).
-- `sources/raw/{documents, articles, papers}/`, `sources/derived/`, and `knowledge/` have no `case_id`; `cases/` (including `activities/`, `artifacts/`, `product/`) and `sources/raw/communication/` carry `case_id:` and link from their case note.
-- Substantive agent edits to `fact` notes stay `status: draft` until approved; root `Knowledge <X>.base` surfaces the Review Queue cleanly (and optional `KB Log <X>.md` is updated only if configured).
-- TurboVault-native lint, grounding checks, and `graph_report(kind="broken_links")` pass with zero archive leakage.
+- `AGENTS.md` read: `Projekttyp: product-project`, `Containertyp: vault`, `project-wiki` binding, `exclude_subpaths`, and the `dossiers` flag.
+- Renderer tests pass: `python3 scripts/test_render_tasks_digest.py`.
+- Product Workflow Lint results reported per check, with the rows returned.
+- Digest rendered with zero `- [ ]` or `- [x]`.

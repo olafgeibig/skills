@@ -1,50 +1,53 @@
 ---
-description: "Case <CASE-ID> — <ein Satz zum Thema und Ziel>"
+description: "Case {{CASE-ID}} — {{one sentence on the problem}}"
 type: case
-case_id: "<CASE-ID>"
-case_kind: simple
+case_id: "{{CASE-ID}}"
 status: open
-updated: YYYY-MM-DD
+created: {{YYYY-MM-DD}}
+updated: {{YYYY-MM-DD}}
 tags:
-  - project/<x>
+  - project/{{x}}
 topics:
-  - "[[+<X>]]"
+  - "[[{{Epic Dossier}}]]"
 ---
 
-# <CASE-ID> <Titel>
+# {{CASE-ID}} {{Title}}
 
-<!-- case_kind: simple | medium | complex (medium = Case → Concept → Spec ohne REQ/EVA).
-     Schlanker Aggregations-/MoC-Hub: knapper Ist-Stand, Kriterien und Verlinkungen; Detailarbeit liegt in `cases/activities/`, `cases/artifacts/` bzw. `cases/product/`.
-     status: draft | open | active | done | rejected (draft = geparktes Backlog ohne Deliverables und mit 0 Checkboxes in ## Aufgaben; done bleibt in cases/, nie archivieren).
-     Jede Datei, die zu diesem Case gehört (sources/raw/communication/, cases/activities/, cases/artifacts/, cases/product/), trägt case_id: "<CASE-ID>" im Frontmatter. -->
+<!-- Product Case hub: cases/{{CASE-ID}} {{Title}}.md. Keep it slim and solution-free.
+     status: draft (parked idea) | open | active | blocked | closed | rejected. closed and rejected stay in cases/.
+     Dossier line: include it only when dossiers: enabled, directly under H1, and mirror the Epic in topics:
+     Dossier: [[{{Epic Dossier}}]]   (N:M: Dossiers: [[A]], [[B]])
+     Solution options belong to CON and EVA artifacts, not to this hub.
+     Log lines use local time: YYYY-MM-DD HH:MM. Replace every {{placeholder}}. -->
 
-## Kurzfassung
+## Problem
 
-<!-- Aktueller Stand in 2–4 Sätzen (wird in place aktualisiert). -->
+{{What is wrong, missing, or costly today — 2–4 sentences describing the situation, not a solution.}}
 
-## Ziel & Abnahmekriterien
+## Motivation
 
-<!-- Englisch: ## Goal & Acceptance Criteria.
-     Nummerierte Liste (1., 2., ...) verwenden — keine Markdown-Checkboxes (- [ ]), sonst erfasst das Obsidian Tasks Plugin sie als Aufgaben. -->
+{{Why this Case matters now: who is affected, what it costs or risks, and what triggered it.}}
 
-- **Ziel:** <!-- Was soll erreicht werden? -->
-- **Abnahmekriterien:**
-  1. <!-- Konkretes, prüfbares Kriterium -->
+## Acceptance Criteria
 
-<!-- Optional (on-demand / per AGENTS.md): ## Verification
-| Kriterium | Urteil | Beleg |
-|---|---|---|
-| 1. ... | true / false / null | [[Quelle]] — "..." | -->
+1. {{Concrete, verifiable criterion}}
+2. {{Concrete, verifiable criterion}}
+
+<!-- Numbered list only. Never Markdown checkboxes (- [ ]) — the Tasks plugin would capture them. -->
 
 ## Log
 
-<!-- Handgepflegte Bulleted-Liste mit Datum und Typ (nicht automatisch generiert). Format: `- YYYY-MM-DD — **<Type>** [[Link]] — Kurzbeschreibung` (Typen: Document, Transcript, Extract, Research, Analysis, Note, Artifact, Requirement, Concept, Evaluation, Spec). Agent prüft per SQL, ob alle Dateien mit dieser case_id hier oder unter Ergebnisse verlinkt sind. -->
-- YYYY-MM-DD — **Extract** [[<CASE-ID> YYYY-MM-DD Aktivität]] — Kurzbeschreibung
+<!-- Hand-maintained, newest first. Format: `- YYYY-MM-DD HH:MM — **<Type>** [[Link]] — outcome`.
+     Types: Document, Transcript, Analysis, Concept, Evaluation, Spec, Artifact, Decision, Note. -->
 
-## Ergebnisse
+- {{YYYY-MM-DD HH:MM}} — **Note** — Case opened.
 
-<!-- Links zu `cases/artifacts/` sowie zu `cases/product/` (`simple`, `medium` oder `complex` Kette). -->
+## Deliverables
 
-## Aufgaben
+<!-- Links to cases/artifacts/ (CON, EVA, SPEC, general artifacts) and to knowledge/facts/ promoted from this Case. -->
 
-<!-- Offene Aufgaben, die konkret zu diesem Case gehören. -->
+## Tasks
+
+<!-- Checkbox-free wikilinks to the Backlog tickets of this Case, one per line. Never `- [ ]`. -->
+
+- [[{{prefix}}t-001 - {{slug}}|{{PREFIX}}T-001]]

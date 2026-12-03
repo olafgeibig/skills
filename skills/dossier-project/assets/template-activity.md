@@ -1,0 +1,48 @@
+---
+description: "Case activity {{CASE-ID}} — {{one sentence: what this extract, research, analysis, or note covers}}"
+type: extract
+status: current
+case_id: "{{CASE-ID}}"
+created: {{YYYY-MM-DD}}
+updated: {{YYYY-MM-DD}}
+superseded_by: ""
+tags:
+  - project/{{x}}
+topics:
+  - "[[{{CASE-ID}} {{Case Title}}]]"
+---
+
+# {{Title}}
+
+Case: [[{{CASE-ID}} {{Case Title}}]]
+
+<!-- Scope: cases/activities/ ONLY. File name: `<CASE-ID> YYYY-MM-DD <Title>.md` (date of the activity).
+     - type: extract | research | analysis | note. Use `note` for oral notes and routine working notes.
+     - status: current | superseded. When superseded, set superseded_by: "[[<CASE-ID> YYYY-MM-DD <Title>]]".
+     - case_id: required scalar. NO dossier_id, NO sources: array, NO `- [ ]` checkboxes.
+     - Routine one-line happenings belong in the case ## Log, not in a separate activity note.
+     - analysis and research feeding an artifact or a KB promotion need a Tier-2 grounding check
+       (project-wiki's `verify-and-lint.md`, mode grounding).
+     - Strict YAML: quote every scalar containing `: `.
+     - German headings for DE projects: ## Kurzfassung, ## Inhalt, ## Quellen. -->
+
+## Summary
+
+<!-- 2–4 sentences: the main points; for research include how deeply it was checked. -->
+
+{{Key statements.}}
+
+## Content
+
+<!-- Separate verified facts from assumptions. Do not add unsourced world knowledge. -->
+
+- {{Cited statement}}
+
+<!-- Optional, when verified: *Verified YYYY-MM-DD (verifier subagent): X/X claims grounded against Citations.* -->
+
+## Citations
+
+<!-- Every substantive statement needs a [[Wikilink]] or [Title](URL) here. For large raw sources give a
+     section, page, timestamp, or short verbatim quote as anchor. -->
+
+- [[{{YYYY-MM-DD Raw source}}]] — {{section / page}}, "{{short verbatim quote}}"

@@ -1,27 +1,22 @@
 ---
-description: "Aufgabenübersicht / Chronologie / KB Log für <Project Name>"
+description: "Chronology for {{Project}} — project milestones"
 type: utility
 status: active
-updated: YYYY-MM-DD
+created: {{YYYY-MM-DD}}
+updated: {{YYYY-MM-DD}}
 tags:
-  - project/<x>
+  - project/{{x}}
 topics:
-  - "[[+<X>]]"
+  - "[[+{{X}}]]"
 ---
 
-# <Aufgaben / Chronologie / KB Log> <X>
+# Chronology {{X}}
 
-<!-- Für Aufgaben <X>.md: ein einzelner tasks-Query-Block scoped strictly auf cases/-Root-Dateien -->
-<!--
-```tasks
-not done
-path regex matches /^projects\/<x>\/cases\/[^\/]+$/
-sort by due
-```
--->
+<!-- Variant A — Chronology <X>.md (DE: Chronologie <X>.md), hand-maintained, newest first.
+     Project-wide milestones only; archived notes appear as plain text, never as wikilinks. -->
 
-<!-- Für Chronologie <X>.md: datierte Meilensteine (neueste oben, archivierte Notizen nur als Plain-Text) -->
-<!-- - YYYY-MM-DD — Meilenstein / Entscheidung -->
+- {{YYYY-MM-DD}} — {{Milestone or decision}}
 
-<!-- Für KB Log <X>.md (nur bei explizitem Opt-in in AGENTS.md): Änderungsprotokoll für knowledge/facts/ -->
-<!-- - YYYY-MM-DD | [[Fact]] | Was sich geändert hat und warum -->
+<!-- Variant B — Tasks <X>.md (DE: Aufgaben <X>.md) is NOT hand-written. The Tasks digest is generated from backlog/
+     by scripts/render_tasks_digest.py and written with TurboVault write_note. It must contain zero checkboxes.
+     Its frontmatter comes from the renderer: type: utility, topics: [[+<X>]]. See references/backlog.md, section 10. -->

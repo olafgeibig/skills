@@ -1,5 +1,5 @@
 ---
-description: "Case {{CASE-ID}} — {{ein Satz zum Thema und Ziel}}"
+description: "Case {{CASE-ID}} — {{one sentence on topic and goal}}"
 type: case
 case_id: "{{CASE-ID}}"
 status: open
@@ -11,60 +11,56 @@ topics:
   - "[[{{Dossier}}]]"
 ---
 
-# {{CASE-ID}} {{Titel}}
+# {{CASE-ID}} {{Title}}
 
 Dossier: [[{{Dossier}}]]
 
-<!-- KEIN `dossier_id:` — N:M-Zuordnung zu ≥1 Dossier erfolgt über `topics:` (z. B. `["[[Dossier A]]", "[[Dossier B]]"]`)
-     und wird oben als `Dossier:` / `Dossiers:` gespiegelt.
-     Schlanker Aggregations-/MoC-Hub: knapper Ist-Stand, Kriterien und Verlinkungen; Detailarbeit liegt in `cases/activities/` bzw. `cases/artifacts/`.
-     `status: draft | open | active | blocked | closed` (`draft` = geparktes Backlog mit 0 Deliverables und 0 Aufgaben-Checkboxes; `closed` bleibt in `cases/`, nie archivieren).
-     **Strenges YAML:** jeden Skalar mit `: ` in Anführungszeichen setzen.
-     Englisch: `## Status`, `## Context & Foundations`, `## Log`, `## Deliverables`, `## Goal & Acceptance Criteria`, `## Tasks`. -->
+<!-- Dossier Case hub (slim aggregation/MoC hub; deep detail lives in cases/activities/ or cases/artifacts/).
+     - topics: at least one dossier wikilink (N:M). Two or more dossiers: topics lists all of them and the
+       header reads `Dossiers: [[A]], [[B]]`. Mirror each dossier's `## Cases` / `## Fälle` entry.
+     - NO dossier_id, NO case_kind. Child files link back via topics: [[{{CASE-ID}} {{Title}}]].
+     - status: draft | open | active | blocked | closed | rejected. Closed and rejected cases stay in cases/.
+     - ZERO `- [ ]` checkboxes in this file. Operative tasks live in backlog/ (milestone "{{CASE-ID}} {{Title}}").
+     - Strict YAML: quote every scalar containing `: `.
+     - German headings for DE projects: ## Stand, ## Kontext & Grundlagen, ## Log, ## Ergebnisse,
+       ## Ziel & Abschlusskriterien, ## Aufgaben. -->
 
-{{Ein bis zwei Sätze: Worum geht es in diesem Fall?}}
+## Status
 
-## Stand
+<!-- 2–4 sentences: where the case stands now. For `blocked`: name the blocker and since when.
+     No chronology (that is ## Log), no detailed knowledge (that is knowledge/ or cases/activities/). -->
 
-<!-- 2–4 Sätze: Wo stehe ich JETZT? Bei `blocked`: woran hängt es und seit wann.
-     KEINE Chronologie (→ `## Log`), KEIN Fach-/Detailwissen (→ `knowledge/facts/` oder `cases/activities/`). -->
+{{Current state in 2–4 sentences.}}
 
-{{Aktueller Stand in 2–4 Sätzen.}}
+## Context & Foundations
 
-## Kontext & Grundlagen
+<!-- Why this case exists and what it depends on. Link knowledge/ and sources/ notes instead of copying them. -->
 
-<!-- Warum gibt es diesen Fall, was hängt daran, welches Problem löst er?
-     Detailwissen lebt in `knowledge/facts/` und `knowledge/masterdata/` und wird hier verlinkt. -->
-
-{{Warum dieser Fall geführt wird und woran er hängt.}}
+{{Why this case is run and what it depends on.}}
 
 ## Log
 
-<!-- Handgepflegte chronologische Liste, NEUESTES OBEN:
-     - YYYY-MM-DD — **<Typ>** [[Link]] — Ergebnis / was sich geändert hat
-     Typen: Document, Transcript, Extract, Research, Analysis, Note, Artifact.
-     Auch 1-Zeilen-Vorgänge ohne eigene Datei (z. B. Routine-Mails) sind erlaubt. -->
+<!-- Hand-maintained, NEWEST FIRST: `- YYYY-MM-DD HH:MM — **<Type>** [[Link]] — outcome`
+     Types: Document, Transcript, Extract, Research, Analysis, Note, Artifact, Decision.
+     One-line routine events without a separate note are allowed. -->
 
-- {{YYYY-MM-DD}} — **Note** — Fall eröffnet.
+- {{YYYY-MM-DD HH:MM}} — **Note** — Case opened.
 
-## Ergebnisse
+## Deliverables
 
-<!-- Links zu `cases/artifacts/` sowie zu `knowledge/facts/`-/`sources/derived/`-Notizen, die aus diesem Fall entstanden sind. -->
+<!-- Links to cases/artifacts/ and to knowledge/facts/ or sources/derived/ notes produced by this case. -->
 
-## Ziel & Abschlusskriterien
+## Goal & Acceptance Criteria
 
-<!-- Wann ist dieser Case abgeschlossen? Nummerierte Liste (`1.`, `2.`, …) verwenden —
-     KEINE Markdown-Checkboxes (`- [ ]`), sonst erfasst das Obsidian Tasks Plugin sie als Aufgaben. -->
+<!-- Numbered list (`1.`, `2.`, …) ONLY — never Markdown checkboxes `- [ ]`, or the Tasks plugin captures them. -->
 
-1. {{Konkretes, prüfbares Abschlusskriterium}}
+1. {{Concrete, verifiable acceptance criterion}}
 
-<!-- Optional (on-demand / per AGENTS.md): ## Verification
-| Kriterium | Urteil | Beleg |
+<!-- Optional (on demand, or per AGENTS.md): ## Verification
+| Criterion | Verdict | Evidence |
 |---|---|---|
-| 1. ... | true / false / null | [[Quelle]] — "..." | -->
+| 1. ... | true / false / null | [[Source]] — "..." | -->
 
-## Aufgaben
+## Tasks
 
-<!-- Neueste Aufgaben immer OBEN. Nur Aufgaben dieses Falls (einziger erlaubter Ort für Checkboxes im Projekt). -->
-
-- [ ] 🆔 {{kurz-id}} {{Aufgabe}} #{{action}}
+<!-- Link the case milestone or the rendered digest, e.g. [[Aufgaben {{Projekt}}]]. No task copies, no checkboxes. -->

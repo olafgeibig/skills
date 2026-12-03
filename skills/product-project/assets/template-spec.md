@@ -1,44 +1,58 @@
 ---
-description: "Spezifikation zu <CASE-ID>"
-type: spec
-case_id: "<CASE-ID>"
+description: "Specification for {{CASE-ID}} — {{one sentence on the scope}}"
+type: artifact
+case_id: "{{CASE-ID}}"
 status: draft
-updated: YYYY-MM-DD
+created: {{YYYY-MM-DD}}
+updated: {{YYYY-MM-DD}}
 reviewed_on: ""
-concept: "[[<CASE-ID> CON Titel]]"
-evaluation: "[[<CASE-ID> EVA Titel]]"
-implementation_status: ""
-ticket: ""
+superseded_by: ""
 tags:
-  - project/<x>
+  - project/{{x}}
 topics:
-  - "[[<CASE-ID> Case-Titel]]"
+  - "[[{{CASE-ID}} {{Case Title}}]]"
+  - "[[{{Epic Dossier}}]]"
 ---
 
-# <CASE-ID> SPEC <Titel>
+# {{Spec Title}}
 
-<!-- status (Dokument): draft | reviewed | active | stale (Tier-2 Grounding Check vor draft → reviewed).
-     medium-Case: `evaluation:` weglassen und auf `[[<CASE-ID> CON Titel]]` verweisen.
-     complex-Case: `concept:` (`CON-x`) und `evaluation:` (`EVA`) sind Pflicht.
-     implementation_status (Team-Umsetzung, optional): planned | in-progress | implemented (erst bei implemented erfolgt State-Delta-Compile nach knowledge/facts/).
-     ticket (optional): Jira-Key oder URL. -->
+Case: [[{{CASE-ID}} {{Case Title}}]] · Dossier: [[{{Epic Dossier}}]]
 
-## Kurzfassung
+<!-- File: cases/artifacts/<CASE-ID> SPEC <Title>.md. Optional: create it only when the CON and the ticket ACs are not concrete enough.
+     status: draft | reviewed | final | superseded. Drop the Dossier part of the line when dossiers: is disabled.
+     Implementation status is tracked on the Backlog ticket, not in this note's frontmatter. -->
 
-<!-- Was wird konkret umgesetzt? -->
+## Summary
 
-## Beschreibung
+{{What is implemented, in 2–3 sentences.}}
 
-<!-- Umsetzungsreife Spezifikation (Architektur, Schnittstellen, Abläufe, Geschäftsregeln). -->
+## File Manifest
 
-## Abnahmekriterien
+| Path | Action | Purpose |
+|---|---|---|
+| `{{vault-relative or repository path}}` | create / modify / delete | {{purpose}} |
 
-<!-- Messbare Kriterien, wann die Umsetzung als abgeschlossen gilt. -->
+## Schema Diffs
 
-<!-- *Verified YYYY-MM-DD (verifier subagent): X/X claims grounded against Citations.* -->
+```diff
+- {{old field or structure}}
++ {{new field or structure}}
+```
 
-## Quellen
+## Behaviour and Rules
 
-<!-- Englisch: ## Citations. -->
-- [[<CASE-ID> EVA Titel]]
-- [[<CASE-ID> CON-a Titel]]
+{{Interfaces, flows, business rules, and edge cases.}}
+
+## Verification Commands
+
+```bash
+{{command}}   # expected: {{result}}
+```
+
+## Acceptance Criteria
+
+1. {{Measurable criterion}}
+
+## Citations
+
+- [[{{CON or source}}]] — {{anchor}}

@@ -1,8 +1,8 @@
 # {{Projekt}} — Projekt-Kontext
 
 <!-- Template. The five sections belong to hermes-projects and are not redefined here;
-     this file only fills them for a dossier-project (v3.0.0). Language follows the project's area;
-     YAML schema keys/values stay English. -->
+     this file fills them for a dossier-project (v4.0.0). Language follows the project's area;
+     YAML schema keys/values stay English. Replace every {{...}} and delete optional comments. -->
 
 ## Zweck
 
@@ -16,30 +16,40 @@ Containertyp: vault
 Projektverzeichnis: dieses Verzeichnis — Einstieg `+{{Projekt}}.md`
 Projekttyp: dossier-project
 case_prefix: {{PREFIX}}
+wiki_root: projects/{{x}}/
+entry_hub: +{{X}}
+exclude_subpaths: [backlog/, cases/, dossiers/, sources/raw/communication/]
+dossiers: enabled
+backlog: enabled
+correspondence: {{enabled | disabled}}
+document-review: {{enabled | disabled}}
 
 - **Notizen:** dieses Verzeichnis (Vault `{{Vaultname}}`)
+- **Backlog:** `projects/{{x}}/backlog/` (`Backlog.md`, `--no-git`, Präfix `{{PREFIX}}T`)
 - **Originalablage:** {{Ort je Maschine, falls vorhanden; sonst Zeile weglassen}}
 
 Sprache: {{Sprache}} (Schemawerte Englisch; Titel, Überschriften und Prosa {{Sprache}}).
 
 ### Verbindliche Skills
 
-Vor der Arbeit `hermes-projects`, `dossier-project`, `vault-ops` und `turbovault-use` laden.
-Seine Trennung in **Sources** (`sources/raw/{documents, articles, papers, communication}`, `sources/derived/`), **Knowledge** (`knowledge/facts/`, `knowledge/masterdata/`), **Dossiers** (`dossiers/`) und **Cases** (`cases/`, `cases/activities/`, `cases/artifacts/`) sowie Review-Gates und TurboVault-Lint gelten; Abweichungen stehen nur hier.
+Vor der Arbeit `hermes-projects`, `dossier-project`, `project-wiki`, `vault-ops` und `turbovault-use` laden.
+`dossier-project` führt Dossiers, Cases, Korrespondenz und Backlog; `project-wiki` führt `inbox/`, `sources/` und `knowledge/`
+(Gate A/B, Grounding, Core Wiki Lint). Abweichungen von beiden stehen nur hier.
 
 ## Wichtige Ressourcen
 
 <!-- Drei bis sieben Zeiger, jeder mit Grund („vor ... öffnen“). Der Vollbestand steht im MoC. -->
 
 - `+{{Projekt}}.md` — Einstiegspunkt (Dossiers, Knowledge, aktive Fälle)
-- `Aufgaben {{Projekt}}.md` — Task-Hub, alle offenen Aufgaben aus `cases/` (EN: `Tasks {{Projekt}}.md`)
+- `Aufgaben {{Projekt}}.md` — gerenderte Aufgabenübersicht aus `backlog/` (EN: `Tasks {{Projekt}}.md`)
 - `Chronologie {{Projekt}}.md` — projektweite Meilensteine (EN: `Chronology {{Projekt}}.md`)
 - `Knowledge {{Projekt}}.base` — Live-Ansicht auf Review-Queue, Fakten und Stammdaten
 - {{wichtigste Stammdatum-Notiz}} — {{wofür nachschlagen, statt ein Dokument zu lesen}}
 
 ## Regeln
 
-Notizklassen, Ordnertabelle, Routing, kalibriertes Review-Gate, `## Quellen`/`## Citations` und Two-Tier-Verifikation: Skill `dossier-project`. Hier nur die projektspezifischen Abweichungen:
+Notizklassen, Ordnertabelle, Workflow-Lint, Case- und Dossier-Regeln, Backlog-Schreibrechte: Skill `dossier-project`.
+Quellen, Wissen, Gate A/B, Grounding und Core Lint: Skill `project-wiki`. Hier nur die projektspezifischen Abweichungen:
 
 Veröffentlichung: {{Ziel oder „keine“}}. Der Bereich `wiki/` gehört nicht zu diesem Projekt.
 
@@ -48,10 +58,10 @@ Veröffentlichung: {{Ziel oder „keine“}}. Der Bereich `wiki/` gehört nicht 
 <!-- Optional — Projektspezifische KB-Promotion-Kriterien (ergänzt Skill-Defaults):
 - **KB-Promotion:** z. B. welche Themen immer in `knowledge/facts/` überführt oder bewusst ausgeschlossen werden. -->
 <!-- Optional — Projektspezifische Verifikations-Gates (verschärft oder lockert Skill-Defaults):
-- **Verifikation:** z. B. Tier-2-Check auch auf jeder `analysis` oder bei jedem Case-Abschluss erzwingen. -->
-<!-- Optional — Audit-Log (`KB Log <X>.md`): nur anlegen/pflegen, wenn hier ausdrücklich aktiviert (Standard: `Knowledge <X>.base`). -->
+- **Verifikation:** z. B. Constraint-Check auch bei jedem Case-Abschluss erzwingen. -->
+<!-- Optional — Backlog-Labels: nur Labels registrieren, die echte Handlungsbeschränkungen oder dauerhafte Arbeitsströme abbilden. -->
 
 ## Regeln erweitern
 
-Vault-Konvention → Vault-`AGENTS.md`; Methodik → `dossier-project`.
+Vault-Konvention → Vault-`AGENTS.md`; Methodik → `dossier-project`; Wiki-Kern → `project-wiki`.
 Projektregeln und Basisfakten kommen bei Bedarf in `conventions.md`; erst wenn sie existiert, hier einen Link darauf setzen.

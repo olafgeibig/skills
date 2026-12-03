@@ -1,39 +1,42 @@
 ---
-description: "Lösungsansatz für <CASE-ID>"
-type: concept
-case_id: "<CASE-ID>"
+description: "Concept for {{CASE-ID}} — {{one sentence on the proposed approach}}"
+type: artifact
+case_id: "{{CASE-ID}}"
 status: draft
+created: {{YYYY-MM-DD}}
+updated: {{YYYY-MM-DD}}
 reviewed_on: ""
-updated: YYYY-MM-DD
-requirement: "[[<CASE-ID> REQ Titel]]"
+superseded_by: ""
 tags:
-  - project/<x>
+  - project/{{x}}
 topics:
-  - "[[<CASE-ID> Case-Titel]]"
+  - "[[{{CASE-ID}} {{Case Title}}]]"
+  - "[[{{Epic Dossier}}]]"
 ---
 
-# <CASE-ID> CON <Titel>
+# {{Concept Title}}
 
-<!-- medium-Case: Dateiname <CASE-ID> CON <Titel>.md, `requirement:` weglassen, status: draft | reviewed (mit reviewed_on:).
-     complex-Case: Dateiname <CASE-ID> CON-a <Titel>.md, `requirement:` Pflicht, status: draft | evaluated (gewählt/verworfen steht ausschließlich in evaluation.chosen). -->
+Case: [[{{CASE-ID}} {{Case Title}}]] · Dossier: [[{{Epic Dossier}}]]
 
-## Kurzfassung
+<!-- File: cases/artifacts/<CASE-ID> CON <Title>.md. Multi-concept Cases use CON-a, CON-b (<CASE-ID> CON-a <Title>.md).
+     The H1 carries no CASE-ID. The Dossier part of the line is mandatory only when dossiers: enabled; drop it otherwise.
+     status: draft | reviewed | final | superseded. reviewed_on is required for reviewed; run Tier-2 grounding before draft -> reviewed.
+     A CON is sufficient without a SPEC when it is concrete enough. Create a SPEC only when the CON and the ticket ACs are not. -->
 
-<!-- Kernidee des Lösungsansatzes in 2–3 Sätzen. -->
+## Summary
 
-## Idee
+{{The approach in 2–3 sentences.}}
 
-<!-- Beschreibung der Lösung; relevante KB-Fakten im Text verlinken. -->
+## Concept
 
-## Annahmen
+{{Design, target model, components, interfaces, trade-offs, and expected behaviour. Link facts and masterdata instead of copying them.}}
 
-<!-- Voraussetzungen, Abhängigkeiten und Grenzen dieses Ansatzes. -->
+## Decisions Resolved
 
-## Offene Punkte
+<!-- Only decisions the user has accepted. One line each: question, answer, basis. -->
 
-<!-- Ungeklärte Fragen, Risiken oder notwendige Spikes. -->
+- **Q:** {{question}} — **A:** {{answer}} — [[{{basis}}]]
 
-## Quellen
+## Citations
 
-<!-- Englisch: ## Citations. -->
-- [[KB-Fakt oder Aktivität]] — <Abschnitt / Anker>
+- [[{{Source or fact}}]] — {{anchor}}

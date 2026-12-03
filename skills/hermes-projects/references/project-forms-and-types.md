@@ -30,7 +30,7 @@ For each **Projektform**: what exists on disk, which file an agent actually load
 - **Loads:** the `AGENTS.md` only when the session runs in that directory; otherwise it is read because the vault's constitution or `vault-ops` requires it.
 - **Travels:** by vault sync, so it is readable on the phone and present on machines that never saw the workdir.
 - **Publishing:** into itself — the notes are the output.
-- **Projekttyp:** `knowledge-project` (preferred; supersedes deprecated `dossier-project` and `product-project`) or `flat`. Both declare `Containertyp: vault`, and both are governed inside `projects/<x>/` only — the rest of the vault keeps the vault's rules.
+- **Projekttyp:** `dossier-project` (`vault`, with composed `project-wiki`), `product-project` (`vault`, with composed `project-wiki`), or `flat`. All declare `Containertyp: vault` and are governed inside `projects/<x>/` only — the rest of the vault keeps the vault's rules. `knowledge-project` is a *deprecated transitional skill*: it stays installed and functional for projects that have not migrated, and it is not a type to start new projects on.
 - **Fails when:** the project outgrows notes and gets files that do not belong in a vault (PDFs, code). Move to `hybrid` rather than parking binaries in the vault.
 
 ## `hybrid` — both, in two variants
@@ -59,12 +59,14 @@ The vault sits **beside** the workdir (two independent paths) or **inside** it (
 
 | Projekttyp | Containertyp | Skill |
 |---|---|---|
-| `knowledge-project` | `vault` | `knowledge-project` *(unifies deprecated `product-project` & `dossier-project`)* |
-| `dossier-project` *(deprecated)* | `vault` | `dossier-project` *(transition only; migrate to `knowledge-project`)* |
-| `product-project` *(deprecated)* | `vault` | `product-project` *(transition only; migrate to `knowledge-project`)* |
+| `dossier-project` | `vault` | `dossier-project` + composed `project-wiki` |
+| `product-project` | `vault` | `product-project` + composed `project-wiki` |
+| `knowledge-project` *(deprecated transitional)* | `vault` | `knowledge-project` *(still functional; migrate to `dossier-project` / `product-project` + `project-wiki`)* |
 | `flat` | `vault` | none — described in `SKILL.md` |
 | `authoring-project` | `workdir` | `authoring-project` |
 | `cs-project` | `workdir` (Projektform `hybrid`: repository plus embedded `csl/` vault as its own subdirectory) | `cs-project` for the project; `csl-vault` for the embedded vault only |
+
+A **composed companion skill** is not a row in this table: it is substrate a `Projektskill` composes, never a `Projekttyp`. `project-wiki` supplies the epistemic core (`sources/`, `knowledge/`, two-gate promotion, grounding, core wiki lint) to `dossier-project` and `product-project` and is portable to `cs-project`; `csl-vault` supplies the embedded-vault lifecycle to `cs-project`. The project manual lists both the `Projektskill` and its composed companion skill(s) under `Mandatory skills`.
 
 A project's own vault lives in a **subdirectory** of the workdir and is **unregistered by default**: without registration it has no TurboVault audit, rollback or drift check, so its own version control is the safety net. Never apply the notes vault's types (`zettel`, `article`, …) inside it, and never translate its notes across the boundary except at publication.
 

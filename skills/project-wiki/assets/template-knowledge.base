@@ -1,13 +1,11 @@
 filters:
   and:
-    - file.inFolder("projects/<x>/knowledge")
+    - file.inFolder("{{wiki_root_prefix}}knowledge")
     - not:
-        - file.inFolder("projects/<x>/archive")
+        - file.inFolder("{{wiki_root_prefix}}archive")
 properties:
   status:
     displayName: Status
-  scope:
-    displayName: Scope
   as_of:
     displayName: As Of
   reviewed_on:
@@ -31,7 +29,6 @@ views:
             - 'open_contradictions > 0'
     order:
       - file.name
-      - scope
       - status
       - open_contradictions
       - as_of
@@ -44,7 +41,6 @@ views:
     filters: 'type == "fact"'
     order:
       - file.name
-      - scope
       - status
       - as_of
       - reviewed_on

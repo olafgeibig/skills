@@ -1,7 +1,7 @@
 ---
 name: hermes-projects
 description: "Use when structuring a project that Hermes works in."
-version: "2.1.2"
+version: "2.2.0"
 author: Olaf Geibig
 license: MIT
 metadata:
@@ -19,6 +19,9 @@ metadata:
       - turbovault-use
       - authoring-project
       - csl-vault
+      - project-wiki
+      - dossier-project
+      - product-project
 ---
 
 # Hermes Projects
@@ -118,6 +121,10 @@ Keep this file a navigation bridge, not a second resource MoC; leave originals a
 **`flat`** — plain notes: a MoC and notes, no classes, no generated sections, no check. It is the state a project starts in and may legitimately stay in. It needs no skill because there is nothing to encode beyond this paragraph; the moment a project needs classes, a template or a check, the type changes and a skill takes over.
 
 **Rule 2 — the Projektskill declares its Containertyp**, and the project manual declares the one in use; a mismatch is a defect. The Containertyp also fixes how far the skill reaches: a `vault` project is governed inside `projects/<x>/` only, while a vault that sits in a workdir — and a `standalone` one — is governed as a whole. Both sides are stated, never assumed: the skill names the type it governs, the manual names the skill. One page per form and per type: `references/project-forms-and-types.md`.
+
+**Rule 3 — composed companion skills are substrate, not types.** A **composed companion skill** (`project-wiki`, `csl-vault`) is a shared capability that a `Projektskill` composes into its own level. It is **never** a standalone `Projekttyp`: it declares no `Containertyp` of its own, never creates a project manual, and is never named as a project's type. The three-level hierarchy stays exactly three levels — the governing `Projektskill` owns the workflow and creates `Project AGENTS.md`, and the companion skill is bound by that manual. Both sides are stated: `Mandatory skills` in the project manual lists the `Projektskill` **and** every composed companion skill it needs, so the next agent loads the whole stack instead of half of it.
+
+A companion skill that needs TurboVault (`project-wiki`) inherits the registration rule above: a project's own vault is **unregistered by default**, so the companion cannot operate on an embedded project vault until the user approves registering that vault in the active profile. Never register a work project's vault in a private profile.
 
 **Adopting a type on a project that predates it:** inventory the existing notes' `type:` values first (`SELECT path, type FROM files WHERE path LIKE 'projects/<x>/%'`), declare the type in the manual, and record the legacy deviation — flat layout, pre-type `type:` values — in its `Rules`. Migrating or retyping the existing notes is a separate assignment that waits for the user's go. Follow the target type’s adoption procedure for the approved scope; writing the manual alone never restructures existing notes.
 
