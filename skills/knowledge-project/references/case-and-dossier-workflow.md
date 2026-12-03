@@ -32,19 +32,19 @@ A dossier is a slim, curated **N:M subject map** for a long-lived subject area (
    - Set `type: case`, scalar `case_id: "<CASE-ID>"`, `status: draft` or `status: open`, and **no `dossier_id:`**:
      - `draft` — parked, unprioritized backlog idea or bookmark. Zero deliverables started and **zero `- [ ]` checkboxes** in `## Tasks` / `## Aufgaben` (keeps `Tasks`/`Aufgaben <X>.md` clean).
      - `open` — accepted, committed case ready to start.
-   - Set `topics:` to **≥1 dossier wikilink** (e.g. `["[[Erbschaft Dieter]]"]` or `["[[Erbschaft Dieter]]", "[[Haus Dieter]]"]`) and mirror it in the one-line header pointer directly beneath H1 (`Dossier: [[<Dossier>]]` or `Dossiers: [[<Dossier 1>]], [[<Dossier 2>]]`).
+   - If `dossiers` is enabled, set `topics:` to **≥1 dossier wikilink** and mirror it directly beneath H1 (`Dossier: [[<Dossier>]]` or `Dossiers: [[<Dossier 1>]], [[<Dossier 2>]]`). Otherwise use `topics: ["[[+<X>]]"]` and omit dossier pointers — technical/research projects do not need artificial dossiers.
    - Quote every YAML scalar containing `: ` (including `description:`).
 3. Define concrete **Goal & Acceptance Criteria** (`## Goal & Acceptance Criteria` / `## Ziel & Abschlusskriterien`) using a **numbered list (`1.`, `2.`, …)** — **never** Markdown checkboxes (`- [ ]`), so the Obsidian Tasks plugin does not capture criteria as tasks.
 4. Add the case under `### Draft` / `### Entwürfe` (`status: draft`) or `### Active` / `### Aktiv` (`status: open | active | blocked`) in **each linked dossier's** `## Cases` / `## Fälle` (and in `+<X>.md` under `### Draft Cases` / `### Entwürfe` or `### Active Cases` / `### Aktive Fälle` if cases are surfaced there).
 5. When `backlog` is enabled and the case is `open` (or moves from `draft` to `open`/`active`), create its Backlog milestone (`backlog milestone add "<CASE-ID> <Title>" -d "Case: [[<CASE-ID> <Title>]]"`, see `references/backlog.md`).
 
-### Case 6-Section Anatomy (`cases/<CASE-ID> <Title>.md` — Slim Aggregation Hub)
+### Case Anatomy (`cases/<CASE-ID> <Title>.md` — Slim Aggregation Hub)
 
 Keep every case file **concise as an MoC/aggregation hub** — what the matter is, current status, acceptance criteria, links (`## Log`, `## Deliverables`), and tasks. Never dump detailed analyses, contract reviews, or long narratives into the case body; put detailed working material in `cases/activities/` or `cases/artifacts/` and link it here.
 
 ```text
 # <CASE-ID> <Title>
-Dossier: [[<Dossier>]]   (or Dossiers: [[<Dossier 1>]], [[<Dossier 2>]])
+Dossier: [[<Dossier>]]   (only when enabled; or Dossiers: [[<Dossier 1>]], [[<Dossier 2>]])
 <1–2 sentences: what this case is about>
 
 ## Status / ## Stand                           2–4 sentences: current state / blocker ONLY (no chronology, no detail)
@@ -52,7 +52,7 @@ Dossier: [[<Dossier>]]   (or Dossiers: [[<Dossier 1>]], [[<Dossier 2>]])
 ## Log                                         hand-maintained, newest first: - YYYY-MM-DD — **<Type>** [[Link]] — outcome
 ## Deliverables / ## Ergebnisse                links to cases/artifacts/ and knowledge/ notes produced by this case
 ## Goal & Acceptance Criteria / ## Ziel & Abschlusskriterien   numbered list (1., 2., …) — NEVER checkboxes
-## Tasks / ## Aufgaben                         newest tasks FIRST; only tasks belonging to this case
+## Tasks / ## Aufgaben                         optional link to case milestone or generated digest; no task copies or checkboxes
 ```
 
 ## 3. Working on a Case (`sources/raw/communication/`, `cases/activities/`, `cases/artifacts/`)
@@ -71,7 +71,7 @@ Every file across `cases/` (`cases/*.md`, `cases/activities/`, `cases/artifacts/
   - Place uniform body `## Citations` / `## Quellen` with Obsidian `[[Wikilinks]]` at the bottom of the body so copying/exporting an external letter or email simply omits the trailing citation block while preserving full `get_links` traceability inside the vault.
   - Run a Tier-2 grounding check (`references/verify-and-lint.md`, `mode: grounding`) before `draft → reviewed` and before external dispatch.
 - **Blocker discipline (`status: blocked`):** Whenever a case is `blocked`, `## Status` / `## Stand` must name the concrete blocker and since when.
-- **Zero checkboxes outside `cases/` root files:** All Markdown tasks (`- [ ]`) live exclusively in `cases/<ID>.md` `## Tasks` / `## Aufgaben` (newest on top, with stable ID and action tag). Zero checkboxes in `dossiers/`, `sources/`, `knowledge/`, `cases/activities/`, `cases/artifacts/`, or `## Goal & Acceptance Criteria`.
+- **Zero operative checkboxes throughout vault notes:** All operative tasks live in `backlog/` and are edited via the `backlog` CLI. Keep zero `- [ ]` checkboxes in case hubs as well as `dossiers/`, `sources/`, `knowledge/`, activities, artifacts, and acceptance criteria; link the case milestone or generated task digest instead.
 
 ## 4. Hand-Maintained Case `## Log` & Completeness Checks
 
@@ -80,7 +80,7 @@ Every file across `cases/` (`cases/*.md`, `cases/activities/`, `cases/artifacts/
 
 Verify completeness whenever touching a case:
 1. **Child → Case:** Query `SELECT path FROM files WHERE path LIKE 'projects/<x>/%' AND path NOT LIKE 'projects/<x>/archive/%' AND case_id = '<ID>' AND type != 'case'` and assert every returned path appears in `get_links(case_path, direction="outgoing")`.
-2. **Case ↔ Dossier (N:M):** Compare the dossier wikilinks in the case's frontmatter `topics:` against `{p in get_links(case_path, direction="incoming") if p starts with "projects/<x>/dossiers/"}` — every declared dossier must list the case under `## Cases` / `## Fälle`, and vice versa. `get_links` proves only that the dossier links the case *somewhere in its body*: confirm the entry actually sits under `## Cases` / `## Fälle` via a section-scoped `read_note(heading_equals:)` (case-sensitive) — a case cited in dossier prose passes the link check while the overview silently stays incomplete.
+2. **Case ↔ Dossier (N:M; only when `dossiers` is enabled):** Compare the dossier wikilinks in the case's frontmatter `topics:` against `{p in get_links(case_path, direction="incoming") if p starts with "projects/<x>/dossiers/"}` — every declared dossier must list the case under `## Cases` / `## Fälle`, and vice versa. `get_links` proves only that the dossier links the case *somewhere in its body*: confirm the entry actually sits under `## Cases` / `## Fälle` via a section-scoped `read_note(heading_equals:)` (case-sensitive) — a case cited in dossier prose passes the link check while the overview silently stays incomplete.
 
 ## 5. Mid-Case Promotion (`Promote to KB`)
 
@@ -98,7 +98,7 @@ Triggered explicitly by the user (or proposed by the agent during long-running c
 Closing asserts "this matter is settled". Run all six pre-flight checks before setting `status: closed`:
 
 1. **Every promised record exists and is linked:** Dispatched letters and final notices sit in `sources/raw/communication/` (or `sources/raw/documents/` for standalone records); verify Child → Case completeness (`WHERE case_id = '<ID>' AND type != 'case'` ⊆ `get_links(case_path, direction="outgoing")`).
-2. **Numbered `## Goal & Acceptance Criteria` checked:** Confirm each numbered item is met — or explain in `## Status` / `## Stand` why the case is closing without it (abandoned/superseded). Run `mode: constraints` verification (`references/verify-and-lint.md`) only on demand or if required by `AGENTS.md`.
+2. **Numbered `## Goal & Acceptance Criteria` checked:** Confirm each numbered item is met — or explain in `## Status` / `## Stand` why the case is closing without it (abandoned/superseded). For skill/schema changes, check implementation and live-project rollout separately: inventory outstanding migrations, state the approved target baseline, and retain or re-link their tasks to explicit successor work before closure. Do not silently narrow rollout acceptance to skill publication; changing the accepted scope requires user approval. Run `mode: constraints` verification (`references/verify-and-lint.md`) only on demand or if required by `AGENTS.md`.
 3. **Backlog tasks settled, milestone archived & `Tasks <X>.md` refreshed:** Confirm all `projects/<x>/backlog/` tasks in the case's milestone (`-m <CASE-ID>`) are `Done` (or re-linked to a successor case via `backlog task edit`), then archive the case's milestone (`backlog milestone archive "<CASE-ID> <Title>"`). Vault `cases/` carry zero `- [ ]` checkboxes; refresh `Tasks <X>.md` via `scripts/render_tasks_digest.py` + TurboVault `write_note`.
 4. **Case-Close Gate-A Promotion Checklist & State-Delta-Compile:**
    - Explicitly audit every `status: current` note in `cases/activities/` (`case_id = '<CASE-ID>'`) and every `accepted`/`decided` record in `backlog/decisions/` linked to this case once against **Gate A** (`references/ingest-and-compile.md` §5) so nothing is silently skipped without adding a `promoted` status.
