@@ -1,98 +1,87 @@
-# Ingest, Derive, and Compile (Sources and Knowledge)
+# Triage, Ingest, and Compile (Sources and Knowledge)
 
-Use this reference when triaging `inbox/`, ingesting `sources/raw/`, deriving `sources/derived/`, or compiling `knowledge/facts/`. Wiki notes carry no `case_id`, no `dossier_id`, and no `scope`. Binding parameters, folder matrix, and the three host-routing hooks are defined in `SKILL.md`. Masterdata: `references/masterdata.md`. Archiving and fan-out: `references/archive-and-revise.md`. Grounding: `references/verify-and-lint.md`.
+Use this reference when triaging `inbox/`, ingesting `sources/`, or compiling `knowledge/facts/`. Wiki notes carry no `case_id`, no `dossier_id`, and no `scope`. Binding parameters, folder matrix, and the four host-routing hooks are defined in `SKILL.md`. Masterdata: `references/masterdata.md`. Archiving and fan-out: `references/archive-and-revise.md`. Grounding and retrieval trust: `references/verify-and-lint.md`.
 
 All SQL below uses the Core scope predicate from `SKILL.md` (Binding Contract), rendered literally. A `<subpath>` line repeats once per `exclude_subpaths` entry.
 
-## 1. Triage and Routing
+## 1. Three-Layer Triage → Sinks
+
+### Intake Discipline (Inbox-First vs. Ad-Hoc)
+
+- **Default route:** `inbox/` drops (zero frontmatter) enter Triage, which classifies inputs and routes them across the three sink layers below.
+- **Ad-hoc direct creation:** allowed **only** when the user explicitly specifies the target sink/path. If the user asks to store something ad hoc without naming a target, ask whether to run Triage or which sink to target rather than guessing.
+- **Raw preservation & multi-sink fan-out:** substantive external inputs, communications, and braindumps are preserved immutably in `sources/` first and can feed **multiple sinks** in one triage pass (for example, one invoice → `sources/documents/` + a project accounting delta sink + `knowledge/facts/` or `backlog/`). Purely operational reminders with zero evidentiary value may route directly to `backlog/` without creating a `sources/braindumps/` stub.
+- If unsure, leave the item in `inbox/`. `inbox/` items carry no frontmatter.
+
+### Composed Sink Registry
+
+| Layer | Owner | Sinks | Governance |
+|---|---|---|---|
+| **1. Base Sinks** | `project-wiki` | `sources/{documents,communication,online,braindumps}/`, `knowledge/facts/`, `knowledge/masterdata/` (explicit user instruction only), `Bookmarks <X>.md` | Always active wherever `project-wiki` is bound; zero `cases/` or `backlog/` assumptions |
+| **2. Workflow Sinks** | Host `Projektskill` (`dossier-project`, `product-project`, `cs-project`) via Inbox Delegation Hook | Case hubs, `cases/activities/`, `cases/artifacts/`, `dossiers/`, `backlog/` (or host-specific KB sinks) | Selected by the host skill when `inbox/` or `sources/` yields case-, deliverable-, or task-bound material |
+| **3. Project Delta Sinks** | `Project AGENTS.md` (overflow → `conventions.md`) | Project-local structured targets (for example invoice/bank reconciliation ledgers or registers) | Declared concisely as `Input → Zielablage → Regel/Skript`; originals stay immutable in `sources/` |
+
+### Layer-1 Base Sink Routing
 
 | Input kind | Destination | Rule |
 |---|---|---|
 | Pure external pointer or bookmark | `Bookmarks <X>.md` | Append the link; remove the inbox item |
-| Stable lookup data (contact, asset, system, schedule, glossary) | `knowledge/masterdata/` | `type: masterdata` with `class:`; no `status:` (`references/masterdata.md`) |
-| Record document (contract, notice, invoice, appraisal, report, deed) | `sources/raw/documents/` | `YYYY-MM-DD <Title>.md`; no case identifier |
-| Web article, blog post, online doc, converted README | `sources/raw/articles/` | Same naming; outside record storage |
-| Scientific paper, study, e-book, research PDF | `sources/raw/papers/` | Same naming |
-| Large or unstructured source feeding several topics | `sources/raw/` → `sources/derived/` (`extract`, `research`, `analysis`) → `knowledge/facts/` | Derive only when an intermediate adds value |
-| Structured timeless primary source (short notice, statute, authoritative text) | `sources/raw/` → `knowledge/facts/` directly | Default path; no redundant derived wrapper |
-| Timeless research | `knowledge/facts/` (or `sources/derived/` `research` when multi-source) | Never duplicate 1:1 |
-| Communication, case events, tasks, dossiers, backlog items | Inbox delegation hook | Leave in `inbox/` until the host routes it |
-
-If unsure, leave the item in `inbox/`. `inbox/` items carry no frontmatter.
+| Stable lookup data (contact, asset, system, schedule, glossary) | `knowledge/masterdata/` | `type: masterdata` with `class:`; no `status:` (`references/masterdata.md`); explicit user instruction only |
+| Record document (contract, notice, invoice, appraisal, report, deed) | `sources/documents/` | `type: raw`, `raw_type: document`, `YYYY-MM-DD <Title>.md` |
+| Correspondence, call/meeting transcript, chat, fax | `sources/communication/` | `type: raw`, `raw_type: communication`, `YYYY-MM-DD <Title>.md`; zero `case_id:` (host links immediately from Case) |
+| Web article, online doc, repo, paper, API output | `sources/online/` | `type: raw`, `raw_type: online`, `YYYY-MM-DD <Title>.md`; `retrieved:` required |
+| Verbatim user monologue, braindump, `grill-me` log | `sources/braindumps/` | `type: raw`, `raw_type: braindump`, `YYYY-MM-DD <Title>.md` |
+| Timeless finding, rule, or synthesis | `sources/` → `knowledge/facts/` directly | Compile directly; no intermediate derived folder |
+| Case events, deliverables, tasks, dossiers, backlog items | Inbox Delegation Hook (Layer 2) | Hand to host workflow routing rules |
 
 ### Quick Fact Routing
 
 | Shape | Target |
 |---|---|
 | Lookup value others cite (address, identifier, channel, account, fixed date) | `knowledge/masterdata/` |
-| Lasting rule, verified finding, or stable property | `knowledge/facts/` (`status: draft`) and `Knowledge <X>.base` |
-| Procedure, status, task, or event | Host workflow via the inbox delegation hook; not a wiki note |
+| Lasting rule, verified finding, or stable property | `knowledge/facts/` (`status: unverified`) and `Knowledge <X>.base` |
+| Procedure, status, task, or event | Host workflow via the Inbox Delegation Hook; not a wiki note |
 
 ### Reclassifying a Note
 
-1. Update `type:`, `status:`, headings, and `topics:` in the same visit. Quote any YAML scalar containing `: `.
+1. Update `type:`, `raw_type:`/`status:`, headings, and `topics:` in the same visit. Quote any YAML scalar containing `: `.
 2. Move with TurboVault `move_note`, renaming if the target folder's naming rule differs.
-3. Repair `HeadingRef` links and raw-text references to the old basename. Notify the host through the reverse fan-out hook if host notes link to it. Then run Core Wiki Lint and `graph_report(kind="broken_links")`.
+3. Repair `HeadingRef` links and raw-text references to the old basename. Notify the host through the Reverse Fan-Out Hook if host notes link to it. Then run Core Wiki Lint and `graph_report(kind="broken_links")`.
 
-## 2. Step 1 — Ingest Raw (`sources/raw/`)
+## 2. Step 1 — Ingest Raw (`sources/`)
 
-- Template: `assets/template-document.md` (`type: document` or `transcript`, `status: raw`).
-- Name: `YYYY-MM-DD <Short Title>.md`. The date is the date on the document, not the scan date. Record receipt or delivery separately.
-- Folder by origin: `documents/` for record-storage items, `articles/` for web and online material, `papers/` for research material kept outside record storage.
-- Recorded meetings and calls: `type: transcript`, in the folder that matches the origin. Whether a communication-type source is filed under `sources/raw/communication/` is a host decision.
-- **File held:** copy into the project's original store (`cp -n`), run `shasum -a 256`, and record a relative `source:` (quoted if it contains `: `) plus `sha256:`. Never store an absolute path.
-- **Pasted text:** there is no file and no checksum. Record `source:` as quoted prose naming where the original lives.
-- **Normalise the surface only:** keep the body verbatim. Check seals and signatures on the image, not only the OCR text.
-- **Immutable:** never edit a `raw` note after ingest, and never add processing flags. Find unprocessed sources through `get_links(raw_path, direction="incoming")`.
-- **Incomplete guard:** never compile facts from incomplete scans, paywalled captures, or truncated extracts. Set `status: incomplete`, add a warning directly under H1, and request the complete original.
+All four `sources/` subfolders (`documents/`, `communication/`, `online/`, `braindumps/`) are **lazy** (created only with their first note) and share one uniform schema:
 
-## 3. Step 2 — Derive (`sources/derived/`, only when needed)
+- **Template:** `assets/template-raw.md` (`type: raw`, `raw_type: document | communication | online | braindump`, `conversion_status: complete | incomplete`).
+- **Required & optional fields:**
+  - `source_date: YYYY-MM-DD` — date of the underlying original (required on `document`, `communication`, `braindump`; optional on `online`; no `published:` alias).
+  - `retrieved: YYYY-MM-DD` — required on `online` and mailbox pulls without `.eml`.
+  - `updated: YYYY-MM-DD` — standard note modification timestamp.
+  - `source: "..."` — quoted relative original path (`document`, `.eml`), URL (`online`), or mailbox/recorder ref (`communication`, `braindump`). Never store an absolute path.
+  - `sha256: "..."` — required when backed by a local file or `.eml` export (`cp -n` into the project's original store, run `shasum -a 256`); omit for pasted text, live URLs, or oral braindumps.
+  - Optional: `source_kind:` (free-form lowercase hint such as `contract`, `invoice`, `email`, `transcript`, `article`, `docs`, `repo`, `paper`, `api`, `monologue`, `grill-me`), and on `communication` only: `messages:` (thread identity/dedup list) and `attachment:` (wikilinks to `sources/documents/` notes once `sha256` matches).
+  - **Forbidden on `type: raw`:** zero `status:`, zero `created:`, zero `published:`, zero `case_id:`, zero `dossier_id:`, zero `sources:` array, zero processing flags.
+- **Name:** `YYYY-MM-DD <Short Title>.md` (using `source_date`, or `retrieved` on `online` when `source_date` is absent; never a `<CASE-ID>` prefix).
+- **Normalise the surface only:** keep the body verbatim. Check seals and signatures on the image, not only the OCR text. Render form checkboxes as `☐`/`☑`/`☒` glyphs, never as Markdown `- [ ]` task syntax.
+- **Immutable:** never edit a `sources/` note after ingest, and never archive one. Sole scoped exception (Hard Rule 5): a growing email thread under `sources/communication/` may be regenerated in place from a complete newer `.eml` export via `eml_to_md.py` (never deleting earlier messages). Find unprocessed sources through `get_links(raw_path, direction="incoming")`.
+- **Incomplete guard:** never compile facts from incomplete scans, paywalled captures, or truncated extracts. Set `conversion_status: incomplete`, add a warning directly under H1, request the complete original, and include the path in the Review-Escalation Hook payload if unresolved at batch end.
 
-Skip `sources/derived/` by default when a structured raw source compiles directly into topic-oriented facts without losing traceability. Create a derived note only for:
+## 3. Step 2 — Readiness Filter, Absorb Check, and 4-Way Delta-Compile
 
-- very large or unstructured primary sources that feed several topics, or
-- cross-source syntheses and comparisons (`type: analysis`).
+Timeless facts compile directly `sources/ → knowledge/facts/` (no intermediate derived layer and no separate workflow ceremony for direct source ingests). Case-bound extracts, research, and analyses belong in host `cases/activities/`.
 
-- Template: `assets/template-derived.md` (`type: extract | research | analysis`, `status: current`, `as_of: YYYY-MM-DD`).
-- Name: `YYYY-MM-DD <Title>.md`, or `<Title>.md` for timeless analyses.
-- Provenance in body `## Citations` (or `## Quellen`) above any footer:
+### Blocker & Workflow Readiness Filter
 
-  ```markdown
-  ## Citations
-
-  - [[2026-04-12 Land Register Extract]] — section 3, "entry text ..."
-  - [Statute §14](https://example.org/statute) — two-year exemption from the event date
-  ```
-
-- Secondary status: `sources/derived/` is derived work. Critical facts, dates, figures, and statutory clauses still trace to `sources/raw/` or to a primary URL.
-- Grounding and anchors: every substantive claim cites a source. Section, page, timestamp, or short verbatim quote anchors are mandatory for large raw sources.
-- **Pre-close superseding check:**
-
-  ```sql
-  SELECT path, status, superseded_by FROM files
-  WHERE path LIKE '<wiki_root_prefix>sources/derived/%'
-    AND path NOT LIKE '<wiki_root_prefix>archive/%'
-    AND path NOT LIKE '<wiki_root_prefix><subpath>%'
-  ORDER BY path
-  ```
-
-  If the new note replaces an older one, set the older note to `status: superseded` with `superseded_by: "[[...]]"`, call `get_links(old_path, direction="incoming")`, and flag every dependent active `knowledge/facts/` note as `status: stale`.
-- For dense or high-stakes sources, run a grounding check (`references/verify-and-lint.md`, Part 1).
-
-## 4. Step 3 — Gate A, Absorb Check, and 4-Way Delta-Compile
-
-### Gate A — Blocker Filter
-
-The host workflow decides when a candidate is offered, for example at a decision or when the item that realized it closes. The host passes the candidate together with its primary `sources/raw/` citations. This skill then rejects the candidate if any blocker holds:
+For workflow-originated candidates, the host workflow applies its own readiness filter (for example `decided` ADR / `Done` ticket in `product-project`, or `Promote to KB` / Case-Close audit in `dossier-project`) and passes the candidate together with its primary `sources/` citations. This skill rejects any candidate if any blocker holds:
 
 1. **Transient or workflow-bound:** valid only while one host item is open (a deadline, a one-off tactic, a transient status).
 2. **Open hypothesis or unimplemented plan:** an exploratory option, an unresolved trade-off, or a change not yet decided or implemented.
-3. **Weak or unverified source:** backed only by an incomplete or truncated capture, hearsay, or an ungrounded assumption.
-4. **Unsettled draft without stable sub-facts:** an active dispute or a draft in flux with no usable concrete figures.
+3. **Weak or unverified source:** backed only by an `incomplete` or truncated capture, hearsay, or an ungrounded assumption.
+4. **Unsettled draft without stable sub-facts:** an active dispute or a working document in flux with no usable concrete figures.
 
-**Provisional facts from evolving sources:** concrete intermediate facts from a draft (for example preliminary measurements or valuations) enter as `status: draft` with an explicit caveat such as *"preliminary per draft YYYY-MM-DD; final version pending"*, citing the draft in `sources/raw/`. A properly caveated provisional fact should pass Gate B to keep the review queue clean. When the final version of the same source arrives, update the fact in place and reset `status: draft`. Reserve `disputed` and `### CTR-xx` for simultaneous multi-source conflicts or ambiguous supersession.
+**Provisional facts from evolving sources:** concrete intermediate facts from an evolving single-source document (for example preliminary measurements or valuations) enter as `status: unverified` with an explicit caveat such as *"preliminary per version YYYY-MM-DD; final version pending"*, citing the source in `sources/`. A properly caveated provisional fact can be grounded and reviewed to keep the review queue clean. When the final version of the same source arrives, update the fact in place, reset `status: unverified`, and clear `reviewed_on:`. Reserve `disputed` and `### CTR-xx` for simultaneous multi-source conflicts or ambiguous supersession.
 
-**Primary-evidence carry-over:** always carry the underlying `sources/raw/` citations into `## Citations` alongside any host-side link.
+**Primary-evidence carry-over:** always carry the underlying `sources/` citations into `## Citations` alongside any host-side link.
 
 ### Mandatory Absorb Check (SQL first)
 
@@ -122,9 +111,9 @@ Supplement with `search(query=..., exclude_paths=["<wiki_root_prefix>archive/"],
 Reconcile each atomic claim with the existing facts:
 
 1. **Confirm** (satisfied, body unchanged): append the source to `## Citations`, bump `as_of:`, and keep `status: reviewed` and `reviewed_on:` unchanged.
-2. **Expand or refine:** rewrite the body in place to the current state only; update `## Citations` and `as_of:`; reset `status: draft` and clear `reviewed_on:`.
+2. **Expand or refine:** rewrite the body in place to the current state only; update `## Citations` and `as_of:`; reset `status: unverified` and clear `reviewed_on:`.
 3. **Contradict:** never silently overwrite a `reviewed` fact.
-   - Whole-note or non-anchored conflict: set `status: disputed`, add the conflicting source to `## Citations`, insert the callout directly under H1, and surface it to the user.
+   - Whole-note or non-anchored conflict: set `status: disputed`, clear `reviewed_on:`, add the conflicting source to `## Citations`, insert the callout directly under H1, and surface it to the user.
 
      ```markdown
      > [!warning] Disputed — awaiting human resolution
@@ -134,7 +123,7 @@ Reconcile each atomic claim with the existing facts:
      ```
 
    - Scoped conflict on opt-in `### CLM-xx` anchors: keep `status: reviewed` and `reviewed_on:`, increment `open_contradictions:`, add `### CTR-xx <Short Title>` under `## Contradictions`, and surface it to the user.
-4. **New:** create from `assets/template-fact.md` (`status: draft`, no `scope:`, no `dossier_id:`), and link it from `<entry_hub>` and from any host hub that should index it.
+4. **New:** create from `assets/template-fact.md` (`status: unverified`, no `scope:`, no `dossier_id:`), and link it from `<entry_hub>` and from any host hub that should index it.
 
 If the host opts in to a `KB Log <X>.md` (`type: utility`), append one dated entry per compile or verification step. Otherwise `Knowledge <X>.base` and TurboVault `audit_log` track changes.
 
@@ -144,9 +133,9 @@ A corrected fact is not finished until the new value reaches every dependent cur
 
 - other facts that cite the claim (their `description:`, summary, `CLM` sections, and `## Citations`);
 - `+<X>` entries and other wiki hubs;
-- host-owned notes that restate the value. Hand them over through the reverse fan-out hook (`references/archive-and-revise.md`, Section 3).
+- host-owned notes that restate the value. Hand them over through the Reverse Fan-Out Hook (`references/archive-and-revise.md`, Section 3).
 
-Leave immutable `sources/raw/` originals and historical log entries untouched. Cite the explicit user clarification in `## Citations`, for example `User clarification (YYYY-MM-DD)`. Verify with a residual sweep for the old value; only deliberate historical mentions may remain.
+Leave immutable `sources/` originals and historical log entries untouched. Cite the explicit user clarification in `## Citations`, for example `User clarification (YYYY-MM-DD)`. Verify with a residual sweep for the old value; only deliberate historical mentions may remain.
 
 ### Opt-In Claim and Contradiction Anchors
 
@@ -183,8 +172,11 @@ Atomic, grounded claim statement...
 
 A compile is not done until new or changed facts link horizontally to related facts and masterdata, inline or under `## Related`. When a new topic fact appears, add see-also links from two or three related facts where meaningful. A non-substantive see-also link keeps `reviewed` and `reviewed_on:`.
 
-## 5. Step 4 — Grounding and Human Approval
+## 4. Step 3 — Tier-2 Grounding, Single Human Review Gate, and Escalation
 
-- Run the Tier-2 grounding check (`references/verify-and-lint.md`, Part 1, `mode: grounding`) on new or substantively changed drafts, individually or as a batch, before asking for approval.
-- Fix flagged bare assertions or mark conflicts `disputed`. Present the verifier summary and the `Knowledge <X>.base` Review Queue state to the user.
-- Request explicit approval. Only then set `status: reviewed` and `reviewed_on: YYYY-MM-DD`. Create no approval on the agent's own judgement.
+- **Tier-2 Grounding (`unverified → grounded`):** Run isolated Tier-2 grounding (`references/verify-and-lint.md`, Part 1, `mode: grounding`) on new or substantively changed `unverified` facts, individually or as a batch. When every atomic claim scores `true` against `complete` primary citations with zero contradictions against `reviewed` facts, advance `status: grounded` (leaving `reviewed_on:` empty).
+- **Single Human Review Gate (`grounded → reviewed`):** Present the verifier summary and `Knowledge <X>.base` Review Queue state to the user and request explicit approval. Only on explicit human approval set `status: reviewed` and `reviewed_on: YYYY-MM-DD`. Never self-approve.
+- **Review-Escalation Hook (batch/compile gaps only):**
+  - Clean ingests settle quietly in `knowledge/facts/` (`unverified` or `grounded`) and appear in `Knowledge <X>.base` — **zero** Backlog ticket is created.
+  - Issues found during interactive chat/research are surfaced directly in chat.
+  - When a batch compile/triage leaves unresolved gaps (`incomplete` raw sources, Tier-2 Grounding `null`/`false`, `disputed` conflicts, or `stale` cascades), emit the **Review-Escalation Hook** payload (`{items: [{path, reason, summary}]}`) so the host bundles them into at most one open unmilestoned `fact-review` ticket (or prints them in chat for non-Backlog hosts).

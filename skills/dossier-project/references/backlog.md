@@ -23,7 +23,7 @@ backlog init "<Project Name>" \
 - **Obsidian Tasks Global Query:** Its query in `.obsidian/plugins/obsidian-tasks-plugin/data.json` must include `path does not include /backlog/`. Do **not** add `backlog/` to Obsidian's *Excluded files*, because that suppresses search, graph edges, and `move_note` link updates.
 - **Legacy projects:** A `v3.0.x` project without `backlog: enabled` does not initialize `backlog/` until the approved migration runs (`references/init-project.md` §1).
 
-## 2. Case Anchor (Milestones) & `maintenance` Escape Hatch
+## 2. Case Anchor (Milestones) & Unmilestoned Escape Hatches (`maintenance`, `fact-review`)
 
 - **Default rule (substantive work):** Every open or active vault case (`cases/<CASE-ID> <Title>.md`) has exactly one milestone, created with `backlog milestone add "<CASE-ID> <Title>" -d "Case: [[<CASE-ID> <Title>]]"`. This gives a per-case progress view and clean CLI filtering (`backlog task list -m <CASE-ID>`). Never encode `<CASE-ID>` into a task ID and never repeat it as a label. Link each task through the milestone, `--doc`, and a body wikilink:
   ```bash
@@ -34,7 +34,9 @@ backlog init "<Project Name>" \
   ```
 - **Milestone IDs are auto-assigned and immutable:** `backlog milestone add` generates `m-N`. Never rewrite the `id:` field in `backlog/milestones/*.md` to the case ID, because the ID↔file pairing breaks. The readable anchor is `title: "<CASE-ID> <Title>"`, which appears in the Milestones tab and resolves into `## [[<CASE-ID> <Title>]]` in the digest.
 - **Lifecycle sync:** On case rename (`move_note`), run `backlog milestone rename "<old>" "<new>"`. On case close or rejection, after all tasks are `Done` or re-linked, run `backlog milestone archive "<CASE-ID> <Title>"`.
-- **Escape hatch (`maintenance`):** Small housekeeping with no document or evidence trail (e.g. *"update lint check"*, *"submit meter reading"*) may omit a case and milestone and carry `-l maintenance`. If a durable insight emerges, promote it through project-wiki's Gate A (project-wiki's `ingest-and-compile.md`).
+- **Escape hatches (`maintenance`, `fact-review`):**
+  - `maintenance` — small housekeeping with no document or evidence trail (e.g. *"update lint check"*, *"submit meter reading"*) may omit a case and milestone and carry `-l maintenance`. If a durable insight emerges, promote it through `project-wiki`'s readiness and compile flow (`project-wiki`'s `ingest-and-compile.md`).
+  - `fact-review` — standalone skill-owned unmilestoned escape hatch (no `--type`, no `-l maintenance` required) for `project-wiki`'s **Review-Escalation Hook**. Create or update **one** open unmilestoned ticket with `-l fact-review` and `--ref` paths for bundled `stale`, `disputed`, `aging_unverified`, `grounding_gap`, or `incomplete_raw` items (reusing an existing open `fact-review` ticket rather than creating duplicates).
 
 ## 3. Strict Write-Ownership & `move_note` Coexistence
 
@@ -61,12 +63,13 @@ Run `backlog` from `<vault_root>/projects/<x>` (or set `BACKLOG_CWD`) and prefer
 
 1. Exploratory notes live in `backlog/docs/`. Option comparisons and ADRs live in `backlog/decisions/` (created with the `backlog doc` / `backlog decision` CLI).
 2. Use `[[Wikilinks]]` in these bodies to reference `knowledge/facts/`, `sources/`, and `cases/`.
-3. **Compile through project-wiki's Gate A** (project-wiki's `ingest-and-compile.md`):
-   - Normative decisions, principles, and conventions may compile to `knowledge/facts/` (`status: draft`) once `decided`.
+3. **Compile through `project-wiki`'s readiness filter** (`project-wiki`'s `ingest-and-compile.md`):
+   - Normative decisions, principles, and conventions may compile to `knowledge/facts/` (`status: unverified`, then Tier-2 grounding → `grounded` → human review → `reviewed`) once `decided`.
    - Realized system or skill behaviour compiles only after the implementing task reaches `Done`.
    - Always carry the underlying primary `sources/` citations next to the `[[backlog/decisions/...]]` citation.
-4. **Supersession cascade (Check 2b):** When a decision in `backlog/decisions/` becomes `superseded`, `rejected`, or `deprecated`, `references/verify-and-lint.md` (Check 2b) finds the citing `knowledge/facts/` notes and hands them to project-wiki's stale rule (`status: stale`, or `disputed` on conflict).
-5. **Dossier boundary:** Source-critical analyses and external deliverables (legal or financial checks, authority letters, contract reviews) stay in `cases/activities/` and `cases/artifacts/`, not in `backlog/docs/`.
+4. **Supersession cascade (Check 2b):** When a decision in `backlog/decisions/` becomes `superseded`, `rejected`, or `deprecated`, `references/verify-and-lint.md` (Check 2b) finds the citing `knowledge/facts/` notes and hands them to `project-wiki`'s stale rule (`status: stale`, or `disputed` on conflict).
+5. **Review-Escalation Hook reception:** When `project-wiki` emits a Review-Escalation Hook payload (batch compile/triage gaps or Core Wiki Lint Check 9), bundle the flagged paths into **one** open unmilestoned ticket without `--type` using `-l fact-review` and `--ref` (reusing an existing open `fact-review` ticket).
+6. **Dossier boundary:** Source-critical analyses and external deliverables (legal or financial checks, authority letters, contract reviews) stay in `cases/activities/` and `cases/artifacts/`, not in `backlog/docs/`.
 
 ## 6. Read-Only Digest: `Tasks <X>.md` / `Aufgaben <X>.md`
 
@@ -85,7 +88,7 @@ The digest is a Case-grouped, read-only table in the project root, so open work 
    Use `--language de` for German projects (`Aufgaben <X>.md`). Pass `--include-done` only when a completed section is requested. The main tables show open tasks; the summary line shows the done count.
 2. Read the current `projects/<x>/Tasks <X>.md` (or `Aufgaben <X>.md`) with TurboVault `read_note` to obtain `expected_hash`, then write the stdout with TurboVault `write_note`.
 3. Refresh after substantive backlog updates, at case close, or on request. Verify zero `- [ ]` checkboxes in the rendered note.
-4. **Grouping:** Each open task is grouped under `## [[<CASE-ID> <Title>]]` when its milestone title starts with the case ID, resolved from `backlog/milestones/` and `cases/`. Tasks without a case milestone, including `-l maintenance` housekeeping, fall under `## Maintenance / Unassigned` (DE: `## Wartung / Sonstige`). Context labels such as `@hamburg` never affect grouping.
+4. **Grouping:** Each open task is grouped under `## [[<CASE-ID> <Title>]]` when its milestone title starts with the case ID, resolved from `backlog/milestones/` and `cases/`. Tasks without a case milestone, including `-l maintenance` housekeeping and `-l fact-review` escalation tickets, fall under `## Maintenance / Unassigned` (DE: `## Wartung / Sonstige`). Context labels such as `@hamburg` never affect grouping.
 
 ## 7. Review Staging & Status Vocabulary
 
@@ -101,4 +104,4 @@ Three orthogonal knobs; keep their meanings distinct:
     - `@phone` — requires a phone call during business hours.
   - **Project-owned context labels** (declared concisely in `projects/<x>/AGENTS.md`): physical presence locations (`@hamburg`, `@wilhelmshaven`; name the unlabelled default desk or home location once in `AGENTS.md`), dossier slugs, and cross-cutting topics.
   - **Minimal vocabulary:** Identify real action constraints, name the unlabelled default once, then add durable workstream labels. A review context such as `@review` can be useful without physical contexts or dossiers. Do not manufacture `@waiting` or `@phone` usage where the project has no external waiting or calls. Do not treat a repository or tool boundary as a context unless it changes when work can be done.
-  - Attach labels alongside the milestone (`backlog task create "..." -m "<CASE-ID> <Title>" -l @hamburg`) and register only the applicable workflow labels plus the project contexts in `backlog/config.yml` `labels:`. `maintenance` stays valid alongside `labels:`.
+  - Attach labels alongside the milestone (`backlog task create "..." -m "<CASE-ID> <Title>" -l @hamburg`) and register only the applicable workflow labels plus the project contexts in `backlog/config.yml` `labels:`. Both `maintenance` and `fact-review` stay valid as standalone unmilestoned escape hatches alongside `labels:`.

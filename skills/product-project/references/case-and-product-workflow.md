@@ -1,6 +1,6 @@
 # Product Case & Artifact Workflow
 
-Use this reference for Case anatomy, Epic hubs, artifacts (CON, EVA, SPEC, general deliverables), activities, optional communication intake, Gate-A triggers, and Case close and reopen. Ticket types, milestones, and CLI rules live in `backlog.md`. Lint lives in `verify-and-lint.md`.
+Use this reference for Case anatomy, Epic hubs, artifacts (CON, EVA, SPEC, general deliverables), activities, communication link-on-ingest, readiness triggers, and Case close and reopen. Ticket types, milestones, and CLI rules live in `backlog.md`. Lint lives in `verify-and-lint.md`.
 
 ## 1. Case Anatomy (`cases/<CASE-ID> <Title>.md`)
 
@@ -46,24 +46,32 @@ All artifacts are `type: artifact`, carry scalar `case_id:`, and use `status: dr
 - **H1:** CON, EVA, and SPEC use `# <Title>` with no CASE-ID. Directly below H1 comes the line `Case: [[<CASE-ID> <Case Title>]] · Dossier: [[<Epic>]]`. Drop the Dossier part when dossiers are disabled.
 - **Artifact → Dossier backlinks (when dossiers are enabled):** an artifact inherits its parent Case's Epics. Every Dossier listed in the parent Case's `topics:` must also appear in the artifact's `topics:`. Cases without Epics pass automatically.
 - **Verification:** Tier-2 grounding (`project-wiki/references/verify-and-lint.md`) before `draft → reviewed` and before external dispatch. A CON is marked `reviewed` only after the user approves it.
-- **Activities** (`cases/activities/<CASE-ID> YYYY-MM-DD <Title>.md`, `type: extract | research | analysis | note`, `status: current | superseded`) hold derived case work. Routine one-line events earn a Log bullet instead of a note. Never place case activities in `sources/derived/`; that folder belongs to `project-wiki`.
+- **Activities** (`cases/activities/<CASE-ID> YYYY-MM-DD <Title>.md`, `type: extract | research | analysis | note`, `status: current | superseded`) hold derived case work. Routine one-line events earn a Log bullet instead of a note. Timeless syntheses compile directly to `knowledge/facts/`; case activities stay in `cases/activities/`.
 
-## 4. Communication Intake (optional `sources/raw/communication/`)
+### Review findings → revised CON → SPEC
 
-Enabled only when `AGENTS.md` says so. Then `sources/raw/communication/` appears in `exclude_subpaths`.
+When a review (peer, external, or user) returns findings against a CON or SPEC:
 
-- Scope: meeting transcripts and substantive stakeholder threads. File: `YYYY-MM-DD <Title>.md` with no CASE-ID prefix, scalar `case_id:` required, `topics: ["[[<CASE-ID> <Case Title>]]"]`. The body is verbatim and immutable (template: `template-communication`).
+1. Record an explicit disposition (**accepted**, **deferred**, or **rejected** with rationale) for every finding before editing.
+2. Check current repository and vault files for baseline drift before revising — never patch against stale line numbers or assumptions.
+3. Revise the CON first when architectural decisions change, then update the SPEC to match. Re-reviewing an unfixed defect never substitutes for fixing it, and a targeted smoke test never substitutes for the full lint.
+
+## 4. Communication Link-on-Ingest (`sources/communication/`)
+
+Communication transcripts and substantive stakeholder threads live in `sources/communication/` under `project-wiki` ownership (`type: raw`, `raw_type: communication`, `conversion_status: complete | incomplete`, zero `case_id:`, using `project-wiki`'s `assets/template-raw.md`).
+
+- **Mandatory Case link-on-ingest:** whenever a Case ingests a `sources/communication/` note, link it immediately from the Case (`## Log` or `cases/activities/`), enforced by `P4`. Reverse lookup (`Source → Cases`) uses `get_links(..., direction="incoming")`.
 - Routine two-line mails stay in the mailbox and earn one Log bullet.
 - `.eml` conversion and correspondence drafting are not part of `product-project`; they belong to `dossier-project`.
 
-## 5. Gate-A Triggers & State-Delta-Compile
+## 5. Readiness Triggers & State-Delta-Compile
 
-Product Gate-A triggers decide *when* knowledge may graduate. `project-wiki` decides *whether* it is admitted and runs Gate B.
+Product readiness triggers decide *when* knowledge is ready to compile. `project-wiki` applies the blocker filter, 4-way Delta-Compile, Tier-2 grounding (`unverified → grounded`), and the single human review gate (`grounded → reviewed`).
 
 - **Normative decisions:** a `backlog/decisions/` ADR or a CON `## Decisions Resolved` entry becomes a candidate at `decided` or user acceptance.
 - **Realized behaviour:** a candidate only once the implementing ticket reaches **`Done`** (or the behaviour is verified current). A planned SPEC never qualifies.
 - **Case-Close audit:** each candidate from the Case is audited once at close, so none is skipped silently.
-- **Packaging:** send the candidate claim with its citations (CON, SPEC, `sources/`) to `project-wiki/references/ingest-and-compile.md`: Gate-A blocker filter, 4-way Delta-Compile, Gate B.
+- **Packaging:** send the candidate claim with its citations (CON, SPEC, `sources/`) to `project-wiki/references/ingest-and-compile.md`: blocker filter, 4-way Delta-Compile, Tier-2 grounding, and single human review gate.
 - **State-Delta-Compile:** when a realized-state fact changes (SPEC `implemented` or ticket `Done`), refresh that fact through `project-wiki` and supersede or mark stale facts that depended on the old state.
 
 ## 6. Closing a Case
@@ -73,7 +81,7 @@ Run the checklist before setting `status: closed` (or `rejected`):
 1. **Promised records exist and are linked.** Verify **Case → Child** (`get_links(case_path, direction="outgoing")` against the SQL child set) and **Child → Case** (`get_links(case_path, direction="incoming")` or the child's `topics:`) as two separate checks. Outgoing links prove hub coverage only.
 2. **Acceptance criteria.** Each numbered criterion is met, or the closing Log entry explains why it is not. For skill or schema changes, separate delivery from live rollout: retain the rollout tasks and name the target baseline. Narrowing acceptance requires user approval.
 3. **Tickets settled.** Every ticket linked from `## Tasks` is `Done` or re-linked to a successor Case with `backlog task edit`.
-4. **Gate-A audit and State-Delta-Compile** (§5).
+4. **Readiness audit and State-Delta-Compile** (§5).
 5. **Blocked → closed** requires delivery or an explicit rationale in the final Log entry.
 6. **Outcome.** Add a Log entry: `- YYYY-MM-DD HH:MM — **Decision** [[<CASE-ID> <Title>]] — closed: <outcome>`. Set `status: closed`, or `rejected` with the rationale.
 7. **Leave files in place.** Never move a closed Case, its artifacts, activities, or communication notes into `archive/`.

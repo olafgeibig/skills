@@ -18,15 +18,14 @@ This file covers the **Product Workflow Lint**: Case, Epic, artifact, communicat
 
 ## 3. Product Workflow Lint (deterministic)
 
-Run only the sections that match the enabled modules. `dossiers/` and `sources/raw/communication/` checks are skipped when disabled.
+Run only the sections that match the enabled modules. `dossiers/` checks are skipped when disabled.
 
-**P1 — Strict YAML guard (parse failures).** Any active note under `cases/`, `dossiers/` (if enabled), or `sources/raw/communication/` (if enabled) with a missing type is a parse failure, usually an unquoted `: ` in a scalar. Expect zero rows.
+**P1 — Strict YAML guard (parse failures).** Any active note under `cases/` or `dossiers/` (if enabled) with a missing type is a parse failure, usually an unquoted `: ` in a scalar. Expect zero rows.
 
 ```sql
 SELECT path, type FROM files
 WHERE (path LIKE 'projects/<x>/cases/%'
-       OR path LIKE 'projects/<x>/dossiers/%'
-       OR path LIKE 'projects/<x>/sources/raw/communication/%')
+       OR path LIKE 'projects/<x>/dossiers/%')
   AND path NOT LIKE 'projects/<x>/archive/%'
   AND COALESCE(type, '') = ''
 ```
@@ -36,17 +35,16 @@ WHERE (path LIKE 'projects/<x>/cases/%'
 ```sql
 SELECT path, type, status, case_id, sources FROM files
 WHERE (path LIKE 'projects/<x>/cases/%'
-       OR path LIKE 'projects/<x>/dossiers/%'
-       OR path LIKE 'projects/<x>/sources/raw/communication/%')
+       OR path LIKE 'projects/<x>/dossiers/%')
   AND path NOT LIKE 'projects/<x>/archive/%'
 ORDER BY path
 ```
 
-- `cases/<CASE-ID> <Title>.md` → `type: case`. `cases/activities/` → `extract | research | analysis | note`. `cases/artifacts/` → `artifact`. `dossiers/` → `dossier`. `sources/raw/communication/` → `document | transcript`.
+- `cases/<CASE-ID> <Title>.md` → `type: case`. `cases/activities/` → `extract | research | analysis | note`. `cases/artifacts/` → `artifact`. `dossiers/` → `dossier`.
 - `sources IS NULL` for every row (`sources:` arrays are forbidden).
-- Filenames: no `Draft`, `Entwurf`, `WIP`, or `Final` in `cases/artifacts/`. `cases/activities/` files start with `<CASE-ID> YYYY-MM-DD`. `sources/raw/communication/` files start with `YYYY-MM-DD` and carry no CASE-ID prefix.
+- Filenames: no `Draft`, `Entwurf`, `WIP`, or `Final` in `cases/artifacts/`. `cases/activities/` files start with `<CASE-ID> YYYY-MM-DD`.
 
-**P3 — Dossier/workflow identifier isolation.** The wiki-side rule (no `case_id`/`dossier_id` in `sources/` and `knowledge/`) belongs to `project-wiki` Core Check 3 and is not repeated here. This check covers only the workflow layer:
+**P3 — Dossier/workflow identifier isolation.** The wiki-side rule (no `case_id`/`dossier_id` in `sources/` — including `sources/communication/` — and `knowledge/`) belongs to `project-wiki` Core Check 3 and is not repeated here. This check covers only the workflow layer:
 
 ```sql
 SELECT path, case_id, dossier_id FROM files
@@ -57,9 +55,9 @@ WHERE path LIKE 'projects/<x>/%'
        OR (path LIKE 'projects/<x>/dossiers/%' AND case_id IS NOT NULL))
 ```
 
-Expect zero rows. In `cases/` and `sources/raw/communication/`, `COALESCE(case_id, '') = ''` is a defect. `case_id` must be unique on `type = 'case'` hubs (`GROUP BY case_id HAVING COUNT(*) > 1` with `AND type = 'case'`).
+Expect zero rows. In `cases/`, `COALESCE(case_id, '') = ''` is a defect. `case_id` must be unique on `type = 'case'` hubs (`GROUP BY case_id HAVING COUNT(*) > 1` with `AND type = 'case'`).
 
-**P4 — Case hub integrity and status enum.** Load every case hub:
+**P4 — Case hub integrity, status enum & communication link-on-ingest.** Load every case hub:
 
 ```sql
 SELECT path, case_id, status, topics FROM files
@@ -70,8 +68,9 @@ ORDER BY case_id
 ```
 
 - `status` ∈ `draft | open | active | blocked | closed | rejected`. `case_kind` must be absent.
-- **Case → Child** (`outgoing`): for each Case, the child set `SELECT path FROM files WHERE case_id = '<ID>' AND type != 'case'` (scoped as above) must be a subset of `get_links(case_path, direction="outgoing")`.
+- **Case → Child** (`outgoing`): for each Case, the child set `SELECT path FROM files WHERE path LIKE 'projects/<x>/cases/%' AND path NOT LIKE 'projects/<x>/archive/%' AND case_id = '<ID>' AND type != 'case'` must be a subset of `get_links(case_path, direction="outgoing")`.
 - **Child → Case** (`incoming`): each child's `topics:` or body must link the Case; verify it through the bulk `links` rows or `get_links(child, direction="outgoing")` pointing to the Case. Report P4a (outgoing) and P4b (incoming) as separate results.
+- **Communication link-on-ingest:** query `SELECT path FROM files WHERE path LIKE 'projects/<x>/sources/communication/%' AND path NOT LIKE 'projects/<x>/archive/%'`. Whenever this returns ≥ 1 row (else `not applicable`), assert via `links` / `get_links(path, direction="incoming")` that each note has ≥ 1 active incoming link with `source LIKE 'projects/<x>/cases/%'` OR `source = 'projects/<x>/+<X>.md'`.
 - `blocked` Cases name the blocker and its date in the latest Log entry.
 
 **P5 — Artifact → Epic backlinks (when `dossiers` is enabled).** For each active artifact in `cases/artifacts/` (status not `superseded`), `topics:` must include every Epic link present in its parent Case's `topics:`. Cases without Epics pass automatically. CON, EVA, and SPEC files also carry the `Case: … · Dossier: …` line directly under H1; confirm it with a small `read_note` per file.
@@ -88,7 +87,7 @@ WHERE path LIKE 'projects/<x>/cases/%'
     OR (COALESCE(status, '') = 'superseded' AND COALESCE(superseded_by, '') = ''))
 ```
 
-- Enums: `artifact` ∈ `draft | reviewed | final | superseded`; `extract/research/analysis/note` ∈ `current | superseded`; `dossier` ∈ `active | archived`; communication ∈ `raw | incomplete`.
+- Enums: `artifact` ∈ `draft | reviewed | final | superseded`; `extract/research/analysis/note` ∈ `current | superseded`; `dossier` ∈ `active | archived`.
 - Retired product-chain keys (`requirement`, `concept`, `evaluation`, `implementation_status`, `ticket`, `origin`, `case_kind`) must be absent from migrated notes. The P2 inventory columns do not include them; check them with their own flat query:
 
   ```sql
@@ -103,12 +102,12 @@ WHERE path LIKE 'projects/<x>/cases/%'
 
   Expect zero rows. `IS NOT NULL` works on a column no note declares (verified against GlueSQL), so this query needs no schema guard.
 
-**P8 — Zero checkboxes outside `backlog/`.** Run `query_tasks(path="projects/<x>")` and assert that no returned task path sits outside `projects/<x>/backlog/%`. Confirm the rendered `Tasks <X>.md` has zero `- [ ]` and `- [x]`. Confirm the Obsidian Tasks Global Query contains `path does not include /backlog/`. Hits inside immutable `sources/raw/` are surfaced to the user, never edited.
+**P8 — Zero checkboxes outside `backlog/`.** Run `query_tasks(path="projects/<x>")` and assert that no returned task path sits outside `projects/<x>/backlog/%`. Confirm the rendered `Tasks <X>.md` has zero `- [ ]` and `- [x]`. Confirm the Obsidian Tasks Global Query contains `path does not include /backlog/`. Hits inside immutable `sources/` are surfaced to the user, never edited.
 
 **P9 — Backlog integrity (CLI).** From `projects/<x>`, run `backlog task list --json` and check every non-archived ticket:
 
 - `type` ∈ `feature | enhancement | chore | bug | task`; a missing type is a defect.
-- At most one `step:*` label. A ticket in `Review` carries exactly one.
+- At most one `step:*` label. A ticket in `Review` carries exactly one (`fact-review` `--type task` tickets are exempt from `step:*` requirements and do not route through the `Review` column).
 - `feature` and `enhancement` tickets have a `--doc` governing artifact that exists, and their description links the Case.
 - With `dossiers` enabled, `feature` and `enhancement` tickets whose parent Case belongs to an Epic dossier (`case.topics ∩ dossiers/` non-empty) resolve to an Epic milestone whose title matches that file in `dossiers/`. A milestone titled `<CASE-ID> …` is a legacy Case milestone and is a defect. Pilot Cases without an Epic dossier and `task` tickets carry no milestone.
 - `--modified-file` and `--doc` / `--ref` entries are project-relative paths inside `projects/<x>/` (for example `cases/artifacts/...md` or `dossiers/...md`) and exist. No absolute, `~`, or `..` paths.
@@ -128,7 +127,7 @@ For each hit, call `get_links(decision_path, direction="incoming")`, keep the ci
 
 **P11 — Epic archive & closed-Case safety (Rule 10).**
 - A `status: archived` Epic with zero incoming links may move to `archive/`. An archived Epic with incoming links from any Case stays in `dossiers/`.
-- Any item under `archive/` whose `type` is `case` or whose `status` is `closed` or `rejected` is a defect. Closed and rejected Cases and communication notes never move to `archive/`.
+- Any item under `archive/` whose `type` is `case` or whose `status` is `closed` or `rejected` is a defect. Closed and rejected Cases never move to `archive/`. Non-archival of `sources/` (including `sources/communication/`) is enforced by `project-wiki` Hard Rule 5 and Core Check 10.
 
 **P12 — Graph & anchors.** Consume all pages of `graph_report(kind="broken_links")` and filter to `projects/<x>/`. Expect zero broken links from touched notes. `graph_report(kind="isolated_clusters")` is advisory. Archive isolation for active notes (zero links into `archive/`) is checked by `project-wiki`.
 

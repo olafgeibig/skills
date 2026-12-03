@@ -1,6 +1,6 @@
 # Verification, Core Wiki Lint, and Retrieval
 
-Use this reference for grounding verification, the Core Wiki Lint cycle, and the TurboVault retrieval playbook. Do **not** create `check.py`, `search.py`, or any external epistemic store. Workflow lints (cases, dossiers, backlog, communication) belong to the host skill and are not repeated here.
+Use this reference for grounding verification, the Core Wiki Lint cycle, and the TurboVault retrieval trust playbook. Do **not** create `check.py`, `search.py`, or any external epistemic store. Workflow lints (cases, dossiers, backlog, communication links) belong to the host skill and are not repeated here.
 
 ---
 
@@ -8,11 +8,10 @@ Use this reference for grounding verification, the Core Wiki Lint cycle, and the
 
 ### 1. Mode and Triggers
 
-- **Only mode in the core:** `grounding`. It verifies that every factual claim in a target note is supported by its `## Citations` (and by primary `sources/raw/` text for critical facts, figures, dates, and legal citations), with zero bare assertions and no contradiction against active `reviewed` facts.
-- **Default Tier-2 triggers:**
-  - `knowledge/facts/` drafts before `draft → reviewed` (onboarding, promotions, and every compile batch);
-  - dense or high-stakes `sources/derived/` notes;
-  - periodic semantic lint.
+- **Only mode in the core:** `grounding`. It verifies that every factual claim in a target note is supported by its `## Citations` (and by primary `sources/` `type: raw`, `conversion_status: complete` text for critical facts, figures, dates, and legal citations), with zero bare assertions and no contradiction against active `reviewed` facts.
+- **Default Tier-2 triggers (agent-executed):**
+  - `knowledge/facts/` `unverified` notes to advance `unverified → grounded` before human review (`grounded → reviewed`);
+  - periodic semantic lint when invoked by the user or agent.
 - Host workflows may add triggers for their own deliverables. Constraint checks against a host's acceptance criteria are owned by the host.
 
 ### 2. Core Epistemic Rules (Tier 1 and Tier 2)
@@ -25,7 +24,8 @@ Use this reference for grounding verification, the Core Wiki Lint cycle, and the
   - `null`: no conclusive evidence in the notes read. Evidence stays `null`; never attach a decorative citation to an unverified claim.
 - **No exhaustion rule:** never convert `null` to `false` because a search returned nothing. In an incomplete vault, absence of evidence is a gap.
 - **Stagnation stop ($N = 3$):** after three search steps that change no verdict, stop, do not guess, and report the remaining `null` gaps.
-- **Primary-evidence rule:** trace document-existence claims, figures, dates, and legal citations to `sources/raw/` or the current primary text. `sources/derived/` is secondary. Recompute numeric claims programmatically before relying on them, including figures inherited from earlier drafts.
+- **Primary-evidence rule:** trace document-existence claims, figures, dates, and legal citations to `sources/` (`type: raw`, `conversion_status: complete`) or the current primary text. Recompute numeric claims programmatically before relying on them, including figures inherited from earlier versions.
+- **Three-way separation (Hard Rule 4):** `grounded` proves source faithfulness only — never source authority/current applicability and never human approval (`reviewed`).
 
 ### 3. Tier 1 vs. Tier 2 Execution
 
@@ -38,13 +38,12 @@ Use this reference for grounding verification, the Core Wiki Lint cycle, and the
 
 ### 4. Where Verification Outcomes Live (no new note type)
 
-- **`knowledge/facts/`:** no verification tables in fact bodies. Fix flagged gaps directly, or set `status: disputed`. Show the verifier summary in the review dialog. Append `- YYYY-MM-DD | verified | [[Fact]] — grounded against citations` to `KB Log <X>.md` only when the host opted in.
-- **Verified `sources/derived/` (dense notes):** an optional one-line note directly above `## Citations`, for example `*Verified YYYY-MM-DD (verifier subagent): 8/8 claims grounded against Citations.*`
+- **`knowledge/facts/`:** no verification tables in fact bodies. When 100 % of atomic claims score `true` against `complete` primary citations with zero conflicts, advance `status: grounded` (leaving `reviewed_on:` empty). Otherwise fix flagged gaps directly, set `status: disputed`, or emit a `grounding_gap` item via the Review-Escalation Hook. Show the verifier summary in the review dialog. Append `- YYYY-MM-DD | verified | [[Fact]] — grounded against citations` to `KB Log <X>.md` only when the host opted in.
 
 ### 5. Configurability
 
-1. **Skill default:** grounding before `draft → reviewed`; no other triggers.
-2. **Project override (`Project AGENTS.md`):** may tighten (for example, require verification on every derived note) or relax the triggers.
+1. **Skill default:** grounding for `unverified → grounded` before human review (`grounded → reviewed`); no other automatic triggers.
+2. **Project override (`Project AGENTS.md`):** may tighten or relax the triggers.
 
 ---
 
@@ -121,10 +120,10 @@ WHERE path LIKE '<wiki_root_prefix>inbox/%'
 
 Expect 0 rows.
 
-**Check 2 — Folder ↔ `type:` matrix, `status:` enums & `sources IS NULL`.** Inventory of all active wiki notes (this result is reused by Checks 4, 6, and 8):
+**Check 2 — Folder ↔ `type:` / `raw_type:` matrix, `status:` enums & `sources IS NULL`.** Inventory of all active wiki notes (this result is reused by Checks 4, 6, and 8):
 
 ```sql
-SELECT path, type, status, sources FROM files
+SELECT path, type, raw_type, conversion_status, status, sources FROM files
 WHERE path LIKE '<wiki_root_prefix>%'
   AND path NOT LIKE '<wiki_root_prefix>archive/%'
   AND path NOT LIKE '<wiki_root_prefix><subpath>%'
@@ -139,14 +138,14 @@ The three root-manual exclusions mirror Check 1: those files are host-owned, car
 
 Compare in context against the matrix in `SKILL.md`:
 
-- `sources/raw/{documents,articles,papers}/` → `type` `document` or `transcript`; `status` `raw` or `incomplete`.
-- `sources/derived/` → `type` `extract`, `research`, or `analysis`; `status` `current` or `superseded`.
-- `knowledge/facts/` → `type` `fact` (optional `utility` for an opted-in `KB Log <X>.md`; `type: moc` is invalid here); `status` `draft`, `reviewed`, `stale`, `disputed`, or `superseded`.
-- `knowledge/masterdata/` → `type` `masterdata`; `status` absent.
+- `sources/{documents,communication,online,braindumps}/` → `type = 'raw'`, 1:1 `raw_type` match (`document | communication | online | braindump`), `conversion_status IN ('complete', 'incomplete')`, `status IS NULL`, `sources IS NULL`.
+- Any active note matching `%/sources/raw/%` or `%/sources/derived/%` is a **failure** (unless exempted by an active host Legacy `v3.0.x` Guard).
+- `knowledge/facts/` → `type = 'fact'` (optional `utility` for an opted-in `KB Log <X>.md`; `type: moc` is invalid here); `status IN ('unverified', 'grounded', 'reviewed', 'stale', 'disputed', 'superseded')`.
+- `knowledge/masterdata/` → `type = 'masterdata'`; `status IS NULL`.
 - Root hubs → `moc` (entry hub) and `bookmarks` (`Bookmarks <X>.md`). Host-owned root utilities rendered by a workflow skill (`Tasks <X>.md` / `Aufgaben <X>.md`, `Chronology <X>.md` / `Chronologie <X>.md`, both `type: utility`) are legitimate: report them to the host rather than flagging them as a wiki defect. Their content rules belong to the workflow skill's lint.
 - `sources` must be NULL on every wiki note.
 
-**Check 3 — Identifier isolation.** Wiki notes carry no `case_id` and no `dossier_id`, unconditionally:
+**Check 3 — Identifier isolation.** Wiki notes carry no `case_id` and no `dossier_id`, unconditionally (now covering `sources/communication/` automatically because it is no longer in `exclude_subpaths`, except on Legacy `v3.0.x` Guard projects):
 
 ```sql
 SELECT path, case_id, dossier_id FROM files
@@ -158,7 +157,7 @@ WHERE path LIKE '<wiki_root_prefix>%'
 
 Expect 0 rows. An empty `case_id: ""` also counts as a violation: delete the line.
 
-**Check 4 — Filename conventions.** Using the Check 2 inventory: raw sources under `sources/raw/{documents,articles,papers}/` are named `YYYY-MM-DD <Title>.md`; derived notes are `YYYY-MM-DD <Title>.md` or `<Title>.md`; no raw or derived filename carries a host identifier prefix; no `Draft`, `Entwurf`, `WIP`, or `Final` token appears in a fact filename.
+**Check 4 — Filename conventions.** Using the Check 2 inventory: all `sources/` notes match `YYYY-MM-DD <Title>.md` without any `<CASE-ID>` prefix; no `Draft`, `Entwurf`, `WIP`, or `Final` token appears in a fact filename under `knowledge/facts/`.
 
 **Check 5 — Completeness & backlinks.**
 
@@ -179,33 +178,42 @@ Expect 0 rows. An empty `case_id: ""` also counts as a violation: delete the lin
   ORDER BY source, target
   ```
 
-- Unprocessed raw sources: a `raw` source with no incoming link has not been compiled yet. Find candidates with the query below, then call `get_links(raw_path, direction="incoming")` on each:
+- Unprocessed raw sources: a `complete` raw source with no active incoming link has not been compiled or linked yet. Find candidates with the query below, then call `get_links(path, direction="incoming")` on each, **discard any source starting with `<wiki_root_prefix>archive/%`**, and report rows with `0` remaining active edges as advisory unprocessed candidates (zero processing flags added to raw frontmatter):
 
   ```sql
-  SELECT path, status FROM files
-  WHERE path LIKE '<wiki_root_prefix>sources/raw/%'
+  SELECT path, raw_type, conversion_status FROM files
+  WHERE path LIKE '<wiki_root_prefix>sources/%'
     AND path NOT LIKE '<wiki_root_prefix>archive/%'
     AND path NOT LIKE '<wiki_root_prefix><subpath>%'
-    AND status = 'raw'
+    AND conversion_status = 'complete'
   ```
 
-  This check is advisory. Report the count, and do not change the raw frontmatter.
-
-**Check 6 — Gates, enums & retired fields (`COALESCE`-safe).**
+**Check 6 — Gates, enums, required raw fields & retired keys (`COALESCE`-safe).**
 
 ```sql
-SELECT path, type, status, reviewed_on, superseded_by, class, scope FROM files
+SELECT path, type, raw_type, conversion_status, status, created, published, source_date, source, document_type, retrieved, reviewed_on, superseded_by, class, scope FROM files
 WHERE path LIKE '<wiki_root_prefix>%'
   AND path NOT LIKE '<wiki_root_prefix>archive/%'
   AND path NOT LIKE '<wiki_root_prefix><subpath>%'
-  AND ((COALESCE(status, '') = 'reviewed' AND COALESCE(reviewed_on, '') = '')
+  AND ((COALESCE(type, '') = 'raw' AND (
+          status IS NOT NULL
+       OR created IS NOT NULL
+       OR published IS NOT NULL
+       OR document_type IS NOT NULL
+       OR COALESCE(conversion_status, '') NOT IN ('complete', 'incomplete')
+       OR COALESCE(raw_type, '') NOT IN ('document', 'communication', 'online', 'braindump')
+       OR (COALESCE(raw_type, '') IN ('document', 'communication', 'braindump') AND COALESCE(source_date, '') = '')
+       OR (COALESCE(raw_type, '') = 'online' AND COALESCE(retrieved, '') = '')
+       OR COALESCE(source, '') = ''))
+    OR (COALESCE(type, '') = 'fact' AND COALESCE(status, '') NOT IN ('unverified', 'grounded', 'reviewed', 'stale', 'disputed', 'superseded'))
+    OR (COALESCE(status, '') = 'reviewed' AND COALESCE(reviewed_on, '') = '')
     OR (COALESCE(status, '') = 'superseded' AND COALESCE(superseded_by, '') = '')
     OR (COALESCE(type, '') = 'masterdata' AND COALESCE(class, '') NOT IN ('contact', 'asset', 'system', 'schedule', 'glossary'))
     OR (COALESCE(type, '') = 'masterdata' AND status IS NOT NULL)
     OR (COALESCE(type, '') = 'fact' AND scope IS NOT NULL))
 ```
 
-Expect 0 rows. `reviewed` requires `reviewed_on:`; `superseded` requires `superseded_by:`; masterdata has a valid `class` and no `status`; facts carry no `scope`.
+Expect 0 rows.
 
 **Check 7 — `superseded` → `stale` cascade.**
 
@@ -229,20 +237,47 @@ WHERE path LIKE '<wiki_root_prefix>knowledge/masterdata/%'
   AND status IS NOT NULL
 ```
 
-Expect 0 rows. Then run `query_tasks(path="<wiki_root>")` (use the vault root when `wiki_root` is `.`). Filter the returned task paths in context: keep those that start with `<wiki_root_prefix>` and are not under `archive/` or any `exclude_subpaths` entry. Expect zero. A hit inside `sources/raw/` is reported but not edited.
+Expect 0 rows. Then run `query_tasks(path="<wiki_root>")` (use the vault root when `wiki_root` is `.`). Filter the returned task paths in context: keep those that start with `<wiki_root_prefix>` and are not under `archive/` or any `exclude_subpaths` entry. Expect zero. A hit inside `sources/` is reported but not edited.
 
-**Check 9 — Open epistemic queue & Knowledge base.**
+**Check 9 — Open epistemic queue, Knowledge base & agent-executed housekeeping.**
+
+1. Open queue query:
 
 ```sql
-SELECT path, status, open_contradictions, as_of FROM files
+SELECT path, status, open_contradictions, as_of, updated FROM files
 WHERE path LIKE '<wiki_root_prefix>knowledge/facts/%'
   AND path NOT LIKE '<wiki_root_prefix>archive/%'
   AND path NOT LIKE '<wiki_root_prefix><subpath>%'
   AND type = 'fact'
-  AND (status IN ('draft', 'stale', 'disputed') OR COALESCE(open_contradictions, 0) > 0)
+  AND (status IN ('unverified', 'grounded', 'stale', 'disputed') OR COALESCE(open_contradictions, 0) > 0)
 ```
 
-Then run `query_base(path="<wiki_root_prefix>Knowledge <X>.base", view="Review Queue")`. It must evaluate cleanly and match the query above.
+Run `query_base(path="<wiki_root_prefix>Knowledge <X>.base", view="Review Queue")`. It must evaluate cleanly and match the query above.
+
+2. Advisory `incomplete` raw scan:
+
+```sql
+SELECT path, raw_type, conversion_status, updated FROM files
+WHERE path LIKE '<wiki_root_prefix>sources/%'
+  AND path NOT LIKE '<wiki_root_prefix>archive/%'
+  AND path NOT LIKE '<wiki_root_prefix><subpath>%'
+  AND type = 'raw'
+  AND conversion_status = 'incomplete'
+```
+
+3. Aging `unverified` housekeeping scan (substitute `<YYYY-MM-DD minus 30d>` with the literal ISO date 30 days before today):
+
+```sql
+SELECT path, status, updated FROM files
+WHERE path LIKE '<wiki_root_prefix>knowledge/facts/%'
+  AND path NOT LIKE '<wiki_root_prefix>archive/%'
+  AND path NOT LIKE '<wiki_root_prefix><subpath>%'
+  AND type = 'fact'
+  AND status = 'unverified'
+  AND updated < '<YYYY-MM-DD minus 30d>'
+```
+
+4. Bundle actionable items (`stale`, `disputed`, `open_contradictions > 0`, aging `unverified`, `incomplete` raw) into the **Review-Escalation Hook** payload (`{items: [{path, reason, summary}]}`) and hand it to the host skill (or print it in chat for non-Backlog hosts).
 
 **Check 10 — Archive isolation & `archived` tag.**
 
@@ -293,15 +328,32 @@ Compare the two sets: every archived path must carry the tag. For each archived 
 
 ### Completion Reporting
 
-Report each check as **passed**, **failed**, **not run**, or **not applicable**, with the exact tested scope. A partial predicate is not the full cycle. Schema integrity does not prove grounding or approval. Zero checkboxes are reported as "zero outside the excluded subpaths", never as "zero in the vault". Treat unverified configuration as an outstanding check.
+Report each check as **passed**, **failed**, **not run**, or **not applicable**, with the exact tested scope. A partial predicate is not the full cycle. Schema integrity does not prove grounding, source authority, or human approval. Zero checkboxes are reported as "zero outside the excluded subpaths", never as "zero in the vault". Treat unverified configuration as an outstanding check.
+
+**Legacy `v3.0.x` Guard pass-through:** When a host workflow declares an active Legacy `v3.0.x` Guard (unmigrated project prior to the combined `EKB-012 + EKB-007` migration), unmigrated `sources/raw/`, `sources/derived/`, `type: document | transcript`, and legacy draft fact status on that project report under Checks 2, 4, 5, 6, and 9 as `not applicable (legacy v3.0.x guard)` / `known legacy exceptions`, not `failed`.
 
 ---
 
-## Part 3 — TurboVault Retrieval Playbook
+## Part 3 — TurboVault Retrieval Playbook & Trust Grading
 
-Read `knowledge/facts/` and `sources/derived/` first; open `sources/raw/` to verify critical claims. Never treat ranking signals as proof.
+Read `knowledge/facts/` first; open `sources/` (`type: raw`) to verify critical figures, dates, deadlines, and legal citations. Keep **retrieval ranking**, **status labels**, and **source authority / current applicability** strictly distinct — never treat search rank as proof.
 
-- **Topic search:** `search(query=..., exclude_paths=["<wiki_root_prefix>archive/"], frontmatter_filters=[{"key": "type", "value": "fact"}])`. Omit the filter to include derived and raw notes too.
+### Mandatory Retrieval Trust Behavior
+
+Always inspect `status`, `open_contradictions`, `as_of`, and `## Citations` before relying on any `type: fact` note. Prefer `reviewed` first, then `grounded`:
+
+| Fact state | Required agent behavior |
+|---|---|
+| `reviewed` (`open_contradictions == 0`) | Authoritative current state within its scope and `as_of` validity. Still spot-check primary `sources/` for high-stakes figures, deadlines, and legal citations. |
+| `grounded` | Usable in synthesis and answers, **must** include an explicit inline or footer disclosure that the claim is agent-grounded against `[[Source]]` and not yet human-reviewed. |
+| `unverified` | **Never** present as established truth. Either verify against its `## Citations` / `sources/` first, or mark explicitly as an unverified extract. |
+| `stale` | Do not present as current established knowledge. **Must** re-verify against the superseding source or host decision record before use, or warn the user explicitly that the claim is stale. |
+| `disputed` or `open_contradictions > 0` | Expose both conflicting claims with their sources; **never** silently pick one side as settled. |
+| `superseded` | Follow `superseded_by:` for current state; cite only when discussing historical state explicitly. |
+
+### Retrieval Tools
+
+- **Topic search:** `search(query=..., exclude_paths=["<wiki_root_prefix>archive/"], frontmatter_filters=[{"key": "type", "value": "fact"}])`. Omit the filter to include `raw` notes too.
 - **Live Knowledge view:** `query_base(path="<wiki_root_prefix>Knowledge <X>.base", view="Review Queue" | "Facts" | "Masterdata")`.
 - **Similar notes:** `find_similar(path=...)` to find earlier notes of the same shape.
 - **Graph and citation chains:** `get_links(path, direction="outgoing" | "incoming")` and `get_related_notes(path=...)`.

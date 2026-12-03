@@ -65,7 +65,7 @@ One entity, one note. Decide in this order and stop at the first match:
 
 Contact details for one institution are often scattered. Harvest all of them before writing. Derive the person list from evidence, not from a guessed role: signature blocks and contract parties show who actually holds which role.
 
-1. **Vault sweep:** search the project for the institution name and role keywords. Signature blocks in e-mail or transcript sources carry per-person direct dials, mobile numbers, and fax numbers. Contracts in `sources/raw/documents/` carry the postal address and the designated channel. Invoice footers carry the billing contact.
+1. **Vault sweep:** search the project for the institution name and role keywords. Signature blocks in `sources/communication/` e-mail or transcript sources carry per-person direct dials, mobile numbers, and fax numbers. Contracts in `sources/documents/` carry the postal address and the designated channel. Invoice footers carry the billing contact.
 2. **Correspondence sweep (only when the host provides a correspondence capability):** search by domain (`from:<domain> OR to:<domain>`) and mine signature blocks. They are often the only source for per-person direct lines.
 3. **One line per person:** `role — Name — ☎ … · Mobile … · Fax … · ✉ …`, with labels in the area language. Lead the entry with the accepted channel. Keep the central number and postal address on the institution line.
 
@@ -77,7 +77,7 @@ Contact details for one institution are often scattered. Harvest all of them bef
 | Status ("not yet decided", "still missing") | The host workflow record |
 | A task ("keys have to be returned") | The host task system |
 | History (a "done" list, old values) | Nowhere. Replace with the current value |
-| A document (power of attorney, contract, letter, e-mail) | `sources/raw/documents/` (as `document`) or the host's communication intake |
+| A document (power of attorney, contract, letter, e-mail) | `sources/documents/` or `sources/communication/` (`type: raw`) |
 
 ## Project Ownership and Validation
 

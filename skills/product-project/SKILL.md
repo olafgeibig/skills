@@ -1,7 +1,7 @@
 ---
 name: product-project
 description: "Use when running a product project on Cases and Backlog."
-version: "2.1.0"
+version: "2.2.0"
 author: Olaf Geibig
 license: MIT
 metadata:
@@ -23,9 +23,9 @@ metadata:
 
 # Product Project
 
-Projekttyp `product-project`, Containertyp `vault`, under `projects/<x>/`. The skill owns the product workflow: Cases, artifacts (CON, EVA, SPEC, general), optional Epic hubs, the vault-hosted Backlog, Product Gate-A triggers, and the Product Workflow Lint. It composes the `project-wiki` companion for `sources/` and `knowledge/`.
+Projekttyp `product-project`, Containertyp `vault`, under `projects/<x>/`. The skill owns the product workflow: Cases, artifacts (CON, EVA, SPEC, general), optional Epic hubs, the vault-hosted Backlog, Product readiness triggers, and the Product Workflow Lint. It composes the `project-wiki` companion for `sources/` and `knowledge/`.
 
-Project setup and Projektform belong to `hermes-projects`; generic note mechanics belong to `vault-ops`; TurboVault calls belong to `turbovault-use`. Always read the project's `AGENTS.md` on entry: `case_prefix`, language, `wiki_root`, `entry_hub`, `exclude_subpaths`, the `dossiers` flag, and communication intake.
+Project setup and Projektform belong to `hermes-projects`; generic note mechanics belong to `vault-ops`; TurboVault calls belong to `turbovault-use`. Always read the project's `AGENTS.md` on entry: `case_prefix`, language, `wiki_root`, `entry_hub`, `exclude_subpaths`, and the `dossiers` flag.
 
 ## When to Use
 
@@ -43,11 +43,11 @@ Mandatory skills in `AGENTS.md`: `hermes-projects`, `product-project`, `project-
 
 | Owner | Scope |
 |---|---|
-| `project-wiki` | `sources/raw/{documents,articles,papers}/`, `sources/derived/`, `knowledge/` (facts, masterdata, `Knowledge <X>.base`), wiki-side `inbox/` routing, Gate B, grounding, Core Wiki Lint, archive isolation |
-| `product-project` | `cases/` (hubs, `activities/`, `artifacts/`), `backlog/`, `Tasks <X>.md`, `Chronology <X>.md`, opt-in `dossiers/` (Epic hubs), opt-in `sources/raw/communication/` (`case_id` required), Product Gate-A triggers, Product Workflow Lint |
+| `project-wiki` | `sources/{documents,communication,online,braindumps}/` (`type: raw`, zero `case_id:`), `knowledge/` (facts, masterdata, `Knowledge <X>.base`), 3-layer Triage → Sinks base routing, Tier-2 grounding, single human review gate, retrieval trust grading, Core Wiki Lint, archive isolation |
+| `product-project` | `cases/` (hubs, `activities/`, `artifacts/`), `backlog/`, `Tasks <X>.md`, `Chronology <X>.md`, opt-in `dossiers/` (Epic hubs), Case link-on-ingest for `sources/communication/`, Product readiness triggers, Product Workflow Lint |
 
-- `inbox/` drops for wiki targets are routed by `project-wiki`. Case, Epic, communication, and backlog items are routed to this skill.
-- `exclude_subpaths` in `AGENTS.md` lists `backlog/` and `cases/`, plus `dossiers/` when enabled and `sources/raw/communication/` when communication intake is enabled. Core Wiki Lint then skips those paths.
+- `inbox/` drops follow `project-wiki`'s 3-layer **Triage → Sinks** contract: Layer-1 wiki targets are routed by `project-wiki`, Layer-2 workflow sinks (`cases/`, `dossiers/`, `backlog/`) by this skill, and Layer-3 Delta Sinks per `Project AGENTS.md`.
+- `exclude_subpaths` in `AGENTS.md` lists `backlog/` and `cases/`, plus `dossiers/` when enabled (`sources/communication/` is owned by `project-wiki` and is never excluded). Core Wiki Lint then skips those workflow paths.
 - Binding parameters are `wiki_root` (for example `projects/<x>/`), `entry_hub` (`+<X>`, the note name without `.md`), and `exclude_subpaths`. The `wiki_root_prefix` is derived from `wiki_root`.
 
 ## Directory Structure
@@ -83,31 +83,31 @@ Standing collection Cases (for example `Chores and Maintenance`, `Bugs and Fixes
 
 Rules 1–6 and 11 (calibrated review gate, `## Citations`, primary-evidence verification, raw immutability, master data, archive isolation) belong to `project-wiki` and apply here unchanged. This skill owns Rules 7–10.
 
-7. **Concise completion replies & solution-free Cases.** Keep Case hubs slim: problem, motivation, criteria, Log, deliverables, and task links. Solution design lives in CON, EVA, and SPEC artifacts. A completion reply names the Case and the requested artifact, their lifecycle and review status, and the next decision. It leaves file inventories and check-by-check output in the notes unless asked. It separates structural checks performed, grounding (`project-wiki` Tier-2), and human approval. A draft neither approves its recommendations nor authorizes implementation.
+7. **Concise completion replies, review disposition & solution-free Cases.** Keep Case hubs slim: problem, motivation, criteria, Log, deliverables, and task links. Solution design lives in CON, EVA, and SPEC artifacts. A completion reply names the Case and the requested artifact, their lifecycle and review status, and the next decision. It leaves file inventories and check-by-check output in the notes unless asked. It separates structural checks performed, grounding (`project-wiki` Tier-2), and human approval. A draft neither approves its recommendations nor authorizes implementation. Record an explicit disposition (accepted, deferred, rejected) for every review finding; check for baseline drift against current files before revising; re-review does not substitute for fixing a defect, and a smoke test does not substitute for a full lint.
 
 8. **Backlog write-ownership & Epic milestones.** Every change under `backlog/` runs through the `backlog` CLI. TurboVault `write_note`, `edit_note`, `update_frontmatter`, and `move_note` never target backlog files; passive link updates triggered by moving a vault note are safe. With `dossiers` enabled, each Epic maps to exactly one milestone carrying the Epic's title. Milestone IDs are auto-assigned and never hand-edited. `--modified-file` holds project-relative paths inside `projects/<x>/` (for example `cases/artifacts/<file>.md`), never absolute paths or `..`. The flag replaces the whole list; preserve existing entries when adding outputs. Unreviewed proposals are staged with `backlog draft create` (`DRAFT-xxx`) and promoted by their draft ID.
 
-9. **Epistemic state survives migration; rollouts are tracked separately; labels stay minimal.** A migration changes schema and path, not review state. Preserve `reviewed_on:` and artifact maturity. Never infer `reviewed` or `final` from age, from a closed parent Case, or from migration approval; list uncertain mappings for the user. A released skill is not an adopted one: retain live-project rollout tasks and name the target baseline. Register only the `step:*` labels plus the project's own workstream labels, and keep ordinary work unlabelled. Step labels are mutually exclusive.
+9. **Epistemic state survives migration; rollouts are tracked separately; labels stay minimal.** A migration changes schema and path, not review state. Preserve `reviewed_on:` and artifact maturity. Never infer `reviewed` or `final` from age, from a closed parent Case, or from migration approval; list uncertain mappings for the user. A released skill is not an adopted one: retain live-project rollout tasks and name the target baseline. Register only the `step:*` labels, the skill-owned `fact-review` label (for bundled unmilestoned `--type task` review tickets from `project-wiki`'s Review-Escalation Hook), and the project's own workstream labels; keep ordinary work unlabelled. Step labels are mutually exclusive.
 
-10. **Closed Cases, rejected Cases, and archived Epics stay link-safe.** Never move a `closed` or `rejected` Case, its artifacts, its activities, or its communication notes into `archive/`. An archived Epic stays in `dossiers/` while any Case links it, and moves only at zero inbound links. A milestone is archived only when its Epic is archived and every ticket in it is `Done`.
+10. **Closed Cases, rejected Cases, and archived Epics stay link-safe.** Never move a `closed` or `rejected` Case, its artifacts, or its activities into `archive/` (and `project-wiki` Hard Rule 5 forbids archiving any `sources/` note, including `sources/communication/`). An archived Epic stays in `dossiers/` while any Case links it, and moves only at zero inbound links. A milestone is archived only when its Epic is archived and every ticket in it is `Done`.
 
-## Gate-A Triggers (Product)
+## Readiness Triggers (Product)
 
-- A normative decision (an ADR in `backlog/decisions/`, or a CON `## Decisions Resolved` entry) becomes a promotion candidate at `decided` or user acceptance.
+- A normative decision (an ADR in `backlog/decisions/`, or a CON `## Decisions Resolved` entry) becomes a compile candidate at `decided` or user acceptance.
 - Realized behaviour becomes a candidate only when its implementing ticket reaches **`Done`**. A planned SPEC never qualifies.
 - The Case-Close audit covers every candidate once.
-- Hand each candidate, with its citations, to `project-wiki` for the Gate-A blocker filter, the 4-way Delta-Compile, and Gate B. This skill decides *when* knowledge may graduate. `project-wiki` decides *whether* it is admitted and approves it.
+- Hand each candidate, with its citations, to `project-wiki` for the blocker filter, 4-way Delta-Compile, Tier-2 grounding (`unverified → grounded`), and single human review gate (`grounded → reviewed`). This skill decides *when* knowledge is ready; `project-wiki` compiles, grounds, and gates human approval.
 
 ## Workflows
 
 | Task | Reference |
 |---|---|
 | Set up, adopt, migrate, or onboard Knowledge | `references/init-project.md` |
-| Open, shape, log, and close Cases; author artifacts; communication intake; Gate-A triggers | `references/case-and-product-workflow.md` |
-| Ticket types, Epic milestones, step labels, drafts, decisions, digest | `references/backlog.md` |
+| Open, shape, log, and close Cases; author artifacts; communication link-on-ingest; readiness triggers | `references/case-and-product-workflow.md` |
+| Ticket types, Epic milestones, step labels, `fact-review`, drafts, decisions, digest | `references/backlog.md` |
 | Product Workflow Lint, Check 2b, constraint checks | `references/verify-and-lint.md` |
 
-Templates live in `assets/`: `project-AGENTS.md`, `template-dossier.md` (Epic), `template-case.md`, `template-artifact.md`, `template-concept.md`, `template-evaluation.md`, `template-spec.md`, `template-activity.md`, `template-utility.md`, `template-communication.md`. Read the matching template before creating a note.
+Templates live in `assets/`: `project-AGENTS.md`, `template-dossier.md` (Epic), `template-case.md`, `template-artifact.md`, `template-concept.md`, `template-evaluation.md`, `template-spec.md`, `template-activity.md`, `template-utility.md`. Communication notes use `project-wiki`'s `template-raw.md` (`raw_type: communication`). Read the matching template before creating a note.
 
 Scripts live in `scripts/`: `render_tasks_digest.py` renders the digest (Epic groups, Type and Step columns). Run `python3 scripts/test_render_tasks_digest.py` after changing it.
 

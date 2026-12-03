@@ -66,7 +66,7 @@ The vault sits **beside** the workdir (two independent paths) or **inside** it (
 | `authoring-project` | `workdir` | `authoring-project` |
 | `cs-project` | `workdir` (Projektform `hybrid`: repository plus embedded `csl/` vault as its own subdirectory) | `cs-project` for the project; `csl-vault` for the embedded vault only |
 
-A **composed companion skill** is not a row in this table: it is substrate a `Projektskill` composes, never a `Projekttyp`. `project-wiki` supplies the epistemic core (`sources/`, `knowledge/`, two-gate promotion, grounding, core wiki lint) to `dossier-project` and `product-project` and is portable to `cs-project`; `csl-vault` supplies the embedded-vault lifecycle to `cs-project`. The project manual lists both the `Projektskill` and its composed companion skill(s) under `Mandatory skills`.
+A **composed companion skill** is not a row in this table: it is substrate a `Projektskill` composes, never a `Projekttyp`. `project-wiki` supplies the epistemic core (`sources/`, `knowledge/`, grounding, trust grading, core wiki lint) to `dossier-project` and `product-project` and is portable to `cs-project`; `csl-vault` supplies the embedded-vault lifecycle to `cs-project`. The project manual lists both the `Projektskill` and its composed companion skill(s) under `Mandatory skills`.
 
 A project's own vault lives in a **subdirectory** of the workdir and is **unregistered by default**: without registration it has no TurboVault audit, rollback or drift check, so its own version control is the safety net. Never apply the notes vault's types (`zettel`, `article`, …) inside it, and never translate its notes across the boundary except at publication.
 

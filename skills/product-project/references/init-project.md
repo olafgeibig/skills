@@ -8,7 +8,7 @@ Preconditions: `Projektform: vault`, `Containertyp: vault`, the vault is registe
 
 1. Confirm the vault and target path `projects/<x>/` via `turbovault-use` (`list_vaults`, `get_vault_context`). Verify that the root `AGENTS.md` lets a Projektskill define project-local `type:` values.
 2. Choose a `case_prefix` (2–5 uppercase ASCII letters, unique across the vault, e.g. `EKB`). `Backlog.md` appends `T` to form the task prefix. Confirm the documentation language under the vault language policy (YAML keys and values stay English).
-3. Decide the opt-in modules in `AGENTS.md`: `dossiers` (Epic hubs, default `disabled`) and communication intake (`sources/raw/communication/`, default `disabled`).
+3. Decide the opt-in module in `AGENTS.md`: `dossiers` (Epic hubs, default `disabled`). Communication intake (`sources/communication/`) is owned by `project-wiki`.
 4. Bind `project-wiki` in `AGENTS.md` `## Setup`: `wiki_root: projects/<x>/`, `entry_hub: +<X>` (without `.md`), and `exclude_subpaths` (§2).
 5. Create the root files:
    - `projects/<x>/AGENTS.md` from `assets/project-AGENTS.md`.
@@ -32,12 +32,10 @@ wiki_root: projects/<x>/            (wiki_root_prefix is derived from it)
 entry_hub: +<X>
 exclude_subpaths: [backlog/, cases/]
   + dossiers/                       when dossiers: enabled
-  + sources/raw/communication/      when communication intake is enabled
 dossiers: disabled | enabled
 ```
 
-- `project-wiki` owns `sources/` and `knowledge/`. Its Core lint skips every `exclude_subpaths` entry, so the Case and backlog content is never linted against wiki rules.
-- The `sources/raw/communication/` entry stays in `exclude_subpaths` for as long as its `case_id:` rules are not yet unified with the wiki core. Remove it only after that unification is approved.
+- `project-wiki` owns `sources/` (including `sources/communication/`) and `knowledge/`. Its Core lint skips every `exclude_subpaths` entry, so the Case and backlog content is never linted against wiki rules.
 
 ## 3. Adopt a `flat` Project
 
@@ -79,8 +77,8 @@ Read-only assessment first. Use a single flat inventory, then read every suspect
 2. **Dossiers → Epics.** Keep `dossiers/` notes only when Epics are used. Then set `type: dossier` and the statuses `active | archived`, and move each Epic's `## Cases` into `### Active`, `### Draft`, `### Closed`.
 3. **Milestones.** Current milestones named `<CASE-ID> <Title>` do not render as Epics. Re-assign each open ticket to its Epic milestone (`backlog task edit <ID> -m "<Epic Title>"`) or leave it unmilestoned (Maintenance). Archive an old Case milestone (`backlog milestone archive`) only after all its tickets are re-linked. Never edit `backlog/` files through TurboVault.
 4. **Ticket types.** Every ticket gets `--type` (`feature | enhancement | chore | bug | task`). Map by its existing kind and list the ambiguous ones for approval.
-5. **Labels.** The Product Flow uses only `step:*` labels and the project's registered workstream labels. Dossier-specific context labels (`@waiting`, `@check`, `@phone`, location tags) are not part of this flow. Keep one only when the project declares it in `AGENTS.md`, and put the rest on the approval list.
-6. **Modules.** `correspondence` and `document-review` belong to `dossier-project`. Keep `sources/raw/communication/` only under the §4 rules of the communication intake, and list it in `exclude_subpaths`.
+5. **Labels.** The Product Flow uses only `step:*` labels, the skill-owned `fact-review` label, and the project's registered workstream labels. Dossier-specific context labels (`@waiting`, `@check`, `@phone`, location tags) are not part of this flow. Keep one only when the project declares it in `AGENTS.md`, and put the rest on the approval list.
+6. **Modules.** `correspondence` and `document-review` belong to `dossier-project`. Any legacy communication notes move to `sources/communication/` (`project-wiki` `type: raw`, zero `case_id:`) with immediate Case link-on-ingest.
 7. **Case status.** `done` → `closed` (if still present); `case_kind:` removed.
 8. **Digest and Chronology.** Replace `Tasks <X>.md` with the product renderer output; keep `Chronology <X>.md` as is.
 9. Run the Product Workflow Lint and `project-wiki` Core Wiki Lint, then compare broken-link pairs against the baseline and hand over for inspection.
@@ -89,9 +87,9 @@ Read-only assessment first. Use a single flat inventory, then read every suspect
 
 For sparse projects, start with a structured interview using `grill-me`: product purpose, domain rules and constraints, people, systems, schedules, and glossary (for `knowledge/masterdata/`, via `project-wiki`), and the current solution state. Then:
 
-1. Optionally scan baseline documents in `sources/raw/documents/` (`project-wiki`).
-2. Record the interview synthesis in `sources/derived/` through `project-wiki` when it is large or multi-topic.
-3. Compile initial facts as `draft` through `project-wiki`, then present them for review.
+1. Optionally scan baseline documents in `sources/documents/` (`project-wiki`, `type: raw`, `raw_type: document`).
+2. Record the raw `grill-me` interview protocol in `sources/braindumps/` (`project-wiki`, `type: raw`, `raw_type: braindump`, `source_kind: grill-me`) when preserving verbatim context.
+3. Compile initial facts as `unverified` through `project-wiki`, run Tier-2 grounding (`unverified → grounded`), then present them for human review (`grounded → reviewed`).
 4. Create the first Cases (`open`) for the agreed problems. Create Epics only when `dossiers` is enabled and the user agrees.
 
 ## 7. External Integration (e.g. a `cs-project`)

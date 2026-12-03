@@ -37,7 +37,7 @@ topics:
 
 ## Grundlagenwissen
 
-<!-- Kuratierte N:M-Links zu `knowledge/facts/`, `sources/derived/` und zugehörigen `knowledge/masterdata/`. -->
+<!-- Kuratierte N:M-Links zu `knowledge/facts/` und zugehörigen `knowledge/masterdata/`. -->
 
 ## Dokumente
 

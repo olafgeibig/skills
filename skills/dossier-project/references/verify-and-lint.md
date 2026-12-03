@@ -1,8 +1,8 @@
 # Dossier Workflow Lint (TurboVault-Native)
 
-Use this reference to verify a dossier-project's workflow layer: `cases/`, `dossiers/`, `sources/raw/communication/`, Case ↔ Child links, Case ↔ Dossier symmetry, the backlog boundary, and the checkbox sweep.
+Use this reference to verify a dossier-project's workflow layer: `cases/`, `dossiers/`, Case ↔ Child links, `sources/communication/` Case link-on-ingest, Case ↔ Dossier symmetry, the backlog boundary, and the checkbox sweep.
 
-**Not in this file:** the Core Wiki Lint for `inbox/`, `sources/`, `knowledge/`, and `Knowledge <X>.base`, the HeadingRef and basename checks, and the Tier-1/Tier-2 grounding protocol. Those belong to project-wiki's `verify-and-lint.md`. Run both and report them separately.
+**Not in this file:** the Core Wiki Lint for `inbox/`, `sources/` (including `sources/communication/` schema and zero `case_id:`), `knowledge/`, and `Knowledge <X>.base`, the HeadingRef and basename checks, and the Tier-1/Tier-2 grounding protocol. Those belong to `project-wiki`'s `verify-and-lint.md`. Run both and report them separately.
 
 ## 0. Rules for every query
 
@@ -17,8 +17,7 @@ Use this reference to verify a dossier-project's workflow layer: `cases/`, `doss
 ```sql
 SELECT path, type FROM files
 WHERE (path LIKE 'projects/<x>/cases/%'
-    OR path LIKE 'projects/<x>/dossiers/%'
-    OR path LIKE 'projects/<x>/sources/raw/communication/%')
+    OR path LIKE 'projects/<x>/dossiers/%')
   AND path NOT LIKE 'projects/<x>/archive/%'
   AND COALESCE(type, '') = ''
 ```
@@ -28,8 +27,7 @@ Expect 0 rows. A hit usually means an unquoted `: ` in a scalar, so TurboVault d
 ```sql
 SELECT path, type, status, case_id, sources FROM files
 WHERE (path LIKE 'projects/<x>/cases/%'
-    OR path LIKE 'projects/<x>/dossiers/%'
-    OR path LIKE 'projects/<x>/sources/raw/communication/%')
+    OR path LIKE 'projects/<x>/dossiers/%')
   AND path NOT LIKE 'projects/<x>/archive/%'
 ORDER BY path
 ```
@@ -38,7 +36,6 @@ Expect the following, and **zero** rows where `sources IS NOT NULL`:
 - `cases/activities/` → `extract | research | analysis | note`, `<CASE-ID> YYYY-MM-DD <Title>.md`.
 - `cases/artifacts/` → `artifact`, `<CASE-ID> <Title>.md`, with no `Draft`, `Entwurf`, `WIP`, or `Final` tokens in the filename.
 - `dossiers/` → `dossier`, `<Title>.md` with no ID prefix.
-- `sources/raw/communication/` → `document | transcript`, `YYYY-MM-DD <Title>.md` with no `<CASE-ID>` prefix.
 
 ### W3 — Identifiers
 ```sql
@@ -50,16 +47,17 @@ WHERE path LIKE 'projects/<x>/%'
     OR (path LIKE 'projects/<x>/dossiers/%' AND case_id IS NOT NULL))
 ```
 Expect 0 rows (`dossier_id:` is absent everywhere, `case_id:` is absent in `dossiers/`). Then:
-- `COALESCE(case_id, '') = ''` on `cases/` and `sources/raw/communication/` → 0 rows.
+- `COALESCE(case_id, '') = ''` on `cases/` → 0 rows.
 - Duplicate `case_id` among `type = 'case'` hubs → 0 rows (`GROUP BY case_id HAVING COUNT(*) > 1`).
 
-### W4 — Completeness, backlinks & N:M symmetry
+### W4 — Completeness, backlinks, communication links & N:M symmetry
 For every hub from `SELECT path, case_id, status, topics FROM files WHERE path LIKE 'projects/<x>/cases/%' AND path NOT LIKE 'projects/<x>/archive/%' AND type = 'case'`:
-- **Case → Child (outgoing):** Children = `SELECT path FROM files WHERE … AND case_id = '<ID>' AND type != 'case'`. Assert `children ⊆ get_links(case_path, direction="outgoing")`.
+- **Case → Child (outgoing):** Children = `SELECT path FROM files WHERE path LIKE 'projects/<x>/cases/%' AND path NOT LIKE 'projects/<x>/archive/%' AND case_id = '<ID>' AND type != 'case'`. Assert `children ⊆ get_links(case_path, direction="outgoing")`.
 - **Child → Case (incoming):** Assert `children ⊆ get_links(case_path, direction="incoming")`. Inspect each missing child's pointer or `topics:`.
 - **N:M Case ↔ Dossier:** `topics_dossiers` (dossier wikilinks in `topics:`) must be non-empty, and must equal `in_dossiers` = incoming links from `projects/<x>/dossiers/`. Confirm each dossier lists the case under `## Cases` / `## Fälle` with a section-scoped `read_note(heading_equals=...)`.
+- **Communication link-on-ingest:** Query `SELECT path FROM files WHERE path LIKE 'projects/<x>/sources/communication/%' AND path NOT LIKE 'projects/<x>/archive/%'`. Whenever this returns ≥ 1 row (else `not applicable`), assert via `links` / `get_links(path, direction="incoming")` that each note has ≥ 1 active incoming link with `source LIKE 'projects/<x>/cases/%'` OR `source = 'projects/<x>/+<X>.md'`.
 
-Report the outgoing check, the incoming check, and the N:M check as separate results.
+Report the outgoing check, the incoming check, the N:M check, and the communication link check as separate results.
 
 ### W5 — Enums, gates, cascades & Check 2b
 
@@ -68,7 +66,6 @@ Report the outgoing check, the incoming check, and the N:M check as separate res
   - Activity: `current | superseded`.
   - Artifact: `draft | reviewed | final | superseded`.
   - Dossier: `active | archived`.
-  - Communication: `raw | incomplete`.
 
   Query each `type` for `COALESCE(status, '')` outside its enum. Expect 0 rows.
 - **Gates:** `COALESCE(status, '') = 'reviewed' AND COALESCE(reviewed_on, '') = ''` → 0 rows. `COALESCE(status, '') = 'superseded' AND COALESCE(superseded_by, '') = ''` on activities and artifacts → 0 rows. `case_kind IS NOT NULL` → 0 rows.
@@ -87,12 +84,12 @@ Report the outgoing check, the incoming check, and the N:M check as separate res
 3. Confirm that `Tasks <X>.md` (or `Aufgaben <X>.md`) is a rendered digest with zero `- [ ]` and that `Chronologie <X>.md` holds no tasks.
 
 ### W7 — Archive boundary for the workflow layer
-- `closed` and `rejected` cases, and every `sources/raw/communication/` note, are **not** under `archive/`: `SELECT path FROM files WHERE path LIKE 'projects/<x>/archive/%' AND (type = 'case' OR path LIKE '%/sources/raw/communication/%')` → 0 rows.
+- `closed` and `rejected` cases are **not** under `archive/`: `SELECT path FROM files WHERE path LIKE 'projects/<x>/archive/%' AND type = 'case'` → 0 rows.
 - Every `status: archived` dossier with closed or rejected case links remains in `dossiers/`.
-- Archive isolation for the rest of the project (zero active inbound links into `archive/`) is project-wiki's archive check.
+- Non-archival of `sources/` (including `sources/communication/`) and archive isolation for the rest of the project (zero active inbound links into `archive/`) are enforced by `project-wiki` Hard Rule 5 and Core Check 10.
 
 ### W8 — Graph (workflow subset)
-Page through `graph_report(kind="broken_links")` and keep the rows whose source sits in `cases/`, `dossiers/`, `sources/raw/communication/`, or `Tasks`/`Chronologie`. The full report belongs to project-wiki Core Check 12.
+Page through `graph_report(kind="broken_links")` and keep the rows whose source sits in `cases/`, `dossiers/`, or `Tasks`/`Chronologie`. The full report (including `sources/`) belongs to `project-wiki` Core Check 12.
 
 ### W9 — Constraint check (`mode: constraints`, on demand)
 Verifies a case's numbered `## Goal & Acceptance Criteria` item by item. Default: a Tier-1 table in chat (`Item | Verdict | Evidence`). Tier-2 verifier subagent only when the user asks for it. Verdicts are strictly `true`, `false`, or `null`, and `null` is never turned into `false` by absence of search hits. Persist the result as a compact `## Verification` table directly after `## Goal & Acceptance Criteria` in the case hub, only if asked.
@@ -103,7 +100,7 @@ Tier-2 grounding for `cases/artifacts/` before `draft → reviewed` or dispatch,
 
 ## 3. Legacy exceptions
 
-For a `v3.0.x` project without `backlog: enabled` (see `references/init-project.md` §1), the following are **known legacy exceptions**: in-vault `- [ ]` tasks in `cases/`, the `Aufgaben <X>.md` task hub, and the absence of `backlog/`. Report them as `not applicable (legacy v3.0.x guard)`, never as `failed`, until the approved migration runs. W1, W2, W3, W4, W7, and W8 still apply. In W5 the enum, gate, and blocked-case checks still apply, but Check 2b is not applicable without `backlog/decisions/`. W6 (checkbox sweep & backlog boundary) and W9 (on demand) are suspended.
+For a `v3.0.x` project without `backlog: enabled` (see `references/init-project.md` §1, e.g. `whv`), the following are **known legacy exceptions** across both Host and Core Wiki Lint: in-vault `- [ ]` tasks in `cases/`, the `Aufgaben <X>.md` task hub, the absence of `backlog/`, and unmigrated `sources/raw/` (including `sources/raw/communication/` with `case_id:`), `sources/derived/`, `type: document | transcript`, and `status: draft` facts. Report them as `not applicable (legacy v3.0.x guard)` / `known legacy exceptions`, never as `failed`, until the approved combined `EKB-012 + EKB-007` migration runs. W1, W2, W3, W4, W7, and W8 still apply. In W5 the enum, gate, and blocked-case checks still apply, but Check 2b is not applicable without `backlog/decisions/`. W6 (checkbox sweep & backlog boundary) and W9 (on demand) are suspended.
 
 ## 4. Completion reporting
 

@@ -13,14 +13,14 @@ For these projects, until the approved combined `EKB-012 + EKB-007` migration ru
 3. **No rollout on the side:** Do **not** initialize `backlog/`, do **not** rewrite `AGENTS.md`, and do **not** render a Backlog digest over the legacy `Aufgaben <X>.md`, until the approved combined migration runs (§4.1).
 4. Dossier and case work otherwise follows `SKILL.md` and `references/case-and-dossier-workflow.md`. Read-only assessments are always allowed.
 
-## 2. Set Up a New `dossier-project` (v4.0.0)
+## 2. Set Up a New `dossier-project` (v4.1.0)
 
 Preconditions: `Projektform: vault`, `Containertyp: vault`; the vault is registered in TurboVault and its root `AGENTS.md` is read.
 
 1. Confirm the active vault and target path `projects/<x>/` with `turbovault-use` (`list_vaults`, `get_vault_context`). Check that the vault root `AGENTS.md` lets a Projektskill define project-local `type:` values.
 2. Choose a `case_prefix`: 2–5 ASCII letters, unique across the vault's projects (e.g. `ERBDI`, `WHV`). Backlog appends `T`. Confirm the documentation language per the vault language policy (YAML schema keys and values stay English).
 3. Create the root files:
-   - `projects/<x>/AGENTS.md` from `assets/project-AGENTS.md`. Declare `Projektform: vault`, `Containertyp: vault`, `Projekttyp: dossier-project`, `case_prefix`, `wiki_root`, `entry_hub`, `exclude_subpaths: [backlog/, cases/, dossiers/, sources/raw/communication/]`, `dossiers: enabled`, `backlog: enabled`, the correspondence and document-review opt-ins, language, original storage per machine (if any), and the Mandatory skills `hermes-projects`, `dossier-project`, `project-wiki`, `vault-ops`, `turbovault-use`.
+   - `projects/<x>/AGENTS.md` from `assets/project-AGENTS.md`. Declare `Projektform: vault`, `Containertyp: vault`, `Projekttyp: dossier-project`, `case_prefix`, `wiki_root`, `entry_hub`, `exclude_subpaths: [backlog/, cases/, dossiers/]`, `dossiers: enabled`, `backlog: enabled`, the correspondence and document-review opt-ins, language, original storage per machine (if any), and the Mandatory skills `hermes-projects`, `dossier-project`, `project-wiki`, `vault-ops`, `turbovault-use`.
    - `projects/<x>/+<X>.md`: entry hub with `type: moc`. Start from the `project-wiki` MoC template and add `## Dossiers`, `## Cases` (Active, Draft, Closed), and `## Knowledge` sections.
    - `projects/<x>/Chronology <X>.md` (DE: `Chronologie <X>.md`) from `assets/template-utility.md`. Leave it hand-written and newest first; do not pre-fill it with a setup line.
    - `projects/<x>/Knowledge <X>.base` from the `project-wiki` Base template, with `wiki_root_prefix` set to `projects/<x>/`.
@@ -43,20 +43,20 @@ Follow `hermes-projects` adoption rules. Never restructure existing notes withou
 
 Any migration assessment is **strictly read-only** until the user approves the exact mapping. Migrations run as the approved combined `EKB-012 + EKB-007` baseline, not as separate per-project rollouts.
 
-### 4.1 `dossier-project v3.0.x → v4.0.0` (legacy projects, e.g. `whv`)
+### 4.1 `dossier-project v3.0.x → v4.1.0` (legacy projects, e.g. `whv`)
 
-1. **AGENTS.md:** Keep `Projekttyp: dossier-project`. Add `project-wiki` to `Mandatory skills`. Add `wiki_root`, `entry_hub`, `exclude_subpaths: [backlog/, cases/, dossiers/, sources/raw/communication/]`, and `backlog: enabled`. Keep the hermes-projects five-section shape; inventories nest as `###` under `## Setup`.
+1. **AGENTS.md:** Keep `Projekttyp: dossier-project`. Add `project-wiki` to `Mandatory skills`. Add `wiki_root`, `entry_hub`, `exclude_subpaths: [backlog/, cases/, dossiers/]`, and `backlog: enabled`. Keep the `hermes-projects` five-section shape; inventories nest as `###` under `## Setup`.
 2. **Backlog:** Initialize `backlog/` (§2 step 4). Create one milestone per active, open, or blocked case. Migrate open in-vault `- [ ]` tasks from `cases/*.md` into `backlog/` with `-m "<CASE-ID> <Title>"` and `--doc`, and link each task once to exactly one case. Remove the migrated checkboxes from `cases/*.md`. Replace `Aufgaben <X>.md` with the rendered digest.
-3. **Sources and knowledge:** Apply the project-wiki migration (`sources/` and `knowledge/`, including removal of `case_id:` from raw and derived notes and the legacy `KB Log` location) as part of the same approved change, under project-wiki's rules.
+3. **Sources and knowledge:** Apply the `project-wiki` `v2.0.0` migration (`sources/` flattened to `{documents,communication,online,braindumps}/` with `type: raw` and zero `case_id:`, retirement of legacy derived notes into `knowledge/facts/` or `cases/activities/`, and `knowledge/` updates) as part of the same approved change, under `project-wiki`'s rules.
 4. **Conformity:** Quote every YAML scalar containing `: `. Remove `dossier_id:` everywhere. Replace list-valued `cases:`, `dossier:`, and `sources:` frontmatter with scalar `case_id:` and `topics:` dossier wikilinks. Convert trailing `Quellen:` footers to `## Quellen` / `## Citations`.
 5. **Verification:** Run the Workflow Lint and the Core Wiki Lint, confirm zero newly broken links across all `graph_report` pages, and hand over for an inspection round.
 
 ### 4.2 `knowledge-project → dossier-project` (e.g. `erbe-dieter`)
 
-1. **AGENTS.md:** Switch `Projekttyp` to `dossier-project`. Set `Mandatory skills` to `hermes-projects`, `dossier-project`, `project-wiki`, `vault-ops`, `turbovault-use`. Declare `wiki_root`, `entry_hub`, `exclude_subpaths: [backlog/, cases/, dossiers/, sources/raw/communication/]`, `dossiers: enabled`, and `backlog: enabled`.
+1. **AGENTS.md:** Switch `Projekttyp` to `dossier-project`. Set `Mandatory skills` to `hermes-projects`, `dossier-project`, `project-wiki`, `vault-ops`, `turbovault-use`. Declare `wiki_root`, `entry_hub`, `exclude_subpaths: [backlog/, cases/, dossiers/]`, `dossiers: enabled`, and `backlog: enabled`.
 2. **Backlog:** Same as §4.1 step 2. A `knowledge-project` already has `backlog/`; check it against `references/backlog.md` (prefix, milestones per case, no checkboxes outside `backlog/`).
-3. **Project-wiki side:** Remove `scope:` from `knowledge/facts/` and from the Knowledge Base view. Map `masterdata.class` to the project-wiki enum (`contact | asset | system | schedule | glossary`; `people` → `contact`).
-4. **Case side:** Map `status: done` to `closed`. Remove `case_kind:` if present. Keep `rejected` as is. Move any `sources/raw/communication/` notes without changing their `case_id`.
+3. **Project-wiki side:** Remove `scope:` from `knowledge/facts/` and from the Knowledge Base view. Map `masterdata.class` to the `project-wiki` enum (`contact | asset | system | schedule | glossary`; `people` → `contact`). Flatten `sources/` to `{documents,communication,online,braindumps}/` (`type: raw`, zero `case_id:`).
+4. **Case side:** Map `status: done` to `closed`. Remove `case_kind:` if present. Keep `rejected` as is. Move legacy communication notes to `sources/communication/`, drop `case_id:`, and ensure every note has ≥ 1 active Case link-on-ingest (`## Log` or `cases/activities/`).
 5. Verify with the Workflow Lint and the Core Wiki Lint, then hand over for user inspection.
 
 ### 4.3 Per-note mapping rules (apply to both migrations)
@@ -77,7 +77,7 @@ Any migration assessment is **strictly read-only** until the user approves the e
 When starting a dossier-project with sparse documentation:
 
 1. Run a structured interview with the `grill-me` skill covering the real-world affair and goal, the core long-lived subject areas (initial `dossiers/`), key contacts, assets, schedules, and the standing legal or factual baseline.
-2. Optionally scan the baseline documents placed in `sources/raw/documents/` (project-wiki ingest).
-3. Create user-confirmed lookup notes in `knowledge/masterdata/` through project-wiki (`contact | asset | schedule`, no `status:`), and initial `dossiers/<Title>.md` hubs with `status: active`.
-4. Record the interview synthesis as `sources/derived/` (project-wiki, `type: extract | research`, `status: current`, `as_of:`) when it is large or multi-topic.
-5. Compile initial atomic `knowledge/facts/` notes as `status: draft` through project-wiki Gate A/B. Link them from `+<X>.md` and the relevant dossiers' `## Reference Knowledge` / `## Grundlagenwissen`. Run the Tier-2 grounding check, verify the Review Queue in `Knowledge <X>.base`, and present the result for review. Only the user's approval sets `reviewed` and `reviewed_on:`.
+2. Optionally scan the baseline documents placed in `sources/documents/` (`project-wiki` ingest, `type: raw`, `raw_type: document`).
+3. Create user-confirmed lookup notes in `knowledge/masterdata/` through `project-wiki` (`contact | asset | schedule`, no `status:`), and initial `dossiers/<Title>.md` hubs with `status: active`.
+4. Record the raw `grill-me` interview protocol in `sources/braindumps/` (`project-wiki`, `type: raw`, `raw_type: braindump`, `source_kind: grill-me`) when preserving verbatim context.
+5. Compile initial atomic `knowledge/facts/` notes as `status: unverified` through `project-wiki`'s compile flow. Link them from `+<X>.md` and the relevant dossiers' `## Reference Knowledge` / `## Grundlagenwissen`. Run the Tier-2 grounding check (`unverified → grounded`), verify the Review Queue in `Knowledge <X>.base`, and present the result for review. Only the user's explicit approval sets `reviewed` and `reviewed_on:`.

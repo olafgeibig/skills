@@ -2,7 +2,7 @@
 
 Draft correspondence, verify delivery requirements, and file letters or mail exports as evidence.
 
-Scope: `dossier-project` only (`sources/raw/communication/`, `cases/artifacts/`). Script paths below are relative to the `dossier-project` skill directory (`scripts/eml_to_md.py`). Mail is pulled through the host's mailbox tool; the vault `AGENTS.md` names the channel.
+Scope: `dossier-project` only (`sources/communication/` via `project-wiki`'s `template-raw.md`, plus `cases/artifacts/`). Script paths below are relative to the `dossier-project` skill directory (`scripts/eml_to_md.py`). Mail is pulled through the host's mailbox tool; the vault `AGENTS.md` names the channel.
 
 ## When to Load
 
@@ -13,7 +13,7 @@ Scope: `dossier-project` only (`sources/raw/communication/`, `cases/artifacts/`)
 
 ## The Shape
 
-One note **per thread**, in `sources/raw/communication/`, `type: document`, `status: raw` (or `incomplete` if an earlier referenced enclosure needed as evidence is missing), `document_type: email`, carrying scalar `case_id:` in frontmatter (and **no** `<CASE-ID>` prefix in the filename). **Selective mail intake:** routine two-line emails (confirmations, brief scheduling replies) stay in the mailbox and earn only a single dated bullet in `cases/<ID>.md` `## Log` (with `Message-ID:` for lookup); create a note in `sources/raw/communication/` only when a thread carries deadlines, delivery/legal proof, commitments, key attachments, or durable facts/signatures. The `.eml` export is a file that arrived, so it carries scalar `source:` (quoted if containing `: `) and `sha256:` like any converted PDF — no placeholder, no `cases/artifacts/` detour, no printing to PDF.
+One note **per thread**, in `sources/communication/`, using `project-wiki`'s `assets/template-raw.md`: `type: raw`, `raw_type: communication`, `conversion_status: complete` (or `incomplete` if an earlier referenced enclosure needed as evidence is missing), `source_kind: email`, `source_date:` (first message date), `retrieved:`, `updated:`, `messages:`, `attachment:`, and **zero `case_id:`**, **zero `status:`**, **zero `created:`** (and **no** `<CASE-ID>` prefix in the filename). **Mandatory Case link-on-ingest:** immediately link every newly created `sources/communication/` note from the target Case (`## Log` or `cases/activities/`), enforced by `W4`. **Selective mail intake:** routine two-line emails (confirmations, brief scheduling replies) stay in the mailbox and earn only a single dated bullet in `cases/<ID>.md` `## Log` (with `Message-ID:` for lookup); create a note in `sources/communication/` only when a thread carries deadlines, delivery/legal proof, commitments, key attachments, or durable facts/signatures. The `.eml` export is a file that arrived, so it carries scalar `source:` (quoted if containing `: `) and `sha256:` like any converted PDF — no placeholder, no `cases/artifacts/` detour, no printing to PDF.
 
 The export is usually the newest message with the whole history quoted inside its plain-text part. That is one document, not fifteen: the quoted history is the same bytes, and filing it twice is forbidden.
 
@@ -28,7 +28,7 @@ A **forwarded** message is filed as the message, not as the act of forwarding. T
 
 ## Filename
 
-Date prefix = the **first** message of the thread, not the newest. The thread grows; the name must not. `updated:` carries how current it is, `created:` when the note was made. Renaming on every exchange rewrites every inbound link for no gain.
+Date prefix = the **first** message of the thread (`source_date:`), not the newest. The thread grows; the name must not. `updated:` carries how current it is, `retrieved:` when the latest copy was pulled. Renaming on every exchange rewrites every inbound link for no gain.
 
 ## Provenance
 
@@ -54,8 +54,8 @@ Angle brackets around an address or `Message-ID` are removed; the identifier its
 
 | Field | Value |
 |---|---|
-| `document_type:` | `email`, `letter`, `note`, `transcript`, `decision` — the genre, orthogonal to the class and folder |
-| `attachment:` | A list of wikilinks to the `raw` notes of the documents the thread carried |
+| `source_kind:` | Optional lowercase hint (`email`, `letter`, `transcript`, `chat`, `fax`) — orthogonal to `type: raw` / `raw_type: communication` |
+| `attachment:` | A list of wikilinks to the `sources/documents/` `type: raw` notes of the documents the thread carried |
 | `messages:` | A list, one entry per message — `date · sender · Message-ID` — the thread's identity and dedup anchor |
 
 Quote any YAML scalar containing `: `. Write `attachment:` only when the attachment exists in the vault and its `sha256` matches `eml_to_md.py`'s stderr digest.
@@ -64,16 +64,16 @@ Quote any YAML scalar containing `: `. Write `attachment:` only when the attachm
 
 ## Distilling a Thread
 
-The thread note in `sources/raw/communication/` is the evidence; the case's `## Log` and `## Status` / `## Stand` are the default distillation. A thread extract in `cases/activities/` (`<CASE-ID> YYYY-MM-DD <Title>.md`, `type: extract`, `case_id:`) earns its place only when the thread carries more than a `## Log` row and `## Status` / `## Stand` should hold — several messages, several obligations, deadlines, payments, or terms that will be quoted again. When a routine two-line mail is already captured in `## Log`, a separate `extract` note is redundant. If the thread contains lasting project facts, compile them into `knowledge/facts/` (`type: fact`; project-wiki's `ingest-and-compile.md` §5–§6) citing the raw thread in `## Citations` / `## Quellen`.
+The thread note in `sources/communication/` is the evidence; the case's `## Log` and `## Status` / `## Stand` are the default distillation. A thread extract in `cases/activities/` (`<CASE-ID> YYYY-MM-DD <Title>.md`, `type: extract`, `case_id:`) earns its place only when the thread carries more than a `## Log` row and `## Status` / `## Stand` should hold — several messages, several obligations, deadlines, payments, or terms that will be quoted again. When a routine two-line mail is already captured in `## Log`, a separate `extract` note is redundant. If the thread contains lasting project facts, compile them into `knowledge/facts/` (`type: fact`; `project-wiki`'s `ingest-and-compile.md`) citing the raw thread in `## Citations` / `## Quellen`.
 
 ## Without an Export
 
 Text that reached the chat — pasted, or read straight from the mailbox — has no file behind it yet:
 
-- Use `sources/raw/communication/`, `type: document`, `status: raw`, `document_type: email`, scalar `case_id:`; record `source:` as quoted prose naming the mailbox or location, with no checksum until known, and record the Message-ID in `messages:` as soon as known.
-- Once a complete export exists, verify it against the pasted text and update provenance on the same thread note (`source:` as relative path, `sha256:` of that export).
+- Use `sources/communication/` (`template-raw.md`), `type: raw`, `raw_type: communication`, `conversion_status: complete`, `source_kind: email`, `source_date:`, `retrieved:`, zero `case_id:`; record `source:` as quoted prose naming the mailbox or location, with no checksum until known, record the Message-ID in `messages:` as soon as known, and link immediately from the target Case (`## Log` or `cases/activities/`).
+- Once a complete export exists, verify it against the pasted text and update provenance on the same thread note (`source:` as relative path, `sha256:` of that export, `updated:`).
 
-An unsent draft does not prove dispatch. Retain a draft as an `artifact` in `cases/artifacts/<CASE-ID> <Title>.md` (never embed `Draft`/`Entwurf` in the filename, no `<CASE-ID>` in H1; place `## Citations` / `## Quellen` at the bottom so it is cleanly omitted on external copy/export; run Tier-2 grounding check before `reviewed` / dispatch). Agent-authored correspondence is always `artifact` — a letter or email the project drafted stays a deliverable in `cases/artifacts/` regardless of dispatch state, and carries no `source:` or `sha256:` since it is primary output, not derived from an external original. What belongs in `sources/raw/communication/` as `document` is external evidence: the `.eml` export or pasted text of **received** mail, and the proof of dispatch (sent-mail export, delivery confirmation) for **sent** letters.
+An unsent draft does not prove dispatch. Retain a draft as an `artifact` in `cases/artifacts/<CASE-ID> <Title>.md` (never embed `Draft`/`Entwurf` in the filename, no `<CASE-ID>` in H1; place `## Citations` / `## Quellen` at the bottom so it is cleanly omitted on external copy/export; run Tier-2 grounding check before `reviewed` / dispatch). Agent-authored correspondence is always `artifact` — a letter or email the project drafted stays a deliverable in `cases/artifacts/` regardless of dispatch state, and carries no `source:` or `sha256:` since it is primary output, not derived from an external original. What belongs in `sources/communication/` as `type: raw` is external evidence: the `.eml` export or pasted text of **received** mail, and the proof of dispatch (sent-mail export, delivery confirmation) for **sent** letters.
 
 ## Draft and Record Dispatch
 
@@ -107,4 +107,4 @@ When the only route left is the counter in person, treat the visit as a small pr
 - Hand-splicing new messages instead of regenerating via `scripts/eml_to_md.py`.
 - Printing a mail to PDF instead of exporting `.eml`.
 - Reading an interleaved reply by position instead of message headers (`From:`, `Date:`, quoted `Von:`/`From:` boundary) — note interleaving in `description:`.
-- Assuming the latest `.eml` export carries every enclosure from earlier replies: check `eml_to_md.py`'s attachment list against what the thread text announces; when an earlier enclosure is missing and needed as evidence, mark `status: incomplete` and obtain the file before citing its terms.
+- Assuming the latest `.eml` export carries every enclosure from earlier replies: check `eml_to_md.py`'s attachment list against what the thread text announces; when an earlier enclosure is missing and needed as evidence, mark `conversion_status: incomplete` and obtain the file before citing its terms.

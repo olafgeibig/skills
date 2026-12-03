@@ -1,7 +1,7 @@
 # {{Projekt}} — Projekt-Kontext
 
 <!-- Template. The five sections belong to hermes-projects and are not redefined here;
-     this file fills them for a dossier-project (v4.0.0). Language follows the project's area;
+     this file fills them for a dossier-project (v4.1.0). Language follows the project's area;
      YAML schema keys/values stay English. Replace every {{...}} and delete optional comments. -->
 
 ## Zweck
@@ -18,7 +18,7 @@ Projekttyp: dossier-project
 case_prefix: {{PREFIX}}
 wiki_root: projects/{{x}}/
 entry_hub: +{{X}}
-exclude_subpaths: [backlog/, cases/, dossiers/, sources/raw/communication/]
+exclude_subpaths: [backlog/, cases/, dossiers/]
 dossiers: enabled
 backlog: enabled
 correspondence: {{enabled | disabled}}
@@ -34,7 +34,7 @@ Sprache: {{Sprache}} (Schemawerte Englisch; Titel, Überschriften und Prosa {{Sp
 
 Vor der Arbeit `hermes-projects`, `dossier-project`, `project-wiki`, `vault-ops` und `turbovault-use` laden.
 `dossier-project` führt Dossiers, Cases, Korrespondenz und Backlog; `project-wiki` führt `inbox/`, `sources/` und `knowledge/`
-(Gate A/B, Grounding, Core Wiki Lint). Abweichungen von beiden stehen nur hier.
+(Triage / Readiness, Grounding, Core Wiki Lint). Abweichungen von beiden stehen nur hier.
 
 ## Wichtige Ressourcen
 
@@ -49,7 +49,7 @@ Vor der Arbeit `hermes-projects`, `dossier-project`, `project-wiki`, `vault-ops`
 ## Regeln
 
 Notizklassen, Ordnertabelle, Workflow-Lint, Case- und Dossier-Regeln, Backlog-Schreibrechte: Skill `dossier-project`.
-Quellen, Wissen, Gate A/B, Grounding und Core Lint: Skill `project-wiki`. Hier nur die projektspezifischen Abweichungen:
+Quellen, Wissen, Triage / Readiness, Grounding und Core Wiki Lint: Skill `project-wiki`. Hier nur die projektspezifischen Abweichungen:
 
 Veröffentlichung: {{Ziel oder „keine“}}. Der Bereich `wiki/` gehört nicht zu diesem Projekt.
 
@@ -59,6 +59,8 @@ Veröffentlichung: {{Ziel oder „keine“}}. Der Bereich `wiki/` gehört nicht 
 - **KB-Promotion:** z. B. welche Themen immer in `knowledge/facts/` überführt oder bewusst ausgeschlossen werden. -->
 <!-- Optional — Projektspezifische Verifikations-Gates (verschärft oder lockert Skill-Defaults):
 - **Verifikation:** z. B. Constraint-Check auch bei jedem Case-Abschluss erzwingen. -->
+<!-- Optional — Delta Sinks (Layer 3, Input → Zielablage → Regel/Skript):
+- **Delta Sinks:** z. B. Rechnungen/Kontoauszüge → projektspezifisches Register (Originale bleiben unverändert in `sources/`). -->
 <!-- Optional — Backlog-Labels: nur Labels registrieren, die echte Handlungsbeschränkungen oder dauerhafte Arbeitsströme abbilden. -->
 
 ## Regeln erweitern

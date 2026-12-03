@@ -2,7 +2,7 @@
 """Turn an exported .eml into the body of a correspondence note.
 
 Part of the dossier-project skill (`references/correspondence.md`); the output
-feeds `sources/raw/communication/` notes of a Case.
+feeds `sources/communication/` notes linked from a Case.
 
     python3 scripts/eml_to_md.py mail.eml            # markdown body on stdout
     python3 scripts/eml_to_md.py mail.eml --no-header

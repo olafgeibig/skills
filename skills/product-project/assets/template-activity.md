@@ -20,7 +20,7 @@ Case: [[{{CASE-ID}} {{Case Title}}]]
      type: extract | research | analysis | note. status: current | superseded (set superseded_by when superseded).
      Routine one-line events earn a Log bullet in the Case hub, not a note.
      Run the Tier-2 grounding check (project-wiki verify-and-lint reference) when this feeds an artifact or a KB promotion.
-     Never place case activities in sources/derived/; that folder belongs to project-wiki. -->
+     Timeless facts go to knowledge/facts/; case activities stay in cases/activities/. -->
 
 ## Summary
 

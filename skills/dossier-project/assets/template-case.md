@@ -48,7 +48,7 @@ Dossier: [[{{Dossier}}]]
 
 ## Deliverables
 
-<!-- Links to cases/artifacts/ and to knowledge/facts/ or sources/derived/ notes produced by this case. -->
+<!-- Links to cases/artifacts/ and to knowledge/facts/ notes produced by this case. -->
 
 ## Goal & Acceptance Criteria
 

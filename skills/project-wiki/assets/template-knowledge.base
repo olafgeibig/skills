@@ -23,7 +23,8 @@ views:
       and:
         - 'type == "fact"'
         - or:
-            - 'status == "draft"'
+            - 'status == "unverified"'
+            - 'status == "grounded"'
             - 'status == "stale"'
             - 'status == "disputed"'
             - 'open_contradictions > 0'

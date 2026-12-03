@@ -56,7 +56,8 @@ When `dossiers: enabled`, **1 Epic = 1 Milestone** and the milestone title equal
 - Check off acceptance criterion `#N` (`backlog task edit <ID> --check-ac N`) only after its review passes. Advance the step label only after the check.
 - `--ready` honours `--dep` only; it does not know custom statuses. A `Review` ticket is ready when its dependencies are Done.
 - Link internal ordering with `--dep <BLOCKER-ID>`, never with prose or labels.
-- Project labels are limited to the step labels plus the workstream or topic labels the project declares in `AGENTS.md`. Ordinary work stays unlabelled.
+- Project labels are limited to the `step:*` labels, the skill-owned `fact-review` label, and the workstream or topic labels the project declares in `AGENTS.md`. Ordinary work stays unlabelled.
+- **`fact-review` (Review-Escalation Hook):** when `project-wiki` emits a Review-Escalation Hook payload (batch compile/triage gaps or Core Wiki Lint Check 9), create or update **one** open unmilestoned `--type task -l fact-review` ticket referencing the affected notes via `--ref` (reusing an existing open `fact-review` ticket). It runs `To Do → In Progress → Done` directly without `Review`-column `step:*` requirements (exempt under `P9`).
 
 ## 5. Field Semantics (no `Implementation Notes`, no `Plan`)
 
@@ -101,11 +102,11 @@ Run from `<vault_root>/projects/<x>` (or set `BACKLOG_CWD`) and prefer `--json`:
 - `backlog task create "<Title>" --type feature -m "<Epic>" --doc "cases/artifacts/<file>.md" -d "<description>" --ac "<criterion>"` — one ticket per initiative.
 - `backlog task create -p <PARENT-ID> "<Subtask>"` — subtask (`<PREFIX>T-001.01`).
 
-## 9. Decisions & Docs → Gate A
+## 9. Decisions & Docs → Readiness & Compile
 
 - `backlog/decisions/` holds ADRs and option comparisons (`backlog decision` CLI). `backlog/docs/` holds optional unreviewed scratch.
-- A normative decision that reaches `decided` (or user acceptance) is a Gate-A candidate. Realized behaviour becomes a candidate only when its implementing ticket reaches `Done` (`case-and-product-workflow.md` §5).
-- When a decision is later `superseded`, `rejected`, or `deprecated`, Check 2b in `verify-and-lint.md` flags every citing fact.
+- A normative decision that reaches `decided` (or user acceptance) is a compile candidate (`status: unverified` → Tier-2 grounding → `grounded` → human review → `reviewed`). Realized behaviour becomes a candidate only when its implementing ticket reaches `Done` (`case-and-product-workflow.md` §5).
+- When a decision is later `superseded`, `rejected`, or `deprecated`, Check 2b in `verify-and-lint.md` flags every citing fact (`status: stale`).
 
 ## 10. Read-Only Digest: `Tasks <X>.md` / `Aufgaben <X>.md`
 
