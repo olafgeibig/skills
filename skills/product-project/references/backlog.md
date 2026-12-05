@@ -141,8 +141,9 @@ python3 "<skill_dir>/scripts/render_tasks_digest.py" \
 ```
 
 - Add `--case-prefix "<CASE_PREFIX>"` only for CLI parity. It does not affect grouping. Use
-  `--language de` for `Aufgaben <X>.md`, and `--include-done` only when a Completed table is
-  requested.
+  `--language de` for `Aufgaben <X>.md`. Pass `--include-done` whenever the current note has a
+  `## Completed` table or done tickets must stay listed: a render without it silently drops the
+  whole Completed section. Match the note's existing table shape on every re-render.
 - Read the current `Tasks <X>.md` through TurboVault `read_note` to get `expected_hash`, then write
   the stdout through `write_note`.
 - Grouping: an open ticket whose milestone title is an Epic in `dossiers/` renders under
