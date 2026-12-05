@@ -18,6 +18,7 @@ Use this reference for grounding verification, the Core Wiki Lint cycle, and the
 
 - **Atomic decomposition:** break the target into atomic, **explicitly stated**, externally verifiable items $C_1 \dots C_n$. Exclude implicit assumptions and formatting. Assess each item independently; never bundle claims into one verdict.
 - **TurboVault-only retrieval:** search with `exclude_paths: ["<wiki_root_prefix>archive/"]`, read active notes, and use `get_links(path, direction="outgoing")` for citations.
+- **`analyze_grounding` is not a citation check.** In this vault (verified on TurboVault 4.1.0 and 4.2.0), it counts only `[text](url)` Markdown links under a Citations heading, never `[[wikilinks]]`; a fact whose `## Citations` entries are wikilinks therefore reports `citation_count: 0` / `uncited: true`. The release notes describe broader source/`sources` counting, but that is not a grounding signal here; verify behavior before relying on it. That is a false positive, not a grounding gap. The `## Citations` (or `## Quellen`) body is the citation list; `get_links(target, direction="outgoing")` serves only to resolve the internal targets named there and to confirm they exist — it returns every outgoing link, including `topics:` and `## Related`, so it is never a citation counter. Use `analyze_grounding` at most as an optional claim-decomposition aid.
 - **Tri-state verdict per item:**
   - `true`: explicit, unambiguous textual proof matching the exact scope, subject, and meaning, with `[[Note]]`, a section, page, or timestamp, and a short verbatim quote.
   - `false`: explicit contradiction or a scope mismatch (related but different), with the same evidence format.
@@ -350,6 +351,16 @@ Always inspect `status`, `open_contradictions`, `as_of`, and `## Citations` befo
 | `stale` | Do not present as current established knowledge. **Must** re-verify against the superseding source or host decision record before use, or warn the user explicitly that the claim is stale. |
 | `disputed` or `open_contradictions > 0` | Expose both conflicting claims with their sources; **never** silently pick one side as settled. |
 | `superseded` | Follow `superseded_by:` for current state; cite only when discussing historical state explicitly. |
+
+### Evaluate dynamic views versus persisted knowledge
+
+Before replacing persisted prose with an embedded Base or transclusion:
+
+1. Use one representative fact and a distinctive claim phrase as the probe. Compare the current note with the candidate representation without changing the live standard prematurely.
+2. Test Obsidian rendering and full-text search separately. Record whether the phrase returns the parent fact, a child note, both, or neither, and whether the result supplies the context needed to interpret the claim.
+3. Read the parent through TurboVault `read_note`, search the phrase through the configured vault search, and evaluate the Base through `query_base`. Test any context-dependent expression in both its embedded and standalone use; report actual results rather than inferring parity from the UI.
+4. Compare readability, citation navigation, grounding access, file-count growth, and maintenance cost. Choose stored prose, a dynamic view, or generated text from this evidence; a task-list display and a knowledge-bearing fact need not use the same representation.
+5. Keep untested behavior as an open evaluation item. Do not promote a proposed claim schema, evidence vocabulary, or rendering contract to the skill's standard before the design is approved.
 
 ### Retrieval Tools
 

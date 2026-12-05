@@ -425,8 +425,8 @@ def main(argv: list[str]) -> int:
         if yaml_defaults and res["active"] not in yaml_defaults:
             print(
                 f"   WARNING: active vault '{res['active']}' differs from YAML "
-                f"is_default=true ({', '.join(yaml_defaults)}) — reorder vaults: "
-                "so the desired default is first"
+                f"is_default=true ({', '.join(yaml_defaults)}) — check --vault, "
+                "is_default and cached selection (4.0–4.1: put the desired default first)"
             )
         print(f"   tools listed: {len(tools)}")
         if args.list_tools:

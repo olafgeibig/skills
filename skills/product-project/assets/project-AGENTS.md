@@ -1,6 +1,6 @@
 # {{Project}} — Project Context
 
-<!-- Template for a product-project (product-project v2.2.0). Fill it per project. The five sections
+<!-- Template for a product-project (product-project v2.3.0). Fill it per project. The five sections
      follow hermes-projects. Language follows the project's area; YAML schema keys and values stay English. -->
 
 ## Purpose
@@ -21,7 +21,7 @@ exclude_subpaths: [backlog/, cases/]
 dossiers: {{disabled | enabled}}
 
 - **Notes:** this directory (vault `{{VaultName}}`)
-- **Backlog:** `backlog/` (`Backlog.md`, `--no-git`, task prefix `{{PREFIX}}T`, statuses To Do | In Progress | Review | Done)
+- **Backlog:** `backlog/` (`Backlog.md`, no Git integration, task prefix `{{PREFIX}}T`, statuses To Do | In Progress | Review | Done)
 - **Epics:** {{enabled — `dossiers/` holds Epic hubs, 1 Dossier = 1 Milestone | disabled — milestones omitted}}
 - **Language:** {{Language}} (YAML schema keys and values English; titles, headings, and prose {{Language}})
 
@@ -44,7 +44,7 @@ Load `hermes-projects`, `product-project`, `project-wiki`, `vault-ops`, and `tur
 Case anatomy, ticket flow, artifact contracts, and readiness rules belong to `product-project`. Source, fact, Triage → Sinks, and grounding rules belong to `project-wiki`. Project-specific rules only:
 
 - **Publication:** {{Target or "none"}}. `wiki/` belongs exclusively to `vault-wiki`.
-- **TurboVault only:** All vault note reads and writes in this directory go through TurboVault (`vault="{{VaultName}}"`). Active edits inside `backlog/` run exclusively through the `backlog` CLI.
+- **TurboVault only:** All vault note reads and writes in this directory go through TurboVault (`vault="{{VaultName}}"`). Active edits inside `backlog/` run exclusively through the `backlog` CLI; load `backlog-use` for commands and flags.
 - **Standing collection Cases:** {{e.g. `[[{{PREFIX}}-009 Chores and Maintenance]]` and `[[{{PREFIX}}-010 Bugs and Fixes]]` — or none}}
 - **Labels:** {{Project workstream or topic labels registered in `backlog/config.yml`, or none}}
 <!-- Optional overrides (uncomment and specify only when needed):

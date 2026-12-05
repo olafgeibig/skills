@@ -13,7 +13,7 @@ topics:
 # {{Epic Title}}
 
 <!-- Long-lived product-area Epic hub (dossiers/ when dossiers: enabled). Filename = title = milestone title.
-     1 Epic = 1 Backlog milestone with this exact title (`backlog milestone add "{{Epic Title}}" -d "Dossier: [[{{Epic Title}}]]"`).
+     1 Epic = 1 Backlog milestone with this exact title (create it through the Backlog CLI; see `backlog-use`).
      status: active | archived. Keep an archived Epic in dossiers/ while any Case links it; move it to archive/ only at 0 inbound links.
      No history, no Summary log, zero checkboxes. Canonical Case sections are English. -->
 

@@ -1,7 +1,7 @@
 ---
 name: project-wiki
 description: "Use when curating vault sources, facts, and master data."
-version: "2.0.0"
+version: "2.0.2"
 author: Olaf Geibig
 license: MIT
 metadata:
@@ -112,7 +112,7 @@ Numbering follows the `knowledge-project` baseline. Rules 7, 8, and 10 belong to
 
 **Hard Rule 1 — Single human review gate.** New or substantively edited facts enter `knowledge/facts/` as `status: unverified` (with empty `reviewed_on:`). Isolated Tier-2 grounding (`mode: grounding`, 100 % `true` against `complete` primary citations) advances `unverified → grounded` without setting `reviewed_on:`. Only explicit human approval sets `status: reviewed` and `reviewed_on: YYYY-MM-DD` (no separate grounding-date frontmatter key; grounding provenance lives in `## Citations`, `as_of:`, and `updated:`). Exception: a pure additive citation confirmation (`## Citations` entry plus `as_of:` bump) or a non-substantive see-also link under `## Related` keeps `reviewed` and `reviewed_on:`. The host workflow applies its readiness filter before offering workflow candidates; this skill applies the blocker filter in `references/ingest-and-compile.md`.
 
-**Hard Rule 2 — In-place updates versus conflicts.** Cut facts by topic, concept, rule, or component, never as 1:1 source summaries. Same-source temporal updates or substantive edits are applied in place, reset `status: unverified`, and clear `reviewed_on:`; there is no inline claim ledger. Never silently overwrite a `reviewed` fact on a simultaneous multi-source contradiction: set `status: disputed` (clearing `reviewed_on:`) or, on opt-in `### CLM-xx` anchors, keep `reviewed` and add a `### CTR-xx` block with incremented `open_contradictions:`, and surface it to the user.
+**Hard Rule 2 — In-place updates versus conflicts.** Cut facts by topic, concept, rule, or component, never as 1:1 source summaries. **Facts are version-neutral base knowledge**: a fact explains what the entity is and does, not one release of it. Version numbers appear only as a scope or `as_of` measurement anchor, never as content — no `new in X`, no upgrade deltas, no release history, no per-version behavior. On a product upgrade, rewrite the fact in place to the new stable state; the delta record belongs to the host's change or case documentation. Same-source temporal updates or substantive edits are applied in place, reset `status: unverified`, and clear `reviewed_on:`; there is no inline claim ledger. Never silently overwrite a `reviewed` fact on a simultaneous multi-source contradiction: set `status: disputed` (clearing `reviewed_on:`) or, on opt-in `### CLM-xx` anchors, keep `reviewed` and add a `### CTR-xx` block with incremented `open_contradictions:`, and surface it to the user.
 
 **Hard Rule 3 — Citations.** List sources in body `## Citations` as `[[Wikilinks]]` or `[Title](url)`. Large or multi-section raw sources need a section, page, timestamp, or short verbatim quote anchor.
 
@@ -165,6 +165,9 @@ Template placeholders: `{{entry_hub}}`, `{{wiki_root_prefix}}` (only in `templat
 - Do not write phone numbers, e-mail addresses, or URLs as `[[…]]`; they become broken link targets. Use plain text or `[text](url)`.
 - Never archive a `sources/` (`type: raw`) note; raw originals stay in place permanently.
 - Ranking scores and retrieval order are not proof. Always inspect `status`, `open_contradictions`, `as_of`, and `## Citations` per the retrieval trust rules.
+- Separate rendered visibility from persisted text when evaluating embedded Bases or transclusions: a visible table does not establish that its rows are searchable or readable in the parent note's context. Test the actual retrieval surfaces before recommending materialization or claiming that search loses the parent context (`references/verify-and-lint.md`, Part 3).
+- A fact that reads like a release-notes digest is scoped wrong: facts explain the entity, not a version. Cite the stable product surface (README, docs) for capability claims; release notes support dated history claims only, which belong in change/case records, not in facts.
+- `analyze_grounding` is not a citation check: in this vault (verified on TurboVault 4.1.0 and 4.2.0) it counts only `[text](url)` links under a Citations heading, never `[[wikilinks]]`, so a fact whose `## Citations` entries are wikilinks reads `uncited: true`. The release notes describe broader source/`sources` counting, but that is not a grounding signal here; verify behavior before relying on it. The `## Citations` body is the citation list; `get_links(path, direction="outgoing")` only resolves the internal targets named there. Never use its counts as a grounding signal (`references/verify-and-lint.md`, Part 1).
 - Wiki rules never edit host-owned notes (cases, dossiers, backlog). Use the hooks.
 
 ## Verification

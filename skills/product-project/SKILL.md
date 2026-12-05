@@ -1,7 +1,7 @@
 ---
 name: product-project
 description: "Use when running a product project on Cases and Backlog."
-version: "2.2.0"
+version: "2.4.0"
 author: Olaf Geibig
 license: MIT
 metadata:
@@ -17,6 +17,7 @@ metadata:
     related_skills:
       - hermes-projects
       - project-wiki
+      - backlog-use
       - vault-ops
       - turbovault-use
 ---
@@ -31,7 +32,7 @@ Project setup and Projektform belong to `hermes-projects`; generic note mechanic
 
 - Initialize, adopt, or migrate a product project (`product-project v1.0.x` or `knowledge-project`), or onboard sparse Knowledge: `references/init-project.md`
 - Open, shape, log, block, or close a Case (`<CASE-ID>`), or author its CON, EVA, SPEC, or general artifacts: `references/case-and-product-workflow.md`
-- Create or move tickets, Epic milestones, drafts, or decisions in `backlog/`, or refresh the `Tasks <X>.md` digest: `references/backlog.md`
+- Shape or move tickets, Epic milestones, drafts, or decisions in `backlog/`, or refresh the `Tasks <X>.md` digest: `references/backlog.md`; run every Backlog CLI write through `backlog-use`
 - Run the Product Workflow Lint, Check 2b, or a constraint check against a Case: `references/verify-and-lint.md`
 - Source, fact, masterdata, grounding, and archive questions belong to `project-wiki`; this skill delegates them.
 
@@ -72,10 +73,11 @@ Standing collection Cases (for example `Chores and Maintenance`, `Bugs and Fixes
 
 ## Case, Ticket & Artifact Contract
 
-- **Case hub:** Problem, Motivation, numbered Acceptance Criteria (`1.`, `2.`), a `YYYY-MM-DD HH:MM` Log (newest first), Deliverables, and checkbox-free `## Tasks` wikilinks. Solution design stays out of the hub.
+- **Case hub:** Problem, Motivation, numbered Acceptance Criteria (`1.`, `2.`), a `YYYY-MM-DD HH:MM` Log (newest first), Deliverables, and checkbox-free `## Tasks` wikilinks. Log entries record events and outcomes, and `## Tasks` carries links only; neither restates ticket status — status lives in the backlog and the digest. Solution design stays out of the hub.
 - **Scope discipline:** Keep architectural extraction separate from behavioural redesign. Preserve the existing source schema and processing rules during a skill split unless the user explicitly includes their redesign. If an absorbed Case turns out to be an independent prerequisite or follow-up, reopen it, restore its ticket and dependency, and reset only artifacts whose approval no longer covers the changed scope to `draft`; preserve unaffected review history. This prevents a bounded workflow change from expanding into an intake or knowledge-model redesign.
-- **Ticket types** (`--type`): `feature` and `enhancement` get a dedicated Case; `chore` and `bug` are logged in standing collection Cases; `task` has no Case until promoted; unconfirmed ideas are drafts.
-- **Epic milestones** (only when `dossiers` is enabled): 1 Epic = 1 milestone with the same title. A multi-Epic ticket uses `-m` for the primary Epic and `--ref` for the others.
+- **Concept readiness and coupled tickets:** Treat a request to read or assess readiness as read-only; agreement on a design direction does not authorize ticket reformatting or implementation. When several tickets change one shared model, prefer one governing CON with clearly owned sections, linked as documentation on every participating ticket. Preserve existing Case and milestone coupling, and add dependencies only for actual completion prerequisites, not merely conceptual overlap. Separate accepted requirements, design hypotheses, and pending empirical checks in the readiness answer; do not claim a retrieval or rendering trade-off is proven before testing it. See `references/case-and-product-workflow.md` §3 for the preparation sequence.
+- **Ticket types:** `feature` and `enhancement` get a dedicated Case; `chore` and `bug` are logged in standing collection Cases; `task` has no Case until promoted; unconfirmed ideas are drafts.
+- **Epic milestones** (only when `dossiers` is enabled): 1 Epic = 1 milestone with the same title. A multi-Epic ticket names the primary Epic as its milestone and links the others as references.
 - **Artifacts** in `cases/artifacts/`: CON (`<CASE-ID> CON <Title>.md`), EVA (optional, `feature`), SPEC (optional), and general deliverables. H1 carries no CASE-ID. CON, EVA, and SPEC carry a `Case: … · Dossier: …` line under H1. An artifact's `topics:` mirror the Epics of its parent Case.
 - **Status:** Case `draft | open | active | blocked | closed | rejected`; artifact `draft | reviewed | final | superseded`; `reviewed` requires `reviewed_on:`.
 
@@ -85,9 +87,9 @@ Rules 1–6 and 11 (calibrated review gate, `## Citations`, primary-evidence ver
 
 7. **Concise completion replies, review disposition & solution-free Cases.** Keep Case hubs slim: problem, motivation, criteria, Log, deliverables, and task links. Solution design lives in CON, EVA, and SPEC artifacts. A completion reply names the Case and the requested artifact, their lifecycle and review status, and the next decision. It leaves file inventories and check-by-check output in the notes unless asked. It separates structural checks performed, grounding (`project-wiki` Tier-2), and human approval. A draft neither approves its recommendations nor authorizes implementation. Record an explicit disposition (accepted, deferred, rejected) for every review finding; check for baseline drift against current files before revising; re-review does not substitute for fixing a defect, and a smoke test does not substitute for a full lint.
 
-8. **Backlog write-ownership & Epic milestones.** Every change under `backlog/` runs through the `backlog` CLI. TurboVault `write_note`, `edit_note`, `update_frontmatter`, and `move_note` never target backlog files; passive link updates triggered by moving a vault note are safe. With `dossiers` enabled, each Epic maps to exactly one milestone carrying the Epic's title. Milestone IDs are auto-assigned and never hand-edited. `--modified-file` holds project-relative paths inside `projects/<x>/` (for example `cases/artifacts/<file>.md`), never absolute paths or `..`. The flag replaces the whole list; preserve existing entries when adding outputs. Unreviewed proposals are staged with `backlog draft create` (`DRAFT-xxx`) and promoted by their draft ID.
+8. **Backlog write-ownership & Epic milestones.** Every change under `backlog/` runs through the Backlog CLI; `backlog-use` owns commands, flags, quoting, and list semantics. TurboVault `write_note`, `edit_note`, `update_frontmatter`, and `move_note` never target backlog files; passive link updates triggered by moving a vault note are safe. With `dossiers` enabled, each Epic maps to exactly one milestone carrying the Epic's title. Milestone IDs are auto-assigned and never hand-edited. Modified-file entries are project-relative paths inside `projects/<x>/` (for example `cases/artifacts/<file>.md`), never absolute or `..`. Unreviewed proposals are staged as drafts and promoted only when their plan and criteria exist.
 
-9. **Epistemic state survives migration; rollouts are tracked separately; labels stay minimal.** A migration changes schema and path, not review state. Preserve `reviewed_on:` and artifact maturity. Never infer `reviewed` or `final` from age, from a closed parent Case, or from migration approval; list uncertain mappings for the user. A released skill is not an adopted one: retain live-project rollout tasks and name the target baseline. Register only the `step:*` labels, the skill-owned `fact-review` label (for bundled unmilestoned `--type task` review tickets from `project-wiki`'s Review-Escalation Hook), and the project's own workstream labels; keep ordinary work unlabelled. Step labels are mutually exclusive.
+9. **Epistemic state survives migration; rollouts are tracked separately; labels stay minimal.** A migration changes schema and path, not review state. Preserve `reviewed_on:` and artifact maturity. Never infer `reviewed` or `final` from age, from a closed parent Case, or from migration approval; list uncertain mappings for the user. A released skill is not an adopted one: retain live-project rollout tasks and name the target baseline. Register only the `step:*` labels, the skill-owned `fact-review` label (for bundled unmilestoned review task tickets from `project-wiki`'s Review-Escalation Hook), and the project's own workstream labels; keep ordinary work unlabelled. Step labels are mutually exclusive.
 
 10. **Closed Cases, rejected Cases, and archived Epics stay link-safe.** Never move a `closed` or `rejected` Case, its artifacts, or its activities into `archive/` (and `project-wiki` Hard Rule 5 forbids archiving any `sources/` note, including `sources/communication/`). An archived Epic stays in `dossiers/` while any Case links it, and moves only at zero inbound links. A milestone is archived only when its Epic is archived and every ticket in it is `Done`.
 
@@ -104,7 +106,7 @@ Rules 1–6 and 11 (calibrated review gate, `## Citations`, primary-evidence ver
 |---|---|
 | Set up, adopt, migrate, or onboard Knowledge | `references/init-project.md` |
 | Open, shape, log, and close Cases; author artifacts; communication link-on-ingest; readiness triggers | `references/case-and-product-workflow.md` |
-| Ticket types, Epic milestones, step labels, `fact-review`, drafts, decisions, digest | `references/backlog.md` |
+| Ticket types, Epic milestones, step labels, `fact-review`, drafts, decisions, digest | `references/backlog.md`; commands and flags: `backlog-use` |
 | Product Workflow Lint, Check 2b, constraint checks | `references/verify-and-lint.md` |
 
 Templates live in `assets/`: `project-AGENTS.md`, `template-dossier.md` (Epic), `template-case.md`, `template-artifact.md`, `template-concept.md`, `template-evaluation.md`, `template-spec.md`, `template-activity.md`, `template-utility.md`. Communication notes use `project-wiki`'s `template-raw.md` (`raw_type: communication`). Read the matching template before creating a note.
@@ -127,7 +129,9 @@ Scripts live in `scripts/`: `render_tasks_digest.py` renders the digest (Epic gr
 - Reintroducing `cases/product/`, `case_kind:`, `fact.scope`, or `sources:` arrays.
 - Treating `decided` as `Done`. A decision can graduate at `decided`; realized behaviour only at `Done`.
 - Rendering the digest from `--input-json` for Epic grouping. That path has no milestone map, so every ticket lands in Maintenance; use `--backlog-dir`.
-- Promoting a draft by its Case ID. Promote by `DRAFT-xxx`.
+- Storing the implementation plan in comments or a free-text section. The plan belongs in the ticket's native Implementation Plan section; progress goes into implementation notes, and comments are messages between implementor and reviewer.
+- Building a plan on unverified claims. Reproduce the ticket's symptom against the real artifacts and classify it — content defect, tool false positive, or misread output — before writing the plan; a bug description's proposed fix is a hypothesis, and rewriting valid content to silence a warning is itself a defect. Let the ACs lock the verifiable outcome, not the proposed mechanism. When the fix is an upstream upgrade, run the failing call against the staged candidate before the plan claims the ticket closes — release notes describe intent, not this vault's behavior — and keep a doc-mitigation step only when the verified fix leaves the limitation standing.
+- Leaving `Tasks <X>.md` stale after a ticket change: it never auto-refreshes. Re-render in the same change whenever a rendered column or the ticket set changed (`references/backlog.md` §9).
 
 ## Verification
 

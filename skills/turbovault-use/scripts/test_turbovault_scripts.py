@@ -11,6 +11,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 import shutil
 import stat
 import subprocess
@@ -37,6 +38,19 @@ def _has_turbovault() -> bool:
         or shutil.which("turbovault")
         or (Path.home() / ".local" / "bin" / "turbovault").exists()
     )
+
+
+def _turbovault_version() -> tuple[int, ...]:
+    binary = (
+        os.environ.get("TURBOVAULT_BIN")
+        or shutil.which("turbovault")
+        or str(Path.home() / ".local" / "bin" / "turbovault")
+    )
+    out = subprocess.check_output([binary, "--version"], text=True)
+    match = re.search(r"(\d+)\.(\d+)\.(\d+)", out)
+    if not match:
+        raise RuntimeError(f"cannot parse turbovault version: {out!r}")
+    return tuple(int(part) for part in match.groups())
 
 
 class TestProbeConfig(unittest.TestCase):
@@ -191,7 +205,7 @@ for line in sys.stdin:
             self.assertIn("refusing --allow-env", r_blk.stdout)
 
     @unittest.skipUnless(_has_turbovault(), "turbovault binary not installed")
-    def test_live_two_vault_is_default_mismatch_and_details(self) -> None:
+    def test_live_two_vault_is_default_selection_and_details(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             v1, v2 = Path(d) / "v1", Path(d) / "v2"
             v1.mkdir()
@@ -210,11 +224,15 @@ for line in sys.stdin:
                 text=True,
             )
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-            self.assertIn("active: first", r.stdout)
-            self.assertIn(
-                "WARNING: active vault 'first' differs from YAML is_default=true (wanted)",
-                r.stdout,
-            )
+            if _turbovault_version() >= (4, 2, 0):
+                self.assertIn("active: wanted", r.stdout)
+                self.assertNotIn("WARNING: active vault", r.stdout)
+            else:
+                self.assertIn("active: first", r.stdout)
+                self.assertIn(
+                    "WARNING: active vault 'first' differs from YAML is_default=true (wanted)",
+                    r.stdout,
+                )
             self.assertIn("ops=['read']", r.stdout)
             self.assertIn("tool names:", r.stdout)
             self.assertIn("list_vaults", r.stdout)
@@ -225,7 +243,7 @@ for line in sys.stdin:
             v1 = Path(d) / "v1"
             v1.mkdir()
             cfg = Path(d) / "bad.yaml"
-            cfg.write_text(f"vaults:\n  - name: broken\n    path: {v1}\n", encoding="utf-8")
+            cfg.write_text("vaults: [\n  - name: broken\n", encoding="utf-8")
             r = subprocess.run(
                 [sys.executable, str(SCRIPTS_DIR / "probe-config.py"), str(cfg)],
                 capture_output=True,
