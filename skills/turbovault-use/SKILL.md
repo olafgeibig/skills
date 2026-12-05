@@ -1,7 +1,7 @@
 ---
 name: turbovault-use
 description: "Use when operating Obsidian/OKF vaults via TurboVault."
-version: "0.22.0"
+version: "0.23.0"
 author: Olaf Geibig
 license: Apache-2.0
 metadata:
@@ -49,7 +49,7 @@ Start with `list_vaults` (and `get_vault_context` before the first write in a se
 5. If ambiguity remains, ask; do not guess.
 
 - **A vault-relative path in the request is vault evidence.** If the active vault lacks a named path, check the other registered vaults (`list_vaults` + `get_notes_info`/`search` with explicit `vault`) before concluding it is missing or creating it in the active vault.
-- **Prefer the per-call `vault` argument** on every vault-scoped tool — it leaves the shared `active_vault` pointer untouched. Note that a scoped call's response echoes the *target* vault in `data.active_vault`; verify the shared pointer with `list_vaults`.
+- **Prefer the per-call `vault` argument** on every vault-scoped tool — it leaves the shared `active_vault` pointer untouched. `get_vault_context` reports the vault its counts describe in `data.vault` and the server's pointer in `data.active_vault`; verify the shared pointer with `list_vaults`.
 - **When a tool lacks `vault`**, do **not** treat `set_active_vault` as a harmless read fallback: it mutates the shared server pointer and persists it to the project cache (`references/vault-configuration.md` §2), and restoring it later does not protect concurrent sessions. Restrict `set_active_vault` to single-session / isolated connections: record the original active vault (`list_vaults`), switch, confirm with `get_vault_context`, keep reads sequential inside that window, then restore and verify unless the user requested a lasting switch.
 
 ## Core Invariants
@@ -58,7 +58,7 @@ Start with `list_vaults` (and `get_vault_context` before the first write in a se
 - **All vault notes go through TurboVault** (`read_note`, `write_note`, `edit_note`, `move_note`, `delete_note`, `batch_execute`, `update_frontmatter`, `manage_tags`, `write_canvas`, `create_from_template`). A missing session tool or malformed payload is not a license to fall back to `write_file`/`patch`/`terminal`: fix the payload, reload, or bridge via `mcporter` (`references/troubleshooting.md`).
 - **Narrow filesystem exceptions:** Use filesystem tools only for (1) server state under `.turbovault/` (e.g. plugin `config.json`, blocked by TurboVault by design), (2) non-note operational artifacts written to plain paths (no frontmatter/MoC scaffolding), or (3) explicitly delegated bulk directory removal where no bulk MCP delete exists. Never extend these exceptions to ordinary note edits, moves, or deletes.
 - **Require explicit user authorization for destructive operations** — deletes, destination-replacing moves, destructive batches, and forced rollbacks — regardless of client, elicitation support, or bridge. MCP elicitation is a client-dependent UX prompt, never an authorization boundary (`references/audit-and-drift.md` §2).
-- **Guard writes with `expected_hash`.** Use the hash from a full `read_note` (or `edit_note(dry_run: true)`) on existing notes; partial reads return no hash. Never pass `expected_hash: "blind"` without explicit user authorization, and never blindly replay an edit with a fresh hash after a mismatch without reconciling the diff (`references/editing-and-mutations.md`).
+- **Guard writes with `expected_hash`.** Use the hash from a full `read_note`, an `edit_note(dry_run: true)`, or the `hash` returned by the last write to that note; partial reads return no hash. `get_notes_info(include_hash: true)` supplies hashes for several notes. Never pass `expected_hash: "blind"` without explicit user authorization, and never blindly replay an edit with a fresh hash after a mismatch without reconciling the diff (`references/editing-and-mutations.md`).
 - **Never issue two writes to the same note in parallel.** Parallelize across distinct files; serialize per file.
 - **Respect backend differences.** Keep `write_backend: direct` by default and disable Git fan-out tools unless Git backend is explicitly authorized per vault (`references/vault-configuration.md` §4). Never claim atomic batches or atomic backlink rewrites on Direct (`references/editing-and-mutations.md`).
 - **Use vault-relative paths for TurboVault tools** (including folder prefixes and `.md`, e.g. `projects/Plan.md`) and absolute paths for local filesystem tools — never mix the two.
@@ -79,7 +79,19 @@ Every vault-scoped tool accepts an optional `vault` parameter. Core tools are al
 | Structured Obsidian | `query_tasks`, `read_canvas`, `write_canvas`, `query_base`, `get_periodic_note` | — |
 | Audit & export | — | `audit_log`, `rollback_preview`, `rollback_note`, `export` *(adv)* |
 
-Use the exact MCP tool names exposed in the active client (prefixes vary by host).
+Use the exact MCP tool names exposed in the active client (prefixes vary by host). MCP **prompts** are a separate surface: 4.2.0 adds `start_knowledge_base`, `ingest_source`, `ask_vault`, and `lint_vault` via `prompts/list`; they are not callable tools.
+
+## 4.2.0 Discovery Hints
+
+The 4.2.0 surface keeps the same 50 visible tools in this profile; the important delta is behavior. Before first use, look up the named tool (for example `tool_search("turbovault search")`) rather than assuming its 4.1 shape:
+
+- `write_note`, `edit_note`, `update_frontmatter`, and `manage_tags` return the note's new `hash`; `get_notes_info` accepts `include_hash`. Chain the next `expected_hash` from the last write instead of re-reading.
+- `search` accepts `paths` and returns `line`, `heading`, and `meta.pagination.total`; `find_similar` is lexical TF-IDF over words as written, not semantic similarity.
+- `delete_note` refuses backlinked notes by default and `move_note` rewrites links by default on Direct. `move_file` also rewrites links by default and requires `confirm_from` / `confirm_to`; look it up before moving attachments.
+- `batch_execute` reports `records[]` (the top-level `changes` list is deprecated); `CreateNote` never replaces, and `WriteNote` without `expected_hash` is create-only.
+- `audit_log` and `rollback_note` accept `transaction_id` for a whole batch, write, or move; `rollback_note` also handles Git commits. `rollback_preview` takes `operation_id`.
+- `validate_vault` accepts `checks` and returns `by_check`; `find_stale_notes` accepts `compact: true`; `analyze_grounding` remains unsuitable as a citation counter for `[[Wikilink]]` citations in this vault.
+- `get_vault_context` returns the conventions note and `immutable` folders when the vault has a `.turbovault.yaml`. Adding that policy file is an owner decision; the four prompts above are not `tool_search` results and do not replace project workflows.
 
 ## Route to the Right Reference
 
@@ -101,10 +113,10 @@ Load only the reference matching the task at hand:
 After any mutation:
 
 1. Read back each modified target with `read_note` and verify frontmatter and body.
-2. On `edit_note`, confirm `blocks_applied == total_blocks` and inspect the entire touched region whenever a fuzzy-match warning appears.
+2. On `edit_note`, confirm `blocks_applied == total_blocks`, use the returned `hash` for the next guarded write, and inspect the entire touched region whenever a whitespace/indentation warning appears. On 4.2.0 every other near-miss is refused and applied nowhere; on older binaries, fuzzy-match warnings require the same full-region check.
 3. On moves or deletes, check `link_sources_updated`, `get_links`, `graph_report(kind: "broken_links")`, and sweep raw text for leftover target mentions; for destructive operations, record the audit `id` from `audit_log` (on Direct — `delete_note` does not return it) or the Git commit reference.
 4. On Direct-backend batches, inspect `records[]` per operation and resolve or report any partial state explicitly.
-5. Distinguish `validate_vault` warnings from `vault_health` / `graph_report(kind: "broken_links")` counts; verify flagged lines against actual note content before editing.
+5. Distinguish `validate_vault` warnings from `vault_health` / `graph_report(kind: "broken_links")` counts; verify flagged lines against actual note content before editing. `graph_report` is vault-wide — scope its items to the touched subtree before flagging; pre-existing findings elsewhere are not regressions of this change.
 
 ## Improvement Routing
 

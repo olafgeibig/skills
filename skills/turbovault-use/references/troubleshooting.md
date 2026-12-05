@@ -55,7 +55,7 @@ mcporter call turbovault.edit_note vault=<vault> path="projects/note.md" \
 ## 5. Empty registry, wrong vault, or reconnect churn
 
 - **No active vault / unexpected default:** Call `list_vaults`, pass `vault: "<name>"` explicitly on scoped calls, and use `references/wf-turbovault-config.md` §4–5 to diagnose or repair a persisted default.
-- **Empty registry after restart:** Do not assume data loss — inspect `--config` and `XDG_CACHE_HOME` / CWD cache (`references/wf-turbovault-config.md` §1) before calling `add_vault`.
+- **Empty registry after restart:** Do not assume data loss — inspect `--config` and `XDG_CACHE_HOME` / CWD cache (`references/wf-turbovault-config.md` §1) before calling `add_vault`. On 4.2.0+, configured vaults are re-read on every start and only runtime-added vaults persist; on 4.0.x–4.1.x, a cached registry could also mask the YAML.
 - **Reconnect churn & multiple subprocesses:** Inspect parent-child ownership (`ps -eo pid,ppid,etime,args | grep '[t]urbovault'`). Multiple services (gateway, dashboard, CLI) legitimately spawn their own children; never kill processes or restart services without authorization.
 
 ## 6. Stale Obsidian display & write errors

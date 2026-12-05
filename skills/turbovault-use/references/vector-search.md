@@ -106,7 +106,7 @@ When evaluating a pilot or adapting a model/setup from another machine:
 
 ## 6. Pitfalls & rollback
 
-- **One engine per server process, bound to whichever vault was active on first build:** Switching `active_vault` afterwards returns `unavailable`. Do not enable `--plugins vector_search` on dynamic multi-vault servers. Because project-cache recovery can override `is_default`, isolate `XDG_CACHE_HOME` during probes (`references/vault-configuration.md` §2).
+- **One engine per server process, bound to whichever vault was active on first build:** Switching `active_vault` afterwards returns `unavailable`. Do not enable `--plugins vector_search` on dynamic multi-vault servers. Isolate `XDG_CACHE_HOME` during probes because runtime registrations and the remembered active pointer persist (on 4.0.x–4.1.x the cache could also mask YAML settings); see `references/vault-configuration.md` §2.
 - **200-byte storage key limit:** Vault-relative paths longer than ~185 bytes make `vector_search_reindex` fail (`storage key is <n> bytes; the maximum is 200`), while incremental reconcile skips them with a warning. Shorten overly long filenames via `move_note` before reindexing.
 - **Aborted `reindex` leaves a partial index:** Recover by re-running `vector_search_reindex` or letting the next search reconcile incrementally.
 - **Non-UTF-8 files (e.g. macOS `._*`) are skipped** during indexing.

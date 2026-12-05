@@ -31,7 +31,7 @@ Keep inspection strictly read-only until changes are authorized.
 ### TurboVault `--config` YAML
 
 - **`tool_visibility`:** `show_advanced_tools: true` and `disabled: [fanout, list_orphan_fanouts]` on Direct-backend setups (`references/vault-configuration.md` §4).
-- **Vault entries & order:** Put the intended startup default vault **first** under `vaults:` (`references/vault-configuration.md` §1–2 — the first entry becomes `active_vault` on a clean cache; `is_default: true` alone does not move the active pointer). Every entry still requires an explicit `is_default: true|false`, `write_backend: direct`, `reconcile_external_changes: true`, and an existing target path.
+- **Vault entries & order:** On 4.2.0+, set `is_default: true` on the intended startup vault; `--vault` overrides it, and two marked defaults stop startup. On 4.0.x–4.1.0, `is_default` was required on every entry but did not choose the active vault — put the intended default **first** under `vaults:`. In every version, use `write_backend: direct`, `reconcile_external_changes: true`, and an existing target path; a missing path stops startup on 4.2.0+.
 - **Confirm the default vault explicitly:** Present the first/active vault and all other registered vaults, and ask the user to confirm which vault is the intended startup default — never assume an inherited order is right.
 - **Clean YAML comments:** Remove stale or inaccurate comments without deleting truthful notes about config behavior.
 
@@ -52,7 +52,7 @@ After a binary upgrade (`references/wf-upgrading.md`), run steps 1–2 and verif
 
 ## 4. Diagnose where the active vault comes from
 
-1. Separate four independent facts: the user's intended target, the **first entry** in `--config`'s `vaults:`, each entry's YAML `is_default` (`data.vaults[].config.is_default`), and the live `active_vault` (which may come from a cached `active_vault` written by an earlier `set_active_vault`/`add_vault`).
+1. Separate four independent facts: the user's intended target, the **first entry** in `--config`'s `vaults:`, each entry's YAML `is_default` (`data.vaults[].config.is_default`), and the live `active_vault`. On 4.2.0+, startup selection is `--vault` > `is_default` > cached active > first entry; older versions rely on the cache/first entry, so a cached `active_vault` written by an earlier `set_active_vault`/`add_vault` can explain the live pointer.
 2. Check profile/personality prompts separately — they apply only when selected, not as global server defaults.
 3. Compare `--config` YAML against `list_vaults` (`data.active_vault` + `data.vaults[].config`; top-level `data.config` is included only when `name` is passed).
 4. If neither cache metadata nor YAML order explains `active_vault`, report the source as **unresolved** — never guess startup persistence from a prior session.
@@ -60,14 +60,14 @@ After a binary upgrade (`references/wf-upgrading.md`), run steps 1–2 and verif
 ## 5. Repair a persisted startup default vault
 
 1. Resolve the running server's exact `--config` path first (step 1).
-2. **Reorder `vaults:` and update `is_default`:** Move the requested default vault to be the **first entry** under `vaults:`, set `is_default: true` on it and `is_default: false` on every other entry, and preserve all other per-vault settings. (Editing `is_default` without moving the entry first does not change startup `active_vault` on TurboVault 4.0.x/4.1.x.)
-3. **Clear or rotate the project cache for that profile:** If `$XDG_CACHE_HOME/turbovault/projects/<project-id>/` holds cached state from an earlier `set_active_vault`/`add_vault`, it overrides both YAML order and per-vault settings for matching `(name, path)` entries (`references/vault-configuration.md` §2). Rename that project cache directory aside before restarting.
+2. **Update `is_default` (and reorder only on 4.0.x/4.1.x):** On 4.2.0+, set `is_default: true` on the requested default and `false` on every other entry; order is only the final fallback. On 4.0.x/4.1.x, also move that vault to the **first entry** — `is_default` alone did not change startup `active_vault` there. Preserve all other per-vault settings.
+3. **Clear or rotate the project cache only when runtime registrations or an old cache cause the problem:** On 4.2.0+, configured vaults take their settings on every start and only runtime-added vaults are saved, so a stale runtime registration is removed with `remove_vault` (or by renaming the profile's project cache aside). On 4.0.x–4.1.x, a cached `(name, path)` could also mask per-vault YAML settings and the cached active pointer could decide startup; rename `$XDG_CACHE_HOME/turbovault/projects/<project-id>/` aside before restarting. On 4.2.0+, `is_default` already overrides a stale cached active pointer.
 4. Read back the modified YAML on disk, restart only through the owning service (`references/wf-upgrading.md` §6), and verify `list_vaults` and `get_vault_context` on the live session.
 5. State verification scope precisely: claim restart persistence only after an actual restart has been exercised and observed.
 
 ## 6. Verification
 
-Treat **clean-start config verification** and **effective live verification** as two separate checks (a clean-start probe cannot prove that a running server is free of stale project-cache overrides such as `allowed_operations: all` masking a YAML change to `read`):
+Treat **clean-start config verification** and **effective live verification** as two separate checks (a clean-start probe cannot prove the running server's runtime registrations and active pointer, and on 4.0.x–4.1.x it cannot prove freedom from stale project-cache overrides such as `allowed_operations: all` masking a YAML change to `read`):
 
 1. **Clean-start config probe (isolated cache by default):**
    ```bash

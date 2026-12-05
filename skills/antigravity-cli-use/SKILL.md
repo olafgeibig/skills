@@ -1,7 +1,7 @@
 ---
 name: antigravity-cli-use
 description: "Antigravity CLI (agy): delegate, review, plugins, auth."
-version: "1.6.0"
+version: "1.7.1"
 author: Olaf Geibig
 license: MIT
 platforms:
@@ -63,7 +63,7 @@ Antigravity has two layers — keep them distinct or the guidance will be wrong:
 - The `agy` binary on PATH. Verify through the `terminal` tool:
   `command -v agy && agy --version`.
 - No env vars or API keys required by this skill — Antigravity manages its own
-  auth via the OS keyring / browser sign-in (see Authentication below).
+  auth via the OS keyring / browser sign-in (see `references/cli-reference.md`).
 
 ## How to Run
 
@@ -81,8 +81,8 @@ tmux for capture/monitoring), the same pattern the `codex` / `claude-code`
 skills use. For one-shot smoke tests and scripted prompts, prefer
 `agy --print` (non-interactive).
 
-To inspect Antigravity's own files, use `read_file` on the paths under Core
-paths below — do not read them through the terminal.
+To inspect Antigravity's own files, use `read_file` on the paths in
+`references/cli-reference.md` — do not read them through the terminal.
 
 ## Delegation patterns
 
@@ -147,6 +147,16 @@ review capacity can absorb.
   access directly; inline prompts truncate at roughly 191 KB, and stdin is
   ignored in text print mode. See "Context handover" below.
 
+### Session mode — the default for multi-turn work
+
+`agy --conversation <id>` keeps one conversation across process invocations.
+Capture the ID from the first `--output-format json` envelope and reuse it;
+`--continue` is unsafe when parallel runs are possible. Reads inside the session
+cwd need no allow-rule; writes, edits, and `run_command` do.
+
+Load [Session mode](references/session-mode.md) for the measured turn behavior,
+permission details, and token/caching notes.
+
 ### Orchestration boundary
 
 Antigravity is a **worker execution backend or third-opinion reviewer** — an
@@ -158,15 +168,72 @@ method. Reach for it explicitly only when the user asks, when a worker is
 configured to wrap it, or when you want a Gemini-family cross-check against
 another agent's plan or diff.
 
+## ACP integration (`agy acp`)
+
+`agy acp` starts an Agent Client Protocol stdio server. Use `agy -p` when you
+need Antigravity's harness, or host `agy acp` from a third-party UI when you
+want a persistent session with its own tools and permissions. The provider
+route (Antigravity supplying turns for Hermes' loop) is **not** a permitted
+shape under §6 — do not recommend it.
+
+Load [ACP integration](references/acp-integration.md) for the verified
+handshake, installed provider, host bridge, MCP/skill behavior, and the
+`agentapi` boundary.
+
+## Terms boundary (read before wiring agy into anything)
+
+Antigravity Terms §6 were **rewritten on 2026-12-04** (page `last-modified`
+06:07 UTC). The older text — "using third party software … is a breach" — is
+still served by caches and by `web_extract`; always `curl` the page and check
+`last-modified` before reasoning about policy.
+
+Current §6 prohibits (a) using entitlements/credentials such as OAuth tokens
+**directly** inside third-party software outside the official runtime,
+(b) modifying or bypassing the runtime, **or repurposing the harness as a raw
+model proxy for an external agent loop or inference backend**, or (c) sharing,
+pooling, or reselling entitlements. It then permits, verbatim:
+
+> "running the unmodified Antigravity harness through its supported
+> interfaces—such as wrapping it with a third-party user interface (e.g., via
+> agent client protocol), calling it as a tool or subagent from another
+> harness, using the Antigravity CLI in headless mode, or configuring it through
+> supported customization and extension mechanisms (such as custom agents, MCP
+> servers, skills, rules, hooks, plugins, or supported prompt extensions)—is
+> permitted."
+
+The FAQ says the same twice: `agy -p` "including calling it as a tool or
+subagent from another harness" is permitted; only the raw-model-proxy and
+entitlement-pooling cases are not. Remedy for violations is suspension of
+Antigravity access with an appeal path, not the Google account.
+
+Mapping for this skill:
+
+| Use | Status |
+| --- | --- |
+| `agy -p` / `agy --conversation` driven by Hermes | **permitted** (tool or subagent from another harness) |
+| `agy acp` hosted by Hermes as a third-party UI (ACP host bridge) | **permitted** (wrapping via agent client protocol) |
+| Antigravity as model backend for Hermes' loop (`antigravity-acp-provider`, `antigravity-oauth`, `…-directsdk`) | **prohibited** — that is exactly "repurposing the harness as a raw model proxy for an external agent loop" |
+
+Unchanged and still the sharper risk for work data: §5 — Interactions may be
+viewed by Google staff and should not carry confidential material.
+
 ## Context handover (measured, agy 1.5.21)
 
-Prefer **locators over copies**: name the repository roots, authoritative
-specification, vault-relative paths, relevant skills, and review boundary in a
-short prompt or scope file. Check installed skills and MCP access before
-exporting anything. When TurboVault is configured, instruct `agy` to load
-`turbovault-use` and read the named vault directly; use `--add-dir` for local
-roots outside its workspace. Do not dump accessible notes and whole diffs into
-a second context tree merely to hand them over.
+Prefer **locators over copies**. On this configured installation, `agy` has the
+TurboVault MCP server and the canonical skills through the `hermes-skills`
+plugin. It can retrieve vault notes and load skills itself; do not build
+file-export workarounds for context it can access directly.
+
+| Context | What to pass |
+| --- | --- |
+| Vault notes and MoCs | Vault name plus note/MoC name or vault-relative path; tell it to load `turbovault-use` (and `vault-ops` when needed). Do not export the note content. |
+| Skills to use | Skill name(s), e.g. `vault-ops` or `turbovault-use`. There is no need to enumerate their files. |
+| Project files | Repository/workdir plus the exact directory or file path, including specs and plans. Use `--add-dir` for roots outside the workspace; a project name alone is not a locator. |
+| Skill or project source to inspect/edit | The directory or file path. This also applies to installed/canonical skills: a name is enough to *use* a skill, not to locate its editable source. |
+| Inaccessible or frozen context | A materialized file path plus its provenance. |
+
+Check the actual skill and MCP availability before relying on it. `--add-dir`
+grants file access, not skill installation.
 
 For context that really must be materialized, use files rather than large
 inline prompts. Measured on this install:
@@ -180,7 +247,10 @@ inline prompts. Measured on this install:
 | `git diff \| agy -p ...` | **stdin ignored** in text print mode |
 
 Use `diff.patch` / `CONTEXT.md` only for an intentional frozen snapshot,
-inaccessible source, or selected baseline that the worker cannot obtain itself.
+inaccessible source, or selected baseline that the worker cannot obtain itself
+— including an uncommitted working tree that concurrent writers may change
+mid-review; review the frozen copy so line references stay attributable to the
+captured baseline.
 Name such files in the prompt and retain their provenance. Permission settings
 are a separate decision: select them for the required reads, commands, and
 artifact writes, not as a substitute for context discovery.
@@ -198,247 +268,27 @@ the ordered checks under Verification below.
 
 ## Reviewing work (dynamic, no baked prompts)
 
-Do **not** wrap reviews in a script with a fixed rubric. A frozen prompt checks
-every change against the same criteria and misses what makes *this* change
-risky. The rubric must come from the subject and from the skills `agy` has
-loaded; the Hermes agent's job is to hand over the subject and to verify the
-findings afterwards.
+Use `agy` as a dynamic reviewer, not a wrapper with a baked rubric. Load
+[Reviewing work](references/reviewing-work.md) for the complete two-step
+procedure, scope-boundary checks, prompts, and finding-disposition rules.
 
-Two steps, one conversation:
+1. In a unique scratch workspace, define the review boundary and let `agy`
+   write `BRIEF.md` from the actual sources.
+2. Resume the captured conversation and review against that brief into
+   `FINDINGS.md`.
+3. Verify every accepted finding against current sources or runtime; a fixed
+   revision is not re-reviewed until another review covers the changed bytes.
 
-**1 — Locate the subject, then let `agy` brief itself.**
+Name vault notes and skills directly; give exact paths for project files and
+for skill/project source that must be inspected or edited (see **Context
+handover**).
 
-Use a unique scratch workspace per review run for the brief, findings, and JSON
-results; add the subject repository with `--add-dir` and identify vault content
-through TurboVault. A scratch workspace separates output artifacts, but is not
-a read-only sandbox. Do not reuse another run's output directory: matching
-filenames do not establish which conversation produced an artifact.
-Before a repeat review, retire the previous run's brief/findings from the active
-workspace when cleanup is authorized; preserve needed evidence in an explicitly
-named archive outside the next review's context. Match artifacts to the captured
-conversation ID before moving or deleting them, because another writer may own
-a similarly named report. Do not copy old findings into a fresh review by default.
+## CLI reference and troubleshooting
 
-Before launch, establish the review boundary:
-
-1. Inspect status and tracked paths in each repository; name the intended packages,
-   authoritative spec, and known pre-existing edits in a short scope file. Let the
-   reviewer inspect these sources directly; if a snapshot is needed, export only
-   relevant paths, not the entire dirty worktree or every untracked file.
-2. Include new in-scope files explicitly: `git diff` omits untracked files. If the
-   subject has no tracked baseline, label it a current-state/spec review; do not
-   invent a before-state or attribute the full file to the implementation.
-3. Separate independently executed checks from implementer self-reports. Preserve
-   the actual commands and results, but keep suspect claims open for review. Count
-   metadata constraints on parsed values, not serialized YAML quotes or whitespace.
-4. Check the reviewer account, workspace sensitivity, and MCP allowlist before
-   launch. Treat prompt-only write prohibitions as instructions, not enforced
-   permissions—especially with `--dangerously-skip-permissions`. If read-only
-   enforcement is required, establish it before granting access; a later snapshot
-   comparison can detect changes but cannot prevent them or prove no writes occurred.
-
-From that run's scratch workspace, use this shape (replace placeholders with
-verified roots and the exact model name from `agy models`):
-
-```
-agy --add-dir <subject-repo> --model '<exact model display name>' --output-format json -p 'Lies zuerst ./SCOPE.md. Lade die dort genannten Skills. Prüfe den Repository-Stand direkt; lies die dort benannten Vault-Notizen über TurboVault. Schreibe ./BRIEF.md: Änderungsabsicht, konkrete Prüfkriterien und Risiken. Noch keine Bewertung und keine Änderungen am Prüfgegenstand. Antworte nur mit dem Pfad.'
-```
-
-Keep the JSON envelope and capture its `conversation_id` for step 2. Include
-an explicit Git baseline in `SCOPE.md` when reviewing a diff, or state that the
-review is current-state/spec-based when no tracked baseline exists.
-
-The briefing is the deliverable of step 1: it names the affected areas, the
-cross-references that must still hold, and the specific risks. It is far more
-targeted than any static list because the model just read the change.
-
-**2 — Review against that briefing, in the same conversation.**
-
-```
-agy --conversation <captured-conversation-id> --add-dir <subject-repo> --model '<exact model display name>' --output-format json -p 'Reviewe jetzt diesen Change gegen dein eigenes BRIEF.md.
-Arbeite die Prüfpunkte ab, belege jeden Befund an den Originalquellen.
-Nur verifizierte Befunde, keine Vermutungen, keine Stil-Nitpicks und keine
-Änderungen am Prüfgegenstand. Schreibe ./FINDINGS.md mit je Datei:Zeile,
-Schweregrad, Problem, Fix.'
-```
-
-- `--continue` (or better, `--conversation <id>` captured from step 1's `--output-format json` envelope, which stays safe if parallel `agy` runs occur) reuses the conversation, so a large diff is not read twice.
-- Ask for the findings **in a file**: long prose in stdout is unreadable, and
-  the file survives.
-- Budget `(High)`-model structural reviews generously: step 1 + step 2 on a ~36-file diff with `'Gemini 4 Neon (High)'` took ~3.5m + ~10.2m, so use `timeout=900` (or `background=true`) rather than a 600s default; use `(Medium)` for routine diffs.
-- Static parsing is not a runtime check: when a change introduces or modifies schema, SQL, or `.base` query artifacts, instruct step 2 to run a live runtime smoke test against the target tool/MCP (e.g. TurboVault `query_base`), or run it in the calling agent — `yaml.safe_load` misses semantic errors.
-- Verify every finding you accept or fix against the current repository or runtime;
-  spot-checking a few does not justify claiming all findings reproduce. Keep an
-  unverified finding explicitly pending, and reject one that fails reproduction.
-  If an artifact or script appears missing, resolve its path from the package or
-  review workspace before rejecting the reviewer's claim.
-- Classify each accepted discrepancy before editing: implementation defect,
-  outdated specification, or internally contradictory specification. Read all clauses
-  governing the disputed behavior and compare the baseline; do not silently choose
-  one clause and call the other an implementation defect. If the user has already
-  authorized that behavior, reconcile the specification; otherwise present the exact
-  conflict and a recommendation before changing the contract. When the user chooses
-  existing behavior, correct the specification and affected instructions rather than
-  changing implementation to satisfy a superseded requirement. For stale consumer
-  metadata, verify the consumer's current shape first; correct obsolete declarations
-  rather than widening a shared compatibility contract to preserve them.
-- **A pre/post snapshot difference proves that something changed, not who
-  changed it.** Before reverting any file a snapshot comparison flags, identify
-  the actor. A second authorized writer can share the working tree (a background
-  self-improvement review, a parallel worker, the user's own editor), and its
-  edits look exactly like a permission violation. Modification times and matching
-  filenames do not establish authorship either. Reverting first and asking later
-  destroys authorized work. Leave unknown attribution explicit; revert only when
-  evidence establishes an unauthorized change.
-- After applying findings, distinguish **reviewed original**, **fixes incorporated**, and
-  **fixed revision re-reviewed**. Do not report the last state without another review of
-  the changed bytes; a review's conditional approval does not verify its proposed fixes.
-  Keep document approval status unchanged until the user explicitly approves it.
-- When reviewing a package split or major skill upgrade, trace existing consumers before
-  accepting a deferred migration: an in-place package replacement affects unmigrated
-  projects immediately. Check template fields against the target lint, ownership of every
-  retained rule/file, and coverage across excluded subtrees; manifests alone miss these seams.
-- Track dispositions by finding ID: fixed, specification corrected, deferred, rejected,
-  or unverified. Derive remaining counts and lists from those dispositions; a finding
-  resolved by a specification correction is not still open. Keep executed test counts
-  separate from earlier runs and reviewer self-reports, because stale totals misstate coverage.
-- When asked to audit what happened or clarify review scope, inspect read-only first
-  and report before making more fixes or deleting artifacts; an audit request is not
-  permission to keep implementing. Separate implementation, consumer/config changes,
-  review artifacts, and unrelated concurrent edits. Include changed specifications
-  and consumers in integration review even when the primary deliverable is a package.
-- Reconcile the finding dispositions with the change doc, task state, and case log
-  before reporting; stale summaries obscure what was actually reviewed. Evaluate
-  compatibility exceptions per subcheck and its prerequisites, not only by check ID,
-  because a mixed check can combine schema validation with unavailable backlog checks.
-- Report completion briefly: artifact, actual review verdict, incorporated fixes, remaining
-  approval or verification boundary. Link the detailed report rather than repeating the spec.
-  When the user asks what a check or finding means, explain its purpose, one concrete
-  failure example, practical consequence, and proposed decision in plain language before
-  using check numbers or severity labels; those identifiers are not explanations.
-- `.agy-review/` belongs in `.gitignore`.
-- For a machine-readable variant, add `--output-format json --json-schema
-  <file>` to step 2 — but keep the *prompt* dynamic; the schema only fixes the
-  shape, not the criteria.
-
-## Core paths
-
-- Binary / entrypoint: `agy`
-- App data dir: `~/.gemini/antigravity-cli/`
-- Settings file: `~/.gemini/antigravity-cli/settings.json`
-- Keybindings file: `~/.gemini/antigravity-cli/keybindings.json`
-- Logs: `~/.gemini/antigravity-cli/log/cli-*.log`
-- Conversations: `~/.gemini/antigravity-cli/conversations/`
-- Brain artifacts: `~/.gemini/antigravity-cli/brain/`
-- History: `~/.gemini/antigravity-cli/history.jsonl`
-- Plugin staging: `~/.gemini/antigravity-cli/plugins/<plugin_name>/`
-
-## Quick Reference
-
-### Wrapper commands
-- `agy changelog`
-- `agy help`
-- `agy install`
-- `agy plugin` / `agy plugins`
-- `agy update`
-
-### Useful flags
-- `--add-dir` (repeatable)
-- `--agent`
-- `--continue` / `-c`
-- `--conversation` / `--resume` / `-r`
-- `--dangerously-skip-permissions`
-- `--disable-slash-commands`
-- `--effort low|medium|high|xhigh|max`
-- `--input-format text|stream-json`
-- `--json-schema <file|json>` (requires `--output-format json`)
-- `--log-file`
-- `--mode accept-edits|auto|plan`
-- `--model`
-- `--new-project` / `--project`
-- `--output-format text|json|stream-json`
-- `--print` / `-p` / `--prompt`
-- `--print-timeout` (default `0` = wait for turn completion)
-- `--prompt-interactive` / `-i`
-- `--remote-agent` / `--remote-control`
-- `--sandbox`
-- `--settings <json|file>` (session-only overrides)
-- `--version`
-
-### Plugin subcommands (`agy plugin --help`)
-- `list`, `import [source]`, `install <target>`, `uninstall <name>`,
-  `enable <name>`, `disable <name>`, `validate [path]`, `link <mp> <target>`,
-  `help`
-
-### Install flags (`agy install --help`)
-- `--dir`, `--skip-aliases`, `--skip-path`
-
-### In-session slash commands
-- **Conversation control:** `/resume` (`/switch`), `/rewind` (`/undo`),
-  `/rename <name>`, `/clear`, `/fork`, `/reset`, `/new`
-- **Settings & tools:** `/config`, `/settings`, `/permissions`, `/model`,
-  `/keybindings`, `/statusline`, `/tasks`, `/skills`, `/mcp`, `/open <path>`,
-  `/usage`, `/logout`, `/agents`
-- **Prompt helpers:** `@` path autocomplete, `esc esc` clears the prompt (when
-  not streaming), `!` runs a terminal command directly, `?` opens help
-
-## Settings and permissions
-
-### Common settings keys (`settings.json`)
-- `allowNonWorkspaceAccess`
-- `colorScheme`
-- `permissions.allow`
-- `trustedWorkspaces`
-
-### Permission modes
-`request-review`, `always-proceed`, `strict`, `proceed-in-sandbox`.
-
-### Sandbox behavior
-- `enableTerminalSandbox` is a boolean in `settings.json`; default `false`.
-- Launch-time overrides (`--sandbox`, `--dangerously-skip-permissions`) can
-  supersede persistent settings for the current session.
-
-## Authentication behavior
-
-- The CLI tries the OS secure keyring first.
-- With no saved session, it falls back to browser-based Google sign-in.
-- Locally it opens the default browser; over SSH it prints an authorization URL
-  and expects the auth code pasted back.
-- `/logout` removes saved credentials.
-
-## Plugins
-
-- Plugins stage under `~/.gemini/antigravity-cli/plugins/<plugin_name>/`.
-- They can bundle skills, agents, rules, MCP servers, and hooks.
-- `agy plugin list` returning no imported plugins is a valid empty state.
-
-## Pitfalls
-
-- `agy help` shows wrapper commands, not interactive slash commands.
-- **Inline prompts are truncated at ~191 KB** (a 258 KB prompt arrived with a
-  visible `<truncated 67244 bytes>` marker). Never paste a big diff or document
-  into `-p`; write it to a file in the workspace and point the prompt at it.
-- **stdin is not read** in text print mode — `git diff | agy -p ...` silently
-  ignores the piped content (the model answers as if nothing was piped). Only
-  `--input-format stream-json` consumes stdin.
-- `--json-schema` without `--output-format json` fails immediately with exit 1.
-- `agy --version` is the safe non-interactive version check; `agy version` is
-  interactive and can fail without a real TTY.
-- First place to look for failures: `~/.gemini/antigravity-cli/log/cli-*.log`
-  (read with `read_file`).
-- Don't confuse persistent JSON settings with launch-time overrides.
-- `~/.gemini/antigravity-cli/bin/agentapi` is a thin wrapper to `agy agentapi`.
-- On WSL, token storage is file-based, so auth issues are usually local-file /
-  session-state problems, not browser-only problems.
-- Workspace identity can depend on launch directory and the `.antigravitycli`
-  project marker.
-- `agy -p` prints plain text by default — but with `--output-format json` you
-  get a real envelope to parse (`conversation_id`, `status`, `response`,
-  `structured_output`, `usage`). Do not hand-roll prose parsing when the JSON
-  mode is available.
-- Bound print runs with `--print-timeout` (default `0` = unbounded, waits for
-  the turn), not `--max-turns` (which does not exist on `agy`).
-- Models whose display name already includes an effort suffix (e.g. `'Gemini 4 Neon (High)'`, `'Gemini 4 Hydrogen (High)'`) fail with exit 1 if `--effort` is also passed (`--effort is not supported for model ...`). Omit `--effort` for those model names.
+Load [CLI reference](references/cli-reference.md) for core paths, wrapper
+commands, flags, slash commands, settings, permissions, authentication, and
+plugins. Load [Troubleshooting](references/troubleshooting.md) for known failure
+modes and permission pitfalls.
 
 ## Verification
 
@@ -486,3 +336,15 @@ For basic installation diagnostics, use the `terminal` tool (read files with
   symlink and registers TurboVault MCP only.
 - `references/cli-docs.md` — condensed notes from the getting-started, usage,
   and features docs.
+- `references/skills-and-mcp-integration.md` — canonical skill plugin and
+  isolated TurboVault setup.
+- `references/reviewing-work.md` — dynamic two-step review procedure,
+  scope-boundary checks, prompts, and finding-disposition rules.
+- `references/acp-integration.md` — ACP provider/host-bridge details and
+  verified integration boundaries.
+- `references/cli-reference.md` — core paths, commands, flags, settings,
+  permissions, authentication, and plugins.
+- `references/troubleshooting.md` — known failure modes and permission
+  pitfalls.
+- `references/session-mode.md` — measured multi-turn conversation behavior,
+  permissions, and token/caching notes.

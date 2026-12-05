@@ -76,4 +76,16 @@ through the separate reference checkout.
   (plugin + symlink) and registers the TurboVault MCP server only.
   Machine-neutral via required `--skills-dir` and `--turbovault-bin` flags
   (plus optional `--turbovault-config`, `--turbovault-profile`, `--cache-dir`).
+- `references/skills-and-mcp-integration.md` — canonical skill plugin and
+  isolated TurboVault setup.
+- `references/reviewing-work.md` — dynamic two-step review procedure,
+  scope-boundary checks, prompts, and finding-disposition rules.
+- `references/acp-integration.md` — ACP provider/host-bridge details and
+  verified integration boundaries.
+- `references/cli-reference.md` — core paths, commands, flags, settings,
+  permissions, authentication, and plugins.
+- `references/troubleshooting.md` — known failure modes and permission
+  pitfalls.
+- `references/session-mode.md` — measured multi-turn conversation behavior,
+  permissions, and token/caching notes.
 - `UPSTREAM.md` — this file.

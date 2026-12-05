@@ -7,16 +7,17 @@ Single reference for what TurboVault records, how rollback works, how destructiv
 On `write_backend: direct`, every mutation through TurboVault's write chokepoint appends to `<vault>/.turbovault/audit/operations.jsonl` with content-addressed pre-change snapshots in `<vault>/.turbovault/audit/snapshots/<sha256>`.
 
 - **Recorded operations:** `CREATE`, `UPDATE`, `DELETE`, `MOVE`, `ROLLBACK`.
-- **Two `MOVE` patterns on Direct (verified on 4.0.2):**
-  - Plain `move_note` (default `update_backlinks: false`) writes a single `MOVE` entry carrying `new_path`. `rollback_note` does **not** support `MOVE` (`Move rollback not yet supported`) — repair by moving the note back via `move_note`.
-  - `move_note(update_backlinks: true)` writes a `DELETE` (old path) plus a `CREATE` (new path) (plus `UPDATE` entries for rewritten referrers) — undo by rolling back both halves (and any rewritten referrers) and verifying both paths.
+- **Two `MOVE` patterns on Direct:**
+  - `move_note(update_backlinks: false)` writes a single `MOVE` entry carrying `new_path`. Since 4.2.0, `rollback_note` undoes a move by moving the note back; on older binaries it answered `Move rollback not yet supported`, so repair by moving the note back via `move_note`.
+  - A backlink-rewriting move (the default since 4.2.0; explicitly `update_backlinks: true` before) writes a `DELETE` (old path) plus a `CREATE` (new path) (plus `UPDATE` entries for rewritten referrers). The entries share one `transaction_id`, so `rollback_note(transaction_id: <id>)` undoes the move and its link rewrites together; verify both paths afterward.
 - **Rollback semantics (`rollback_preview`, `rollback_note`):**
   - `CREATE` → deletes the created file; `UPDATE` → restores pre-change bytes; `DELETE` → recreates the file and missing parent directories; `ROLLBACK` → restores what the rollback replaced.
   - Refuses if the file changed after the audited operation unless `force: true` is passed. Every rollback is itself audited.
+  - Entries carry a `transaction_id` grouping the operations one call produced. `rollback_note(transaction_id: <id>)` undoes every operation of that transaction (verified 4.2.0); `rollback_preview` takes `operation_id` only and rejects `transaction_id`.
   - `diff_notes(left: path, operation_id: id)` inspects the before/after diff of an audited change.
-- **Hash chain & retention:** `audit_log(summary: true)` reports `operations_by_type`, `total_snapshot_size_bytes`, `oldest_entry`, and `chain`. `chain.broken_at: null` means no corruption, but `chain.unchained > 0` indicates entries without `prev_hash` (not tamper-evident). Default retention keeps all snapshots (~5–10 KB per operation).
+- **Hash chain & retention:** `audit_log(summary: true)` reports `operations_by_type`, `total_snapshot_size_bytes`, `oldest_entry`, and `chain`. Since 4.2.0 the chain is anchored in the server cache and `chain.status` is `intact`, `unverifiable`, `broken`, `truncated`, or `replaced`; `chain.broken_at: null` alone does not prove integrity. Default retention keeps all snapshots (~5–10 KB per operation).
 - **Multi-process on one host:** Processes sharing the same vault serialize on the audit file lock and see each other's writes. Across machines they do not.
-- **Git-backed vaults (`write_backend: git`):** Commit history is the audit record; `audit_log` and `rollback_note` are unavailable there.
+- **Git-backed vaults (`write_backend: git`):** Commit history is the audit record. Since 4.2.0, `audit_log` lists the branch's commits, `diff_notes(operation_id)` compares against a commit, and `rollback_preview` / `rollback_note` operate on commit ids, undoing a commit as a new commit. A batch's commit id is its `operation_id`; its `transaction_id` is recorded in the commit trailer. `rollback_note` still refuses to discard later changes unless forced.
 
 ### What the audit trail cannot see
 
@@ -32,6 +33,7 @@ Gated paths when the client advertises `elicitation.form`:
 
 - **TurboVault 4.0.x:** 3 paths — `delete_note`, destination-replacing `move_note` (`dest_expected_hash != "absent"` with existing destination), and forced `rollback_note`.
 - **TurboVault 4.1.0+:** 5 paths — adds `add_vault` and `batch_execute` calls containing `DeleteNote` or a destination-replacing `MoveNote` (`dest_expected_hash != "absent"` with existing destination). Note that an overwriting `WriteNote` inside `batch_execute` is **not** elicitation-gated.
+- **TurboVault 4.2.0+:** adds blind `write_note` over an existing note, `generate_index` with `replace` over a hand-written index, and a `rollback_note` that deletes a note the operation created. Every question names each affected note; a call that would replace or remove more than 50 notes is refused.
 - `--no-confirm-destructive` (CLI `args` flag; read at server spawn — changing it requires restarting the owning MCP service) turns elicitation off for all gated calls.
 
 ### Client behavior & deciding whether to disable the gate
@@ -42,11 +44,11 @@ Gated paths when the client advertises `elicitation.form`:
   1. `audit_log(summary: true)` — note `oldest_entry`, operation counts, snapshot size, and `chain`.
   2. `audit_log(operation: "DELETE", limit: 100)` — confirm entries carry `before_snapshot_id`.
   3. `rollback_preview(operation_id: <existing DELETE>)` — confirm `would_create: true`, `rollback_to_hash`, and `warnings: []`.
-- State the limits plainly: external edits have no snapshot, `MOVE` entries cannot be rolled back automatically, and coverage starts at `oldest_entry`.
+- State the limits plainly: external edits have no snapshot, coverage starts at `oldest_entry`, and on binaries older than 4.2.0 `MOVE` entries cannot be rolled back automatically. Since 4.2.0, `rollback_note` undoes a simple move by moving the note back, and a backlink-rewriting move is undone together through its `transaction_id`.
 
 ### Working discipline for destructive operations
 
-- Obtain explicit user authorization first; read the target and `get_links`, pass `force: false` by default on Direct `delete_note`, and prefer archiving when content still has value.
+- Obtain explicit user authorization first; read the target and `get_links`, keep `delete_note`'s backlink refusal in place (`force: true` / `on_backlinks: "force"` strands inbound links), and prefer archiving when content still has value. On binaries older than 4.2.0 pass `force: false` explicitly — there an omitted `force` on Direct deletes silently.
 - Before a destructive `batch_execute` (including overwriting `WriteNote`s), list every affected path and obtain explicit confirmation.
 - Report the audit `id` from `audit_log` (on Direct — `delete_note` does not return it) or the Git commit reference in the handoff.
 - Verify deletions via `read_note` or `get_notes_info`, and verify rollbacks by confirming the restored hash equals `rollback_to_hash`.

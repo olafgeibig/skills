@@ -8,12 +8,12 @@ ticket: EKBT-017
 case_ref: "akademeia: projects/epistemic-kb-projects/cases/EKB-009 Chores and Maintenance.md"
 affected_skills:
   - backlog-use (new, 0.5.0, local)
-  - product-project (2.2.0 -> 2.3.0: CLI mechanics removed, workflow-only, points to backlog-use)
+  - product-project (2.2.0 -> 2.4.0: CLI mechanics removed, workflow-only, points to backlog-use)
   - dossier-project (deferred: drop CLI mechanics, point to backlog-use)
   - knowledge-project (deferred: drop CLI mechanics, point to backlog-use)
 ---
 
-# 2026-12-04 — backlog-use 0.5.0 and product-project 2.3.0: CLI mechanics split
+# 2026-12-04 — backlog-use 0.5.0 and product-project 2.4.0: CLI mechanics split
 
 ## Goal Statement
 
@@ -45,7 +45,7 @@ pitfalls; `references/cli-reference.md` derived from Backlog.md 1.57.4.
 - `product-project` drops its CLI mechanics and references `backlog-use`; `dossier-project` and
   `knowledge-project` follow in the remaining AC #5 work.
 
-## Product-Project Migration (2.3.0)
+## Product-Project Migration (2.4.0)
 
 `product-project` now owns only the workflow: ticket types and Case coupling, Epic milestones,
 step tracking and review gates, field semantics, labels, drafts, write ownership, and the digest.
