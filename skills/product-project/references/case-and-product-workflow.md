@@ -1,6 +1,6 @@
 # Product Case & Artifact Workflow
 
-Use this reference for Case anatomy, Epic hubs, artifacts (CON, EVA, SPEC, general deliverables), activities, communication link-on-ingest, readiness triggers, and Case close and reopen. Ticket types, milestones, and CLI rules live in `backlog.md`. Lint lives in `verify-and-lint.md`.
+Use this reference for Case anatomy, Epic hubs, artifacts (CON, EVA, SPEC, general deliverables), activities, communication link-on-ingest, readiness triggers, and Case close and reopen. Ticket types, milestones, and backlog workflow rules live in `backlog.md`; Backlog CLI mechanics live in `backlog-use`. Lint lives in `verify-and-lint.md`.
 
 ## 1. Case Anatomy (`cases/<CASE-ID> <Title>.md`)
 
@@ -13,9 +13,9 @@ Dossier: [[<Epic>]]                 (only when dossiers: enabled; N:M → Dossie
 ## Problem                          what is wrong or missing, 2–4 sentences, no solution
 ## Motivation                       why now; who is affected; what triggered the Case
 ## Acceptance Criteria              numbered 1. 2. …; never checkboxes
-## Log                              newest first: - YYYY-MM-DD HH:MM — **<Type>** [[Link]] — outcome
+## Log                              newest first: - YYYY-MM-DD HH:MM — **<Type>** [[Link]] — event/outcome (no ticket status)
 ## Deliverables                     links to cases/artifacts/ and promoted knowledge/facts/
-## Tasks                            checkbox-free wikilinks: - [[<prefix>t-001 - <slug>|<PREFIX>T-001]]
+## Tasks                            checkbox-free wikilinks only: - [[<prefix>t-001 - <slug>|<PREFIX>T-001]] (no status)
 ```
 
 - **Zero premature solution design.** The Case states problem, motivation, and criteria. Options, architecture, and component design belong to CON and EVA artifacts. A Case with a solution section is defective.
@@ -47,6 +47,14 @@ All artifacts are `type: artifact`, carry scalar `case_id:`, and use `status: dr
 - **Artifact → Dossier backlinks (when dossiers are enabled):** an artifact inherits its parent Case's Epics. Every Dossier listed in the parent Case's `topics:` must also appear in the artifact's `topics:`. Cases without Epics pass automatically.
 - **Verification:** Tier-2 grounding (`project-wiki/references/verify-and-lint.md`) before `draft → reviewed` and before external dispatch. A CON is marked `reviewed` only after the user approves it.
 - **Activities** (`cases/activities/<CASE-ID> YYYY-MM-DD <Title>.md`, `type: extract | research | analysis | note`, `status: current | superseded`) hold derived case work. Routine one-line events earn a Log bullet instead of a note. Timeless syntheses compile directly to `knowledge/facts/`; case activities stay in `cases/activities/`.
+
+### Prepare a shared concept across coupled tickets
+
+1. Read the current Case, every participating ticket, linked analyses, and the governing skill baseline. Distinguish released behavior from proposed replacements; a pending migration ticket is not the active standard.
+2. Map shared decisions and section ownership before proposing ticket dependencies. Use one CON when the tickets change the same model; retain separate acceptance evidence for each ticket instead of producing competing concepts.
+3. Report the goal, confirmed scope, exclusions, unresolved choices, and tests still needed. A request to assess understanding stays read-only; ask only for decisions that materially change the design.
+4. Once artifact creation is authorized, create the shared CON and link that existing artifact through each ticket's documentation field (`backlog-use`). References carry input context; documentation carries the governing design. Do not create duplicate Backlog docs or alter existing Case/milestone coupling just to attach the concept.
+5. Preserve acceptance-criterion meaning during an authorized formatting pass. Use concise, independently checkable outcomes; do not impose Gherkin unless requested or required by the active workflow. Verify the updated fields by CLI read-back and the artifact links through TurboVault.
 
 ### Review findings → revised CON → SPEC
 
@@ -80,7 +88,7 @@ Run the checklist before setting `status: closed` (or `rejected`):
 
 1. **Promised records exist and are linked.** Verify **Case → Child** (`get_links(case_path, direction="outgoing")` against the SQL child set) and **Child → Case** (`get_links(case_path, direction="incoming")` or the child's `topics:`) as two separate checks. Outgoing links prove hub coverage only.
 2. **Acceptance criteria.** Each numbered criterion is met, or the closing Log entry explains why it is not. For skill or schema changes, separate delivery from live rollout: retain the rollout tasks and name the target baseline. Narrowing acceptance requires user approval.
-3. **Tickets settled.** Every ticket linked from `## Tasks` is `Done` or re-linked to a successor Case with `backlog task edit`.
+3. **Tickets settled.** Every ticket linked from `## Tasks` is `Done` or re-linked to a successor Case through the Backlog CLI (`backlog-use`).
 4. **Readiness audit and State-Delta-Compile** (§5).
 5. **Blocked → closed** requires delivery or an explicit rationale in the final Log entry.
 6. **Outcome.** Add a Log entry: `- YYYY-MM-DD HH:MM — **Decision** [[<CASE-ID> <Title>]] — closed: <outcome>`. Set `status: closed`, or `rejected` with the rationale.

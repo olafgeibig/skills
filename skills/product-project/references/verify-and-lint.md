@@ -104,14 +104,15 @@ WHERE path LIKE 'projects/<x>/cases/%'
 
 **P8 — Zero checkboxes outside `backlog/`.** Run `query_tasks(path="projects/<x>")` and assert that no returned task path sits outside `projects/<x>/backlog/%`. Confirm the rendered `Tasks <X>.md` has zero `- [ ]` and `- [x]`. Confirm the Obsidian Tasks Global Query contains `path does not include /backlog/`. Hits inside immutable `sources/` are surfaced to the user, never edited.
 
-**P9 — Backlog integrity (CLI).** From `projects/<x>`, run `backlog task list --json` and check every non-archived ticket:
+**P9 — Backlog integrity (CLI).** From `projects/<x>`, read the JSON task list through the Backlog CLI (`backlog-use`) and check every non-archived ticket:
 
 - `type` ∈ `feature | enhancement | chore | bug | task`; a missing type is a defect.
-- At most one `step:*` label. A ticket in `Review` carries exactly one (`fact-review` `--type task` tickets are exempt from `step:*` requirements and do not route through the `Review` column).
-- `feature` and `enhancement` tickets have a `--doc` governing artifact that exists, and their description links the Case.
+- At most one `step:*` label. A ticket in `Review` carries exactly one (`fact-review` task tickets are exempt from `step:*` requirements and do not route through the `Review` column).
+- `feature` and `enhancement` tickets have a governing artifact in the Documentation field that exists, and their description links the Case.
 - With `dossiers` enabled, `feature` and `enhancement` tickets whose parent Case belongs to an Epic dossier (`case.topics ∩ dossiers/` non-empty) resolve to an Epic milestone whose title matches that file in `dossiers/`. A milestone titled `<CASE-ID> …` is a legacy Case milestone and is a defect. Pilot Cases without an Epic dossier and `task` tickets carry no milestone.
-- `--modified-file` and `--doc` / `--ref` entries are project-relative paths inside `projects/<x>/` (for example `cases/artifacts/...md` or `dossiers/...md`) and exist. No absolute, `~`, or `..` paths.
-- Every `Done` ticket has `--final-summary`.
+- Modified-file entries are project-relative paths inside `projects/<x>/` (for example `cases/artifacts/...md` or `dossiers/...md`) and exist. No absolute, `~`, or `..` paths.
+- Documentation and References entries resolve: vault notes as `[[Wikilinks]]`, file paths only for targets outside the vault.
+- Every `Done` ticket has checked acceptance criteria; a final summary is optional.
 - Archived milestones belong only to archived Epics whose tickets are all `Done`.
 - Report the Maintenance count from the digest; a rising count signals unassigned work.
 
@@ -123,7 +124,7 @@ WHERE path LIKE 'projects/<x>/backlog/decisions/%'
   AND LOWER(COALESCE(status, '')) IN ('superseded', 'rejected', 'deprecated')
 ```
 
-For each hit, call `get_links(decision_path, direction="incoming")`, keep the citing active `knowledge/facts/` paths, and hand them to the external supersession hook in `project-wiki/references/verify-and-lint.md`, which sets them to `status: stale` (or `disputed`). Optionally cross-check with `backlog decision list`.
+For each hit, call `get_links(decision_path, direction="incoming")`, keep the citing active `knowledge/facts/` paths, and hand them to the external supersession hook in `project-wiki/references/verify-and-lint.md`, which sets them to `status: stale` (or `disputed`). Optionally cross-check with the decision list through the Backlog CLI (`backlog-use`).
 
 **P11 — Epic archive & closed-Case safety (Rule 10).**
 - A `status: archived` Epic with zero incoming links may move to `archive/`. An archived Epic with incoming links from any Case stays in `dossiers/`.

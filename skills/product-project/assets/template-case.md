@@ -37,8 +37,9 @@ topics:
 
 ## Log
 
-<!-- Hand-maintained, newest first. Format: `- YYYY-MM-DD HH:MM — **<Type>** [[Link]] — outcome`.
-     Types: Document, Transcript, Analysis, Concept, Evaluation, Spec, Artifact, Decision, Note. -->
+<!-- Hand-maintained, newest first. Format: `- YYYY-MM-DD HH:MM — **<Type>** [[Link]] — event/outcome`.
+     Types: Document, Transcript, Analysis, Concept, Evaluation, Spec, Artifact, Decision, Note.
+     Record events and outcomes; never restate a ticket's current status. -->
 
 - {{YYYY-MM-DD HH:MM}} — **Note** — Case opened.
 
@@ -48,6 +49,7 @@ topics:
 
 ## Tasks
 
-<!-- Checkbox-free wikilinks to the Backlog tickets of this Case, one per line. Never `- [ ]`. -->
+<!-- Checkbox-free wikilinks to the Backlog tickets of this Case, one per line. Never `- [ ]`.
+     Links only; never carry ticket status here. -->
 
 - [[{{prefix}}t-001 - {{slug}}|{{PREFIX}}T-001]]

@@ -16,7 +16,7 @@ Preconditions: `Projektform: vault`, `Containertyp: vault`, the vault is registe
    - `projects/<x>/Chronology <X>.md` (DE: `Chronologie <X>.md`) from `assets/template-utility.md`, variant A.
    - `projects/<x>/Knowledge <X>.base` from `project-wiki/assets/template-knowledge.base`, with the `wiki_root_prefix` parameters filled in.
    - `projects/<x>/Bookmarks <X>.md` (optional, `type: bookmarks`).
-6. Initialize `projects/<x>/backlog/` per `backlog.md` §1, then render `Tasks <X>.md` with `scripts/render_tasks_digest.py` (`backlog.md` §10) and TurboVault `write_note`.
+6. Initialize `projects/<x>/backlog/` per `backlog.md` §1, then render `Tasks <X>.md` with `scripts/render_tasks_digest.py` (`backlog.md` §9) and TurboVault `write_note`.
 7. Create Epic hubs only when `dossiers: enabled`, from `assets/template-dossier.md`, with one milestone per Epic (`backlog.md` §3).
 8. Register the project in `projects/INDEX.md` with a routing abstract and a bumped `updated:` date, and add the reciprocal pointer in the area sub-index. An entry without a directory, or a directory without an entry, is a defect.
 9. **No empty folders.** Create `sources/`, `knowledge/`, `cases/`, `cases/activities/`, `cases/artifacts/`, `dossiers/`, and `archive/` only with their first note.
@@ -60,10 +60,10 @@ Read-only assessment first. Use a single flat inventory, then read every suspect
    - Strip Draft, Entwurf, WIP, and Final from every filename. Multi-concept suffixes (`CON-a`) stay in the filename.
 3. **Remove retired relations** from the migrated files: `requirement:`, `concept:`, `evaluation:`, `implementation_status:`, `ticket:`, `case_kind:`, `origin:`. Preserve every other provenance key unless its removal is part of the approved mapping.
 4. **Rewrite Case hubs** to the v2.0.0 anatomy (`template-case.md`): `## Problem`, `## Motivation`, `## Acceptance Criteria`, `## Log`, `## Deliverables`, `## Tasks`. Existing solution text moves to a CON artifact, never deletes. Keep existing Log lines. Do not invent times for date-only entries; leave them date-only and list them for the user if times matter. New entries use `YYYY-MM-DD HH:MM`.
-5. **Migrate checkboxes to tickets.** Each open `- [ ]` in a Case or artifact becomes one ticket (`backlog.md` §2 for `--type`; `-m "<Epic>"` when `dossiers` is enabled) with `--doc` pointing to the governing artifact, then the checkbox line is removed and replaced by a `## Tasks` wikilink. Completed `- [x]` lines are not imported as history; confirm that the Case Log records them, and add a missing Log line only.
+5. **Migrate checkboxes to tickets.** Each open `- [ ]` in a Case or artifact becomes one ticket (`backlog.md` §2 for ticket types; the Epic milestone when `dossiers` is enabled) with the governing artifact in the Documentation field, then the checkbox line is removed and replaced by a `## Tasks` wikilink. Completed `- [x]` lines are not imported as history; confirm that the Case Log records them, and add a missing Log line only.
 6. **Create Epic hubs and milestones** when `dossiers` is enabled (§1, step 7). Map each Case to its Epic(s) through `topics:` and the Epic's `## Cases` section.
 7. **Backlog board.** Set `statuses` to `["To Do", "In Progress", "Review", "Done"]` in `backlog/config.yml`, and remove labels the project no longer uses.
-8. **Digest.** Replace `Tasks <X>.md` with the renderer output (`backlog.md` §10).
+8. **Digest.** Replace `Tasks <X>.md` with the renderer output (`backlog.md` §9).
 9. **Knowledge-side mappings** (`people` → `contact`, `fact.scope` removal, masterdata `status:` removal, `Knowledge <X>.base` replacement) belong to `project-wiki`. Apply them in the same approved batch, and do not duplicate them here.
 10. **Rewrite `AGENTS.md`** to the `## Setup` shape in §2, keeping the `hermes-projects` five-section layout.
 11. Show the complete approval list: ambiguous mappings, date gaps, status decisions, and removed tickets. Apply only after approval, via TurboVault `move_note` and targeted frontmatter edits. Read back every migrated target to check status, dates, provenance, and links. Remove `cases/product/` only when it is empty.
@@ -75,8 +75,8 @@ Read-only assessment first. Use a single flat inventory, then read every suspect
 
 1. **AGENTS.md:** `Projekttyp: product-project`, Mandatory skills per §2, `wiki_root` and `exclude_subpaths` bound. Keep `dossiers` enabled only if Epics are actually in use.
 2. **Dossiers → Epics.** Keep `dossiers/` notes only when Epics are used. Then set `type: dossier` and the statuses `active | archived`, and move each Epic's `## Cases` into `### Active`, `### Draft`, `### Closed`.
-3. **Milestones.** Current milestones named `<CASE-ID> <Title>` do not render as Epics. Re-assign each open ticket to its Epic milestone (`backlog task edit <ID> -m "<Epic Title>"`) or leave it unmilestoned (Maintenance). Archive an old Case milestone (`backlog milestone archive`) only after all its tickets are re-linked. Never edit `backlog/` files through TurboVault.
-4. **Ticket types.** Every ticket gets `--type` (`feature | enhancement | chore | bug | task`). Map by its existing kind and list the ambiguous ones for approval.
+3. **Milestones.** Current milestones named `<CASE-ID> <Title>` do not render as Epics. Re-assign each open ticket to its Epic milestone through the Backlog CLI (`backlog-use`) or leave it unmilestoned (Maintenance). Archive an old Case milestone only after all its tickets are re-linked. Never edit `backlog/` files through TurboVault.
+4. **Ticket types.** Every ticket gets exactly one type (`feature | enhancement | chore | bug | task`). Map by its existing kind and list the ambiguous ones for approval.
 5. **Labels.** The Product Flow uses only `step:*` labels, the skill-owned `fact-review` label, and the project's registered workstream labels. Dossier-specific context labels (`@waiting`, `@check`, `@phone`, location tags) are not part of this flow. Keep one only when the project declares it in `AGENTS.md`, and put the rest on the approval list.
 6. **Modules.** `correspondence` and `document-review` belong to `dossier-project`. Any legacy communication notes move to `sources/communication/` (`project-wiki` `type: raw`, zero `case_id:`) with immediate Case link-on-ingest.
 7. **Case status.** `done` → `closed` (if still present); `case_kind:` removed.
