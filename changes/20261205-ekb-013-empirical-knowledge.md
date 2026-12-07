@@ -2,7 +2,7 @@
 change_id: 20261205-ekb-013-empirical-knowledge
 date: 2026-12-05
 branch: edit/ekb-013-claim-layer
-status: draft
+status: reviewed
 baseline: project-wiki 3.0.0 (EKBT-010)
 ticket: EKBT-011
 case_ref: "akademeia: projects/epistemic-kb-projects/cases/EKB-013 Project-Wiki Claim Layer Empirical Knowledge and Precise Citations.md"
