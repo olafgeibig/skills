@@ -70,13 +70,19 @@ Report the outgoing check, the incoming check, the N:M check, and the communicat
   Query each `type` for `COALESCE(status, '')` outside its enum. Expect 0 rows.
 - **Gates:** `COALESCE(status, '') = 'reviewed' AND COALESCE(reviewed_on, '') = ''` → 0 rows. `COALESCE(status, '') = 'superseded' AND COALESCE(superseded_by, '') = ''` on activities and artifacts → 0 rows. `case_kind IS NOT NULL` → 0 rows.
 - **Blocked cases:** `SELECT path FROM files WHERE … AND type = 'case' AND status = 'blocked'`. Confirm `## Status` / `## Stand` names the blocker.
-- **Check 2b — backlog decision supersession:**
+- **Check 2b — `backlog/decisions/` & empirical `cases/activities/` supersession:**
   ```sql
   SELECT path, status FROM files
   WHERE path LIKE 'projects/<x>/backlog/decisions/%'
     AND LOWER(COALESCE(status, '')) IN ('superseded', 'rejected', 'deprecated')
   ```
-  For each hit, run `get_links(decision_path, direction="incoming")` and keep the paths under `projects/<x>/knowledge/facts/`. Hand that list to project-wiki's stale rule (its Core Wiki Lint): each citing fact becomes `status: stale`, or `disputed` on conflict. This skill runs the detection. project-wiki owns the status change.
+  ```sql
+  SELECT path, status, superseded_by FROM files
+  WHERE path LIKE 'projects/<x>/cases/activities/%'
+    AND path NOT LIKE 'projects/<x>/archive/%'
+    AND LOWER(COALESCE(status, '')) = 'superseded'
+  ```
+  Hand each hit path from either query directly to `project-wiki`'s Check 7 / External Supersession Hook, which resolves incoming wiki links and applies its dependent-note flags. This skill runs detection on excluded subpaths; `project-wiki` owns all state updates inside `knowledge/`.
 
 ### W6 — Checkbox sweep & backlog boundary
 1. Run `query_tasks(path="projects/<x>")` and page through all results. Every returned task path must sit under `projects/<x>/backlog/`. Any hit elsewhere is a **failure**, except a legacy exception (below).
@@ -96,11 +102,11 @@ Verifies a case's numbered `## Goal & Acceptance Criteria` item by item. Default
 
 ## 2. Grounding delegation
 
-Tier-2 grounding for `cases/artifacts/` before `draft → reviewed` or dispatch, and for decision-bearing `cases/activities/`, is run per project-wiki's `verify-and-lint.md`. Do not restate its protocol here.
+Tier-2 grounding for `cases/artifacts/` before `draft → reviewed` or dispatch, and for decision-bearing `cases/activities/`, is run per `project-wiki`'s `verify-and-lint.md`. Do not restate its protocol here.
 
 ## 3. Legacy exceptions
 
-For a `v3.0.x` project without `backlog: enabled` (see `references/init-project.md` §1, e.g. `whv`), the following are **known legacy exceptions** across both Host and Core Wiki Lint: in-vault `- [ ]` tasks in `cases/`, the `Aufgaben <X>.md` task hub, the absence of `backlog/`, and unmigrated `sources/raw/` (including `sources/raw/communication/` with `case_id:`), `sources/derived/`, `type: document | transcript`, and `status: draft` facts. Report them as `not applicable (legacy v3.0.x guard)` / `known legacy exceptions`, never as `failed`, until the approved combined `EKB-012 + EKB-007` migration runs. W1, W2, W3, W4, W7, and W8 still apply. In W5 the enum, gate, and blocked-case checks still apply, but Check 2b is not applicable without `backlog/decisions/`. W6 (checkbox sweep & backlog boundary) and W9 (on demand) are suspended.
+For a `v3.0.x` project without `backlog: enabled` (see `references/init-project.md` §1, e.g. `whv`), in-vault `- [ ]` tasks in `cases/`, the `Aufgaben <X>.md` task hub, the absence of `backlog/`, and legacy source/knowledge layouts covered by `project-wiki`'s Legacy Guard pass-through are **known legacy exceptions** across both Host and Core Wiki Lint — reported as `not applicable (legacy v3.0.x guard)` / `known legacy exceptions`, never as `failed`, until the approved combined `EKB-012 + EKB-007` migration runs. W1, W2, W3, W4, W7, and W8 still apply. In W5 the enum, gate, and blocked-case checks still apply, but Check 2b `backlog/decisions/` scanning is not applicable without `backlog/` (`cases/activities/` supersession checks still apply). W6 (checkbox sweep & backlog boundary) and W9 (on demand) are suspended.
 
 ## 4. Completion reporting
 

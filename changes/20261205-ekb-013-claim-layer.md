@@ -7,71 +7,42 @@ baseline: project-wiki 2.0.2
 ticket: EKBT-010
 case_ref: "akademeia: projects/epistemic-kb-projects/cases/EKB-013 Project-Wiki Claim Layer Empirical Knowledge and Precise Citations.md"
 affected_skills:
-  - project-wiki (2.0.2, primary)
+  - project-wiki (2.0.2 -> 3.0.0, primary)
+  - product-project (2.5.0, compatibility sync)
+  - dossier-project (4.1.0 -> 4.1.1, compatibility sync)
 ---
 
-# 2026-12-05 — project-wiki claim layer, empirical knowledge, precise citations (EKB-013)
+# 2026-12-05 — project-wiki 3.0.0: Claim-DB (Option 2a) and OKF v0.3 Profile (EKBT-010)
 
 ## Goal Statement
 
-`project-wiki` stores grounding per Fact note, so evidence quality lives in prose a reviewer has to
-read, empirical findings produced inside Case activities are cited but not reusable as evidence, and
-citations use line offsets that break when an online source is re-fetched. The change makes the
-claim the unit of evidence: per-claim tiered evidence, activity sections admissible as empirical
-evidence without duplication, and section-anchored citations that a human can sign off in a compact
-spot-check briefing.
+`project-wiki` `v2.0.2` stored grounding at the Fact-file level, masking heterogeneous claim strength inside monolithic notes and blocking per-claim Obsidian Bases/SQL queries and OKF v0.3 lifecycle/provenance portability for standalone Git-backed project vaults. This change implements `EKBT-010` (`1st` of `3` under reviewed `EKB-013 CON`), establishing `knowledge/claims/` (`Option 2a` Synthesis Hubs + embedded ```` ```base ````), the simplified OKF v0.3 metadata profile, standalone `.turbovault.yaml` defaults, Two-Stage Absorb / 4-Way Delta-Compile, Core Wiki Lint Checks 1–14, and host-skill compatibility sync.
 
 ## Summary
 
-Concept work only for `project-wiki` at this point — opening this change does not yet touch
-`project-wiki` bytes. The design is carried by the shared `EKB-013 CON` (`draft`), linked as
-documentation on `EKBT-010`…`EKBT-012`. The branch additionally carries
-`changes/20261205-product-project-self-improvement.md` (`product-project` 2.5.0), a separate change
-with its own scope.
+Implemented `EKBT-010` across `project-wiki` (`2.0.2 -> 3.0.0`) and minimal host-skill compatibility updates in `product-project` (`2.5.0`) and `dossier-project` (`4.1.0 -> 4.1.1`):
 
-Three coupled workstreams:
+1. **Atomic Claim Layer (`Option 2a` Synthesis Hubs):** Added `knowledge/claims/` (`type: claim`) sibling to `knowledge/facts/` (`type: fact`). Parent Facts hold topic-level `## Summary`, optional cross-claim comparison tables, and an embedded ```` ```base ```` view under `## Claims` (filtering active `status != "deprecated"` claims) — zero claim prose duplication and zero render scripts (Option 3 rejected).
+2. **Claim Naming & Description Contract:** `<CLM-ID> <Short Claim Title>.md` with project-wide unique, 3-digit zero-padded sequential IDs (`CLM-001`, `CLM-002`, …), no `<Short Fact Stem> - ` prefix, and direct one-sentence `description:` without an `"Atomic claim — "` prefix. Clarified `evidence_quality: high | medium | low` derived from distinct independent sources cited under `## Citations` (zero duplicate `source_count:` scalar).
+3. **OKF v0.3 Profile & Lifecycle Coupling (Option B Simplification):** Separated lifecycle `status: draft | stable | deprecated` (+ `superseded_by:` on replaced notes; immediate archival with empty `superseded_by:` on outright retirement without non-resolving sentinel strings) from flat epistemic `review_state: unverified | grounded | reviewed | stale | disputed`, optional `stale_after: YYYY-MM-DD`, orthogonal derived `evidence_quality: high | medium | low`, and indented Block-YAML `generated` / `verified[]` (`by: agent` or `process:<id>` for machines, `by: "human:<id>"` for human sign-off per OKF §7; contradictions never encoded in `verified[]`). Kept `sources IS NULL` and removed duplicate `source_count:` universally across all vault notes so provenance lives solely in body `## Citations` `[[Wikilinks]]`.
+4. **Templates & Base Views:** Added `assets/template-claim.md` and `assets/template-turbovault.yaml` (`immutable` on `sources/{documents,online,braindumps}` + `conventions: AGENTS.md`, noting `dossier-project`'s `sources/communication` carve-out); updated `assets/template-fact.md`, `assets/template-knowledge.base` (`Review Queue`, `Claims`, `Weak Claims`, `Facts`, `Masterdata`), and `assets/template-moc.md`.
+5. **Two-Stage Absorb & Lint Extensions:** Documented Stage (a) Topic-Fact Routing → Stage (b) Atomic Claim 4-Way Delta-Compile (with `### CTR-xx` strictly inside the affected claim note) → Stage (c) Selective Fact Synthesis Refresh (`Option A`: independent synthesis review). Updated Core Wiki Lint Checks 1–13 (with `COALESCE`-hardened GlueSQL predicates for `evidence_quality`, `status`, and nullable `stale_after`, explicit Check 6 guard `source_count IS NOT NULL` against retired counters, `CASE WHEN <col> IS NOT NULL` / filtered-subquery guards for `generated['by']` / `verified`, Check 2 uniform `sources IS NULL`, and Check 13 `heading_equals` backtick note) and added Check 14 (`validate_vault(checks=["sources", "stale", "lifecycle"])` / `okf_validate`).
+6. **Host-Skill Compatibility Sync:** Updated `review_state` / `status` wording, `knowledge/claims/` Check 2b coverage, Check 12–14 references, uniform zero-`sources:` enforcement, and standalone `.turbovault.yaml` initialization notes across `product-project` (`SKILL.md`, `references/{init-project.md,backlog.md,verify-and-lint.md}`) and `dossier-project` (`SKILL.md`, `references/{init-project.md,backlog.md,verify-and-lint.md}`).
 
-1. **Claim-DB (`EKBT-010`)** — atomic `knowledge/claims/*.md` per claim, with the Fact note rendered
-   deterministically from its claims (`render_fact_claims.py`), so Fact readability, search hits and
-   vault file count stay acceptable. Validated on a 1-note prototype in `projects/colab/`.
-2. **Empirical Knowledge (`EKBT-011`)** — a zero-duplication boundary that admits `cases/activities/`
-   sections as first-class evidence for `evidence: empirical`, instead of re-narrating findings into
-   `knowledge/`.
-3. **Precise Citations (`EKBT-012`)** — heading-anchored citations as the default (line ranges only
-   for immutable files with a `sha256:`), plus a compact spot-check briefing that makes
-   `grounded -> reviewed` a 1–2 minute human decision.
+## Verification
+
+- Verified end-to-end in standalone `dev-project` (`CLM-001`..`CLM-014`, 3 Option 2a Fact Synthesis Hubs, `Knowledge Colab.base` all views via `query_base`, Core Wiki Lint Checks 1–14 = 0 defects including uniform `sources IS NULL` / `source_count IS NULL` across 41/41 files and `generated['by']` / `verified[0]['by'] = 'agent'` across 17/17 claims+facts, `validate_vault` = 0 warnings/errors, `okf_validate` = 41/41 conformant).
+- Passed `audit-skill-library.py` (`0` errors, `0` warnings across `project-wiki`, `product-project`, `dossier-project`), `audit-skill-declarations.py --strict`, Hermes `lint_skill`, `product-project` `test_render_tasks_digest.py` (25 tests), and `dossier-project` `test_render_tasks_digest.py` + `test_eml_to_md.py`.
 
 ## Conceptual Deltas
 
-- **Evidence quality becomes structured, not prose.** A per-claim `evidence` tier
-  (`empirical`, `corroborated`, `single-source`, `disputed`) replaces adjectives in the Fact body and
-  drives review priority; a derived claim inherits the weakest input tier.
-- **The Fact stays the human-facing unit.** Claims are storage and provenance; the Fact note keeps a
-  deterministic `## Facts` projection with `### CLM-xx` headings so existing `HeadingRef` links,
-  Bases views and full-text search keep working.
-- **Activities are evidence, not a second knowledge base.** Curation stays in `project-wiki`; a Case
-  activity section is cited in place, never copied, and its verification command plus observed output
-  is what a reviewer checks.
-- **Anchors survive re-fetch.** Mutable `sources/online/` is cited by heading plus a short verbatim
-  quote; line offsets are reserved for immutable artifacts.
-- **Review scales by risk, not by volume.** Spot-check briefings order `disputed` and
-  `single-source` claims first and carry the verbatim proof per claim, replacing "read every raw
-  source". `reviewed` remains a human-only transition.
-- **Cascade and lint rules extend to `claims/`.** Contradiction blocks (`### CTR-xx`), supersession
-  cascades (`Check 2b`, `Check 7`) and `Check 13` heading links must cover claim notes and roll up to
-  the parent Fact.
-- **No migration on approval.** The existing monolithic `knowledge/facts/*.md` notes stay as they are;
-  conversion happens on next substantive edit or per-project.
+- **Option 2a confirmed over Option 3:** `knowledge/facts/` acts as a Synthesis Hub with an embedded ```` ```base ```` table; agents traverse `Fact ↔ Claims` via `get_links` / `query_frontmatter_sql` without duplicated prose or render cascades.
+- **OKF lifecycle split & portability:** `status: draft | stable | deprecated` separates lifecycle maturity from flat `review_state: unverified | grounded | reviewed | stale | disputed`, preserving historical `review_state`/`reviewed_on` across `deprecated` retirement and enabling Knowledge Bridge portability.
+- **Zero frontmatter `sources[]` / `source_count:` + Block-YAML `generated`/`verified[]` + derived `evidence_quality` (Post-CON refinement):** Removing frontmatter `sources[]` and `source_count:` eliminates duplication and count drift against body `## Citations` `[[Wikilinks]]` and stops TurboVault `analyze_grounding` from double-counting `sources/online/` targets alongside `.turbovault.yaml` `immutable:` folders; meanwhile, `evidence_quality: high | medium | low` (derived directly from typed `## Citations`) pairs cleanly with indented Block-YAML `generated` & `verified[]` (`by: agent` / `by: "human:<id>"`) for Obsidian Base `"Weak Claims"` filtering and GlueSQL queryability.
+- **Independent Fact synthesis review (`Option A`):** Grounding or adding a child claim does not dirty a `reviewed` parent Fact unless `## Summary`/comparison tables change or a child becomes `disputed`/`stale`.
+- **Explicit per-project migration (`Option B`):** Shared-vault legacy projects stay untouched until extracted into standalone Git-backed vaults (`write_backend: git` + `.turbovault.yaml`).
 
 ## Scope Boundaries
 
-- Knowledge Bridge (`EKB-014` / `EKBT-015`) is out of scope.
-- The rules are a general `project-wiki` standard for every host type, not an optional per-host mode.
-- The prototype in `projects/colab/` is evidence for the design; it neither sets the standard nor
-  proves an unimplemented renderer.
-
-## Open Gates
-
-- CON review: `Decisions Pending Review` #1–#8 must be resolved and folded into the CON before the
-  `SPEC` is written.
-- `EKBT-010` AC #2 needs the human Obsidian UX check; AC #3 and the `SPEC` follow the CON review.
+- `EKBT-011` (Empirical Knowledge from `cases/activities/`, `Hard Rule 4` clause, `State-Delta` trigger, expedited empirical grounding) and `EKBT-012` (section-anchored citations, anti-circular multi-source evidence, Spot-Check Briefings) are sequenced separately after `EKBT-010`.
+- Knowledge Bridge publishing (`EKB-014` / `EKBT-015`) remains out of scope.

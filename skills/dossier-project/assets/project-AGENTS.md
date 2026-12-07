@@ -1,7 +1,7 @@
 # {{Projekt}} — Projekt-Kontext
 
 <!-- Template. The five sections belong to hermes-projects and are not redefined here;
-     this file fills them for a dossier-project (v4.1.0). Language follows the project's area;
+     this file fills them for a dossier-project (v4.1.1). Language follows the project's area;
      YAML schema keys/values stay English. Replace every {{...}} and delete optional comments. -->
 
 ## Zweck
@@ -43,7 +43,7 @@ Vor der Arbeit `hermes-projects`, `dossier-project`, `project-wiki`, `vault-ops`
 - `+{{Projekt}}.md` — Einstiegspunkt (Dossiers, Knowledge, aktive Fälle)
 - `Aufgaben {{Projekt}}.md` — gerenderte Aufgabenübersicht aus `backlog/` (EN: `Tasks {{Projekt}}.md`)
 - `Chronologie {{Projekt}}.md` — projektweite Meilensteine (EN: `Chronology {{Projekt}}.md`)
-- `Knowledge {{Projekt}}.base` — Live-Ansicht auf Review-Queue, Fakten und Stammdaten
+- `Knowledge {{Projekt}}.base` — `project-wiki` Wissens- und Review-Ansichten
 - {{wichtigste Stammdatum-Notiz}} — {{wofür nachschlagen, statt ein Dokument zu lesen}}
 
 ## Regeln

@@ -72,10 +72,9 @@ stem exactly.
 - Project labels are limited to the `step:*` labels, the skill-owned `fact-review` label, and the
   workstream or topic labels the project declares in `AGENTS.md`.
 - **`fact-review` (Review-Escalation Hook):** when `project-wiki` emits a Review-Escalation Hook
-  payload (batch compile/triage gaps or Core Wiki Lint Check 9), create or update **one** open
-  unmilestoned task ticket with the `fact-review` label, referencing the affected notes. It runs
-  `To Do → In Progress → Done` directly without `Review`-column `step:*` requirements (exempt under
-  `P9`).
+  payload, create or update **one** open unmilestoned task ticket with the `fact-review` label,
+  referencing the affected notes. It runs `To Do → In Progress → Done` directly without
+  `Review`-column `step:*` requirements (exempt under `P9`).
 
 ## 5. Field Semantics
 
@@ -120,12 +119,11 @@ Agent proposals and unconfirmed `task` ideas are staged as drafts, not created o
 
 - `backlog/decisions/` holds ADRs and option comparisons; `backlog/docs/` holds optional
   unreviewed scratch. Both are CLI-owned.
-- A normative decision that reaches `decided` (or user acceptance) is a compile candidate
-  (`status: unverified` → Tier-2 grounding → `grounded` → human review → `reviewed`). Realized
-  behaviour becomes a candidate only when its implementing ticket reaches `Done`
-  (`case-and-product-workflow.md` §5).
+- A normative decision that reaches `decided` (or user acceptance) becomes a compile candidate for
+  `project-wiki`. Realized behaviour becomes a candidate only when its implementing ticket reaches
+  `Done` (`case-and-product-workflow.md` §5).
 - When a decision is later `superseded`, `rejected`, or `deprecated`, Check 2b in
-  `verify-and-lint.md` flags every citing fact (`status: stale`).
+  `verify-and-lint.md` hands the hit path to `project-wiki`'s External Supersession Hook.
 
 ## 9. Read-Only Digest: `Tasks <X>.md` / `Aufgaben <X>.md`
 

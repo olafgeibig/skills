@@ -19,14 +19,14 @@ topics:
 
 ## Orientation
 
-- [[Knowledge {{Project}}.base]] — review queue, facts, and master data views
+- [[Knowledge {{Project}}.base]] — review queue, claims, facts, and master data views
 - {{Host-owned entry links, if any}}
 
 ## Knowledge
 
 ### Facts
 
-<!-- Curated links to atomic fact notes and plain type: fact synthesis hubs in knowledge/facts/. -->
+<!-- Curated links to parent type: fact synthesis hubs in knowledge/facts/ (never link individual knowledge/claims/ notes here). -->
 
 ### Master Data
 

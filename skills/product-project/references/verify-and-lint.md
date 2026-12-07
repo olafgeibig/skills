@@ -1,6 +1,6 @@
 # Product Workflow Lint & Verification
 
-This file covers the **Product Workflow Lint**: Case, Epic, artifact, communication, and backlog checks owned by `product-project`. Core Wiki Lint, Tier-1 and Tier-2 grounding (`mode: grounding`), and Checks 12–13 belong to `project-wiki/references/verify-and-lint.md`. Run that file first; this one only adds the product-specific checks.
+This file covers the **Product Workflow Lint**: Case, Epic, artifact, communication link-on-ingest, and backlog checks owned by `product-project`. Core Wiki Lint, Tier-1 and Tier-2 grounding (`mode: grounding`), and Checks 12–14 belong to `project-wiki/references/verify-and-lint.md`. Run that file first; this one only adds the product-specific checks.
 
 ## 1. Modes & Triggers
 
@@ -102,7 +102,7 @@ WHERE path LIKE 'projects/<x>/cases/%'
 
   Expect zero rows. `IS NOT NULL` works on a column no note declares (verified against GlueSQL), so this query needs no schema guard.
 
-**P8 — Zero checkboxes outside `backlog/`.** Run `query_tasks(path="projects/<x>")` and assert that no returned task path sits outside `projects/<x>/backlog/%`. Confirm the rendered `Tasks <X>.md` has zero `- [ ]` and `- [x]`. Confirm the Obsidian Tasks Global Query contains `path does not include /backlog/`. Hits inside immutable `sources/` are surfaced to the user, never edited.
+**P8 — Zero checkboxes outside `backlog/`.** Run `query_tasks(path="projects/<x>")` and assert that no returned task path sits outside `projects/<x>/backlog/%`. Confirm the rendered `Tasks <X>.md` has zero `- [ ]` and `- [x]`. Confirm the Obsidian Tasks Global Query contains `path does not include /backlog/`. Hits inside immutable `sources/` are reported but not edited.
 
 **P9 — Backlog integrity (CLI).** From `projects/<x>`, read the JSON task list through the Backlog CLI (`backlog-use`) and check every non-archived ticket:
 
@@ -116,7 +116,7 @@ WHERE path LIKE 'projects/<x>/cases/%'
 - Archived milestones belong only to archived Epics whose tickets are all `Done`.
 - Report the Maintenance count from the digest; a rising count signals unassigned work.
 
-**P10 — Check 2b: `backlog/decisions/` supersession.** This is the one check that reads the backlog directory:
+**P10 — Check 2b: `backlog/decisions/` & empirical `cases/activities/` supersession.** This is the one check that reads `backlog/decisions/` alongside `cases/activities/` (`<wiki_root_prefix>` empty in standalone vaults):
 
 ```sql
 SELECT path, status FROM files
@@ -124,7 +124,14 @@ WHERE path LIKE 'projects/<x>/backlog/decisions/%'
   AND LOWER(COALESCE(status, '')) IN ('superseded', 'rejected', 'deprecated')
 ```
 
-For each hit, call `get_links(decision_path, direction="incoming")`, keep the citing active `knowledge/facts/` paths, and hand them to the external supersession hook in `project-wiki/references/verify-and-lint.md`, which sets them to `status: stale` (or `disputed`). Optionally cross-check with the decision list through the Backlog CLI (`backlog-use`).
+```sql
+SELECT path, status, superseded_by FROM files
+WHERE path LIKE 'projects/<x>/cases/activities/%'
+  AND path NOT LIKE 'projects/<x>/archive/%'
+  AND LOWER(COALESCE(status, '')) = 'superseded'
+```
+
+Hand each returned hit path directly to Check 7 / the External Supersession Hook in `project-wiki/references/verify-and-lint.md`, which resolves incoming wiki links and applies its dependent-note flags. This skill runs detection on excluded subpaths; `project-wiki` owns all state updates inside `knowledge/`. Optionally cross-check decisions through the Backlog CLI (`backlog-use`).
 
 **P11 — Epic archive & closed-Case safety (Rule 10).**
 - A `status: archived` Epic with zero incoming links may move to `archive/`. An archived Epic with incoming links from any Case stays in `dossiers/`.

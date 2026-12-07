@@ -1,6 +1,6 @@
 # {{Project}} — Project Context
 
-<!-- Template for a product-project (product-project v2.3.0). Fill it per project. The five sections
+<!-- Template for a product-project (product-project v2.5.0). Fill it per project. The five sections
      follow hermes-projects. Language follows the project's area; YAML schema keys and values stay English. -->
 
 ## Purpose
@@ -37,7 +37,7 @@ Load `hermes-projects`, `product-project`, `project-wiki`, `vault-ops`, and `tur
 - `[[+{{X}}]]` — entry hub (Knowledge, Epics when enabled, Cases)
 - `[[Tasks {{X}}]]` — read-only task digest rendered from `backlog/` (DE: `[[Aufgaben {{X}}]]`)
 - `[[Chronology {{X}}]]` — project milestones (DE: `[[Chronologie {{X}}]]`)
-- `[[Knowledge {{X}}.base]]` — live view of the Review Queue, Facts, and Masterdata
+- `[[Knowledge {{X}}.base]]` — `project-wiki` knowledge and review views
 
 ## Rules
 
