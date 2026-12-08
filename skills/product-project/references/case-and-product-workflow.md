@@ -46,7 +46,7 @@ All artifacts are `type: artifact`, carry scalar `case_id:`, and use `status: dr
 - **H1:** CON, EVA, and SPEC use `# <Title>` with no CASE-ID. Directly below H1 comes the line `Case: [[<CASE-ID> <Case Title>]] · Dossier: [[<Epic>]]`. Drop the Dossier part when dossiers are disabled.
 - **Artifact → Dossier backlinks (when dossiers are enabled):** an artifact inherits its parent Case's Epics. Every Dossier listed in the parent Case's `topics:` must also appear in the artifact's `topics:`. Cases without Epics pass automatically.
 - **Verification:** Tier-2 grounding (`project-wiki/references/verify-and-lint.md`) before `draft → reviewed` and before external dispatch. A CON is marked `reviewed` only after the user approves it.
-- **Activities** (`cases/activities/<CASE-ID> YYYY-MM-DD <Title>.md`, `type: extract | research | analysis | note`, `status: current | superseded`) hold derived case work. Routine one-line events earn a Log bullet instead of a note. Timeless syntheses compile directly to `knowledge/facts/`; case activities stay in `cases/activities/`.
+- **Activities** (`cases/activities/<CASE-ID> YYYY-MM-DD <Title>.md`, `type: extract | research | analysis | note`, `status: current | superseded`) hold derived case work. Routine one-line events earn a Log bullet instead of a note. Timeless syntheses compile into the wiki through `project-wiki`; case activities stay in `cases/activities/` (and admissible empirical sections serve as citations in `project-wiki` without duplicating verbose logs into `sources/`).
 
 ### Prepare a shared concept across coupled tickets
 
@@ -66,7 +66,7 @@ When a review (peer, external, or user) returns findings against a CON or SPEC:
 
 ## 4. Communication Link-on-Ingest (`sources/communication/`)
 
-Communication transcripts and substantive stakeholder threads live in `sources/communication/` under `project-wiki` ownership (`type: raw`, `raw_type: communication`, `conversion_status: complete | incomplete`, zero `case_id:`, using `project-wiki`'s `assets/template-raw.md`).
+Communication transcripts and substantive stakeholder threads live in `sources/communication/`, ingested and typed under `project-wiki` ownership (raw schema and zero `case_id:` belong to `project-wiki`).
 
 - **Mandatory Case link-on-ingest:** whenever a Case ingests a `sources/communication/` note, link it immediately from the Case (`## Log` or `cases/activities/`), enforced by `P4`. Reverse lookup (`Source → Cases`) uses `get_links(..., direction="incoming")`.
 - Routine two-line mails stay in the mailbox and earn one Log bullet.
@@ -74,13 +74,14 @@ Communication transcripts and substantive stakeholder threads live in `sources/c
 
 ## 5. Readiness Triggers & State-Delta-Compile
 
-Product readiness triggers decide *when* knowledge is ready to compile. `project-wiki` applies the blocker filter, 4-way Delta-Compile, Tier-2 grounding (`unverified → grounded`), and the single human review gate (`grounded → reviewed`).
+Product readiness triggers decide *when* workflow knowledge is ready to compile. Once triggered, hand the candidate and its citations to `project-wiki/references/ingest-and-compile.md` for blocker filtering, compilation, grounding, and human review gating.
 
 - **Normative decisions:** a `backlog/decisions/` ADR or a CON `## Decisions Resolved` entry becomes a candidate at `decided` or user acceptance.
 - **Realized behaviour:** a candidate only once the implementing ticket reaches **`Done`** (or the behaviour is verified current). A planned SPEC never qualifies.
+- **Empirical activity evidence (`Activity → KB State-Delta`):** when an empirical measurement or local code inspection recorded in `cases/activities/` satisfies `project-wiki`'s admissibility criteria and resolves an explicit gap, supersedes an older estimate, or contradicts current knowledge, trigger `project-wiki`'s `State-Delta-Compile` **immediately** without waiting for Case close.
 - **Case-Close audit:** each candidate from the Case is audited once at close, so none is skipped silently.
-- **Packaging:** send the candidate claim with its citations (CON, SPEC, `sources/`) to `project-wiki/references/ingest-and-compile.md`: blocker filter, 4-way Delta-Compile, Tier-2 grounding, and single human review gate.
-- **State-Delta-Compile:** when a realized-state fact changes (SPEC `implemented` or ticket `Done`), refresh that fact through `project-wiki` and supersede or mark stale facts that depended on the old state.
+- **Packaging:** hand the candidate and its supporting citations (`sources/`, admissible `cases/activities/` sections, CON, SPEC) to `project-wiki/references/ingest-and-compile.md`.
+- **State-Delta-Compile:** when realized-state knowledge changes (SPEC `implemented`, ticket `Done`, or new admissible empirical observation), refresh compiled wiki knowledge through `project-wiki`; when a `backlog/decisions/` record or cited `cases/activities/` empirical note becomes `superseded`, `P10` hands the hit path to `project-wiki` Check 7 / External Supersession Hook.
 
 ## 6. Closing a Case
 

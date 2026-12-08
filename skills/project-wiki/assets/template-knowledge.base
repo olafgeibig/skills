@@ -4,10 +4,20 @@ filters:
     - not:
         - file.inFolder("{{wiki_root_prefix}}archive")
 properties:
+  claim_id:
+    displayName: ID
+  fact:
+    displayName: Fact
+  evidence_quality:
+    displayName: Evidence Quality
   status:
     displayName: Status
+  review_state:
+    displayName: Review State
   as_of:
     displayName: As Of
+  stale_after:
+    displayName: Stale After
   reviewed_on:
     displayName: Reviewed On
   open_contradictions:
@@ -21,29 +31,82 @@ views:
     name: "Review Queue"
     filters:
       and:
-        - 'type == "fact"'
         - or:
-            - 'status == "unverified"'
-            - 'status == "grounded"'
-            - 'status == "stale"'
-            - 'status == "disputed"'
+            - 'type == "fact"'
+            - 'type == "claim"'
+        - 'status != "deprecated"'
+        - or:
+            - 'review_state == "unverified"'
+            - 'review_state == "grounded"'
+            - 'review_state == "stale"'
+            - 'review_state == "disputed"'
             - 'open_contradictions > 0'
+            - and:
+                - 'stale_after != ""'
+                - 'stale_after <= today()'
     order:
       - file.name
+      - type
+      - evidence_quality
       - status
+      - review_state
       - open_contradictions
       - as_of
+      - stale_after
       - updated
     sort:
       - property: updated
         direction: DESC
+  - type: table
+    name: "Claims"
+    filters:
+      and:
+        - 'type == "claim"'
+        - 'status != "deprecated"'
+    order:
+      - claim_id
+      - file.name
+      - fact
+      - evidence_quality
+      - status
+      - review_state
+      - as_of
+      - stale_after
+      - reviewed_on
+    sort:
+      - property: claim_id
+        direction: ASC
+  - type: table
+    name: "Weak Claims"
+    filters:
+      and:
+        - 'type == "claim"'
+        - 'status != "deprecated"'
+        - or:
+            - 'evidence_quality == "low"'
+            - 'review_state == "disputed"'
+            - 'open_contradictions > 0'
+    order:
+      - claim_id
+      - file.name
+      - fact
+      - evidence_quality
+      - review_state
+      - open_contradictions
+      - as_of
+      - updated
+    sort:
+      - property: claim_id
+        direction: ASC
   - type: table
     name: "Facts"
     filters: 'type == "fact"'
     order:
       - file.name
       - status
+      - review_state
       - as_of
+      - stale_after
       - reviewed_on
       - open_contradictions
       - updated

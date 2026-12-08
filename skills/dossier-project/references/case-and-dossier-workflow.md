@@ -60,11 +60,11 @@ Dossier: [[<Dossier>]]   (or Dossiers: [[<Dossier 1>]], [[<Dossier 2>]])
 Every file in `cases/` (root hubs, `activities/`, `artifacts/`) carries scalar `case_id: "<CASE-ID>"` and never `dossier_id:`. Child files set `topics: ["[[<CASE-ID> <Case Title>]]"]` and omit dossier links. `sources/` notes (including `sources/communication/`) carry **zero `case_id:`**.
 
 - **Starting work (`open` → `active`):** Set `status: active` and `updated:`, keep the entry under `### Active` / `### Aktiv` in each linked dossier, and refresh its inline status marker. The first substantive work earns a `## Log` line.
-- **Communication (`sources/communication/`):** Owned by `project-wiki` (`type: raw`, `raw_type: communication`, `conversion_status: complete | incomplete`, zero `case_id:`). Immutable `.eml` threads (`references/correspondence.md`), meeting or phone transcripts, chats, faxes. Named `YYYY-MM-DD <Title>.md` with **no** `<CASE-ID>` prefix. **Mandatory Case link-on-ingest:** immediately link every ingested `sources/communication/` note from the target Case (`## Log` or `cases/activities/`), supporting 1:N Case relationships via `get_links(..., direction="incoming")`. Never move or archive them on close. Routine two-line emails stay in the mailbox and earn one `## Log` bullet.
-- **DMS documents obtained during a case:** Contracts, amendments, appraisals, deeds, and notices go to `sources/documents/` (`type: raw`, `raw_type: document`, zero `case_id:`) and are linked from the case `## Log` or `## Context`. Their fact compilation belongs to `project-wiki` (`ingest-and-compile.md`).
+- **Communication (`sources/communication/`):** Owned by `project-wiki` (immutable raw ingest, zero `case_id:`). `.eml` threads (`references/correspondence.md`), meeting or phone transcripts, chats, faxes. Named `YYYY-MM-DD <Title>.md` with **no** `<CASE-ID>` prefix. **Mandatory Case link-on-ingest:** immediately link every ingested `sources/communication/` note from the target Case (`## Log` or `cases/activities/`), supporting 1:N Case relationships via `get_links(..., direction="incoming")`. Never move or archive them on close. Routine two-line emails stay in the mailbox and earn one `## Log` bullet.
+- **DMS documents obtained during a case:** Contracts, amendments, appraisals, deeds, and notices go to `sources/documents/` via `project-wiki`'s raw ingest (zero `case_id:`) and are linked from the case `## Log` or `## Context`. Their compilation belongs to `project-wiki` (`ingest-and-compile.md`).
 - **Derived case activities (`cases/activities/`):** Named `<CASE-ID> YYYY-MM-DD <Title>.md` (`type: extract | research | analysis | note`, `status: current | superseded`, optional `superseded_by`), with a `Case: [[<CASE-ID> <Case Title>]]` line under the H1 and `## Citations` / `## Quellen` when derived (`assets/template-activity.md`).
   - **Brake on inflation:** Routine one-line happenings earn one `## Log` bullet, not a separate activity note.
-  - **Grounding on decision-bearing notes:** `analysis` and `research` notes that feed an artifact or a KB promotion run the Tier-2 grounding check (project-wiki's `verify-and-lint.md`, mode `grounding`).
+  - **Grounding on decision-bearing notes:** `analysis` and `research` notes that feed an artifact or a KB promotion run the Tier-2 grounding check (`project-wiki`'s `verify-and-lint.md`, mode `grounding`).
 - **Case deliverables (`cases/artifacts/`):** Named `<CASE-ID> <Title>.md` (`type: artifact`, scalar `case_id`, `status: draft | reviewed | final | superseded`, `reviewed_on:` when reviewed). Examples: letter drafts, formal requests, memos.
   - Never embed `Draft`, `Entwurf`, `WIP`, or `Final` in the filename. Lifecycle state lives only in `status:`.
   - Omit `<CASE-ID>` from the body H1 and end with `## Citations` / `## Quellen`, so an exported letter can drop the citation block cleanly.
@@ -84,13 +84,14 @@ Verify completeness whenever a case is touched. Report the following as **separa
 
 Outgoing links prove hub coverage, not child backlinks. Do not claim completeness from a hand-picked artifact list.
 
-## 5. Mid-Case Promotion (`Promote to KB`)
+## 5. Mid-Case Promotion (`Promote to KB` & Immediate Empirical Trigger)
 
 Triggered by the user, or proposed by the agent in long-running cases, when a `cases/activities/` note or an artifact yields durable knowledge.
 
-- **Generic criteria:** (1) timeless relevance beyond this case; (2) current-state truth only, not unconfirmed drafts or speculative scenarios; (3) grounded in a concrete cited source (`sources/`, `cases/activities/`, or primary statutory text). Raw, unverified `cases/activities/` working fragments never enter `knowledge/facts/`.
+- **Scope criteria:** timeless relevance beyond this case, current-state truth (no unconfirmed drafts or speculation), and concrete citations (`sources/`, admissible empirical `cases/activities/`, or primary statutory text). Raw working fragments stay in `cases/activities/` until distilled or compiled through `project-wiki`.
+- **Immediate empirical `Activity → KB State-Delta`:** When an empirical measurement or local inspection in `cases/activities/` meets `project-wiki`'s admissibility criteria and resolves a gap, supersedes an older estimate, or contradicts current knowledge, hand it immediately to `project-wiki`'s `State-Delta-Compile` without waiting for Case close.
 - **Project criteria:** check `AGENTS.md` for additional promotion rules or exclusions.
-- **Execution:** Hand the candidate to `project-wiki`. Its blocker filter, 4-way Delta-Compile, Tier-2 grounding (`unverified → grounded`), and single human review gate (`grounded → reviewed`) apply (`project-wiki`'s `ingest-and-compile.md`). Then link the new facts from `+<X>.md` and the relevant dossier's `## Reference Knowledge` / `## Grundlagenwissen`.
+- **Execution:** Hand the candidate and its citations to `project-wiki` (`ingest-and-compile.md`), which applies its blocker filter, compilation, grounding, and human review gate. Then link any promoted facts or masterdata from `+<X>.md` and the relevant dossier's `## Reference Knowledge` / `## Grundlagenwissen`.
 
 ## 6. Closing & Reopening a Case (`State-Delta-Compile`)
 
@@ -99,9 +100,9 @@ Closing asserts that the matter is settled. Run these pre-flight checks before s
 1. **Every promised record exists and is linked:** Dispatched letters and final notices sit in `sources/communication/` (or `sources/documents/` for standalone records) and are linked from the Case. Run the Case → Child and Child → Case checks from §4 separately.
 2. **Acceptance criteria checked:** Each numbered item is met, or `## Status` / `## Stand` explains why the case closes without it. For skill or schema changes, check implementation and live-project rollout separately: list outstanding migrations, name the approved target baseline, and link their tasks to explicit successor work. Changing the accepted scope requires user approval. Run `mode: constraints` (`references/verify-and-lint.md`) only on demand or when `AGENTS.md` requires it.
 3. **Backlog settled and milestone archived:** All tasks in the case milestone (`-m "<CASE-ID> <Title>"`) are `Done`, or re-linked to a successor case with `backlog task edit`. Then `backlog milestone archive "<CASE-ID> <Title>"`. Refresh `Tasks <X>.md` (`references/backlog.md` §6).
-4. **Readiness audit (Case Close):** Audit each `status: current` note in `cases/activities/` for this case, and each `decided` record in `backlog/decisions/` linked to it, once against `project-wiki`'s readiness and blocker filter. Silent skips are not allowed. Then:
-   - Lookup value changed (contact, asset, system, schedule, glossary)? Update `knowledge/masterdata/` on user instruction (`project-wiki`).
-   - Lasting fact or rule changed? Run the Delta-Compile into `knowledge/facts/` (`project-wiki`), citing permanent `sources/` evidence.
+4. **Readiness audit (Case Close):** Audit each `current` note in `cases/activities/` for this case, and each `decided` record in `backlog/decisions/` linked to it, once against readiness before handoff to `project-wiki`. Silent skips are not allowed. Then:
+   - Lookup value changed? Update `knowledge/masterdata/` on user instruction (`project-wiki`).
+   - Lasting fact or rule changed? Trigger compilation into `knowledge/` through `project-wiki`, citing permanent `sources/` evidence.
    - Key baseline document arrived (final appraisal, deed, judgment)? File it in `sources/documents/` and link it under the dossier's `## Key Documents` / `## Dokumente`.
    - Project milestone? Add one line to `Chronologie <X>.md`.
 5. **Blocker settled:** `blocked → closed` needs third-party delivery, or an explicit abandoned or superseded rationale in `## Status` / `## Stand`.
@@ -120,8 +121,8 @@ Closing asserts that the matter is settled. Run these pre-flight checks before s
 1. Update `## Status` / `## Stand` with the final outcome; set `status: closed` or `rejected` and `updated:`.
 2. In `+<X>.md`, move the case from Active to Completed. In each linked dossier, move it from `### Active` / `### Aktiv` to `### Closed` / `### Abgeschlossen`.
 3. Add a `Chronologie <X>.md` line if the milestone is significant.
-4. **Leave all files in place.** Never move a closed or rejected case, `cases/activities/`, `cases/artifacts/`, or `sources/communication/` into `archive/`. Links from `knowledge/facts/` citations must not break.
-5. Run the Dossier Workflow Lint (`references/verify-and-lint.md`) and the project-wiki Core Wiki Lint.
+4. **Leave all files in place.** Never move a closed or rejected case, `cases/activities/`, `cases/artifacts/`, or `sources/communication/` into `archive/`. Inbound links from `knowledge/` citations must not break.
+5. Run the Dossier Workflow Lint (`references/verify-and-lint.md`) and the `project-wiki` Core Wiki Lint.
 
 ### Reopening
 

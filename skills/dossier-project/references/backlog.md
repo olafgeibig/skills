@@ -4,7 +4,7 @@ Use this reference whenever initializing, querying, editing, linking, or renderi
 
 ## 1. Placement & Initialization
 
-Every `dossier-project` (`Containertyp: vault`) hosts its `Backlog.md` directory **inside the vault** at `projects/<x>/backlog/`. This keeps `[[Wikilinks]]`, `get_links`, `graph_report`, and `move_note` integrity across `backlog/decisions/` ↔ `knowledge/facts/` ↔ `cases/`, and keeps Obsidian Sync and mobile visibility.
+Every `dossier-project` (`Containertyp: vault`) hosts its `Backlog.md` directory **inside the vault** at `projects/<x>/backlog/`. This keeps `[[Wikilinks]]`, `get_links`, `graph_report`, and `move_note` integrity across `backlog/decisions/` ↔ `knowledge/` ↔ `cases/`, and keeps Obsidian Sync and mobile visibility.
 
 Initialize once from the project directory. `<CASE_PREFIX>` is 2–5 ASCII letters, because `Backlog.md` accepts letters only in `--task-prefix`:
 
@@ -36,14 +36,14 @@ backlog init "<Project Name>" \
 - **Lifecycle sync:** On case rename (`move_note`), run `backlog milestone rename "<old>" "<new>"`. On case close or rejection, after all tasks are `Done` or re-linked, run `backlog milestone archive "<CASE-ID> <Title>"`.
 - **Escape hatches (`maintenance`, `fact-review`):**
   - `maintenance` — small housekeeping with no document or evidence trail (e.g. *"update lint check"*, *"submit meter reading"*) may omit a case and milestone and carry `-l maintenance`. If a durable insight emerges, promote it through `project-wiki`'s readiness and compile flow (`project-wiki`'s `ingest-and-compile.md`).
-  - `fact-review` — standalone skill-owned unmilestoned escape hatch (no `--type`, no `-l maintenance` required) for `project-wiki`'s **Review-Escalation Hook**. Create or update **one** open unmilestoned ticket with `-l fact-review` and `--ref` paths for bundled `stale`, `disputed`, `aging_unverified`, `grounding_gap`, or `incomplete_raw` items (reusing an existing open `fact-review` ticket rather than creating duplicates).
+  - `fact-review` — standalone skill-owned unmilestoned escape hatch (no `--type`, no `-l maintenance` required) for items emitted by `project-wiki`'s **Review-Escalation Hook**. Create or update **one** open unmilestoned ticket with `-l fact-review` and `--ref` paths (reusing an existing open `fact-review` ticket rather than creating duplicates).
 
 ## 3. Strict Write-Ownership & `move_note` Coexistence
 
 | Operation | Owner | Rule |
 |---|---|---|
 | Create, edit, reprioritize, change status, add AC or DoD, rename, or archive anything in `projects/<x>/backlog/` (`tasks/`, `milestones/`, `docs/`, `decisions/`, `config.yml`) | **`backlog` CLI only** | **Never** call TurboVault `write_note`, `edit_note`, `update_frontmatter`, or `move_note` on a file inside `backlog/`. `Backlog.md` manages filenames on title edits and depends on strict YAML and `<!-- SECTION -->` / `<!-- AC -->` markers. |
-| Move or rename a **vault note** (`knowledge/facts/`, `cases/`, `sources/`, …) via TurboVault `move_note` | **TurboVault `move_note`** | Permitted and safe across `backlog/docs/`, `backlog/decisions/`, and `backlog/tasks/`. It rewrites `[[wikilink]]` spans in Markdown bodies and leaves YAML, section markers, and filenames intact. |
+| Move or rename a **vault note** (`knowledge/`, `cases/`, `sources/`, …) via TurboVault `move_note` | **TurboVault `move_note`** | Permitted and safe across `backlog/docs/`, `backlog/decisions/`, and `backlog/tasks/`. It rewrites `[[wikilink]]` spans in Markdown bodies and leaves YAML, section markers, and filenames intact. |
 | A vault note referenced in task YAML (`documentation:`, `references:`) is moved | **`backlog` CLI follow-up** | These hold plain path strings, not wikilinks. Find affected open tasks with `backlog task list --json` and run `backlog task edit <ID> --remove-doc "<old>" --add-doc "<new>"`. |
 
 ## 4. Agent Query & Execution Commands (`--json`)
@@ -62,13 +62,13 @@ Run `backlog` from `<vault_root>/projects/<x>` (or set `BACKLOG_CWD`) and prefer
 ## 5. `backlog/docs/` & `backlog/decisions/` → Check 2b and Compile
 
 1. Exploratory notes live in `backlog/docs/`. Option comparisons and ADRs live in `backlog/decisions/` (created with the `backlog doc` / `backlog decision` CLI).
-2. Use `[[Wikilinks]]` in these bodies to reference `knowledge/facts/`, `sources/`, and `cases/`.
+2. Use `[[Wikilinks]]` in these bodies to reference `knowledge/`, `sources/`, and `cases/`.
 3. **Compile through `project-wiki`'s readiness filter** (`project-wiki`'s `ingest-and-compile.md`):
-   - Normative decisions, principles, and conventions may compile to `knowledge/facts/` (`status: unverified`, then Tier-2 grounding → `grounded` → human review → `reviewed`) once `decided`.
+   - Normative decisions, principles, and conventions become compile candidates for `project-wiki` once `decided`.
    - Realized system or skill behaviour compiles only after the implementing task reaches `Done`.
-   - Always carry the underlying primary `sources/` citations next to the `[[backlog/decisions/...]]` citation.
-4. **Supersession cascade (Check 2b):** When a decision in `backlog/decisions/` becomes `superseded`, `rejected`, or `deprecated`, `references/verify-and-lint.md` (Check 2b) finds the citing `knowledge/facts/` notes and hands them to `project-wiki`'s stale rule (`status: stale`, or `disputed` on conflict).
-5. **Review-Escalation Hook reception:** When `project-wiki` emits a Review-Escalation Hook payload (batch compile/triage gaps or Core Wiki Lint Check 9), bundle the flagged paths into **one** open unmilestoned ticket without `--type` using `-l fact-review` and `--ref` (reusing an existing open `fact-review` ticket).
+   - Always carry the underlying primary `sources/` citations alongside the `[[backlog/decisions/...]]` reference.
+4. **Supersession cascade (Check 2b):** When a decision in `backlog/decisions/` becomes `superseded`, `rejected`, or `deprecated`, `references/verify-and-lint.md` (Check 2b) hands the hit path to `project-wiki`'s External Supersession Hook.
+5. **Review-Escalation Hook reception:** When `project-wiki` emits a Review-Escalation Hook payload, bundle the flagged paths into **one** open unmilestoned ticket without `--type` using `-l fact-review` and `--ref` (reusing an existing open `fact-review` ticket).
 6. **Dossier boundary:** Source-critical analyses and external deliverables (legal or financial checks, authority letters, contract reviews) stay in `cases/activities/` and `cases/artifacts/`, not in `backlog/docs/`.
 
 ## 6. Read-Only Digest: `Tasks <X>.md` / `Aufgaben <X>.md`

@@ -1,7 +1,7 @@
 ---
 name: project-wiki
-description: "Use when curating vault sources, facts, and master data."
-version: "2.0.2"
+description: "Use when curating vault sources, claims, and facts."
+version: "3.0.0"
 author: Olaf Geibig
 license: MIT
 metadata:
@@ -25,7 +25,7 @@ metadata:
 
 # Project Wiki
 
-The composed epistemic core of a project vault. It owns the **sources** (`sources/{documents,communication,online,braindumps}/` immutable primary evidence), the **knowledge** (`knowledge/facts/` atomic `fact` notes, `knowledge/masterdata/` user-owned lookup data, the `Knowledge <X>.base` review view), layered **Triage → Sinks** routing, single-gate grounding and human review, retrieval trust grading, and archive isolation.
+The composed epistemic core of a project vault. It owns the **sources** (`sources/{documents,communication,online,braindumps}/` immutable primary evidence), the **knowledge** (`knowledge/facts/` `fact` Synthesis Hubs, `knowledge/claims/` atomic `claim` notes, `knowledge/masterdata/` user-owned lookup data, and the `Knowledge <X>.base` review views), layered **Triage → Sinks** routing, OKF v0.3 lifecycle/verification metadata, single-gate grounding and human review, retrieval trust grading, and archive isolation.
 
 `project-wiki` is a **companion**, not a project type (`metadata.scope: companion`). It declares no `Containertyp`, never creates `AGENTS.md`, and has no case, dossier, or Backlog.md coupling. A host `Projektskill` (`dossier-project`, `product-project`, or a future `cs-project`) owns the workflow, writes `Project AGENTS.md`, lists both itself and `project-wiki` under `Mandatory skills`, and binds this skill through the contract below. Precedence (vault → `Projektskill` → project) is defined in `hermes-projects`.
 
@@ -33,34 +33,36 @@ The composed epistemic core of a project vault. It owns the **sources** (`source
 
 - Ingest a document, communication, online capture, or braindump into `sources/`
 - Triage `inbox/` drops across wiki base sinks, host workflow sinks, and project delta sinks
-- Compile, update, ground, review, or dispute `knowledge/facts/` notes
+- Compile, update, ground, review, or dispute `knowledge/claims/` and `knowledge/facts/` notes
 - Create or revise `knowledge/masterdata/` entries (only on the user's instruction)
 - Supersede, mark stale, or archive wiki notes
-- Run grounding checks, retrieval with trust grading, or the Core Wiki Lint
+- Run grounding checks, retrieval with trust grading, `validate_vault` / `okf_validate`, or the Core Wiki Lint
 
 Not for: case, dossier, backlog, or ticket workflows (host skill); the multi-domain `wiki/` folder (`vault-wiki`); standalone deliverables (`authoring-project`); projects whose vault is not TurboVault-registered.
 
 ## Requirements
 
-- A TurboVault-registered vault in the active profile (`turbovault-use`). Embedded project vaults are unregistered by default; register one only after explicit per-profile user approval (`hermes-projects`). Never register a work vault in a private profile.
+- A TurboVault-registered vault in the active profile (`turbovault-use`). Embedded or standalone project vaults are unregistered by default; register one only after explicit per-profile user approval (`hermes-projects`). Never register a work vault in a private profile.
+- **Standalone Git-vault defaults:** Standalone Git-versioned project vaults place `.turbovault.yaml` (`assets/template-turbovault.yaml`: `immutable` on `sources/{documents,online,braindumps}` + `conventions: AGENTS.md`; `dossier-project` keeps `sources/communication` out of `immutable:` when `eml_to_md.py` regenerates threads) at the vault root and use `write_backend: git` in the profile's TurboVault vault config so multi-note `batch_execute` ingests commit atomically.
+- **Migration policy (`Option B`):** Existing projects still hosted in shared vaults stay untouched until extracted into standalone Git vaults; upon extraction, `knowledge/facts/` migrates explicitly to Option 2a Fact Hubs + `knowledge/claims/` + OKF v0.3 frontmatter + `.turbovault.yaml`.
 - A host `Projektskill` is loaded, and the project's `Project AGENTS.md` declares the binding below.
 
 ## Binding Contract
 
 The host skill writes these parameters under `## Setup` in `Project AGENTS.md`; this skill reads them.
 
-| Parameter | Shared vault (`akademeia`, `work`) | Embedded vault |
+| Parameter | Shared vault (`akademeia`, `work`) | Standalone / embedded vault |
 |---|---|---|
-| `wiki_root` | `projects/<x>/` | `.` (vault root) or `<subdir>/` |
+| `wiki_root` | `projects/<x>/` | `.` (or `""` at vault root) or `<subdir>/` |
 | `wiki_root_prefix` (derived) | `projects/<x>/` | `""` at vault root, else `<subdir>/` |
-| `entry_hub` | `+<X>` | `INDEX` or the configured root MoC |
-| `exclude_subpaths` | host-owned subpaths, e.g. `[backlog/, cases/, dossiers/]` | `[]` or host-owned subdirectories |
+| `entry_hub` | `+<X>` | `+<X>`, `INDEX`, or configured root MoC |
+| `exclude_subpaths` | host-owned subpaths, e.g. `[backlog/, cases/, dossiers/]` | `[backlog/, cases/]` or host-owned subdirs |
 | `parent_index` (template only) | sub-index the entry hub links to, e.g. `projects/INDEX` | omit |
 
 Rules:
 
 - `entry_hub` is the note name without `.md`. Templates render it as `[[{{entry_hub}}]]`.
-- `wiki_root_prefix` is `wiki_root` plus a trailing slash, or the empty string at the vault root. Never a leading slash.
+- `wiki_root_prefix` is `wiki_root` plus a trailing slash, or the empty string when `wiki_root` is `.` or `""`. Never a leading slash.
 - **Core SQL scope (literal).** Every Core query starts from this predicate block, with one `AND path NOT LIKE '<wiki_root_prefix><subpath>%'` line per `exclude_subpaths` entry:
 
   ```sql
@@ -73,106 +75,95 @@ Rules:
   With an empty prefix this renders as `LIKE '%'` and `NOT LIKE 'archive/%'`. Narrower queries whose first `LIKE` already starts with `<wiki_root_prefix>` keep the `archive/` and `<subpath>` lines.
 - **Exception:** Check 12 (`graph_report`) and Check 13 (`HeadingRef`, basename clashes) use `<wiki_root_prefix>%` minus `<wiki_root_prefix>archive/%` **without** the `exclude_subpaths` lines.
 - **Vault-root caveat:** with an empty prefix the scope covers the entire vault. Put `wiki/` (owned by `vault-wiki`) and every other non-wiki area into `exclude_subpaths`.
-- **Obsidian Base:** `template-knowledge.base` renders `file.inFolder("<wiki_root_prefix>knowledge")` and `not file.inFolder("<wiki_root_prefix>archive")`. With an empty prefix: `file.inFolder("knowledge")`, no leading slash.
-- Rendered examples for two bindings are in `references/verify-and-lint.md` (Part 2).
+- **Obsidian Base:** `template-knowledge.base` renders `file.inFolder("<wiki_root_prefix>knowledge")` and `not file.inFolder("<wiki_root_prefix>archive")`, and `template-fact.md` renders `file.inFolder("<wiki_root_prefix>knowledge/claims")`. With an empty prefix: `file.inFolder("knowledge")` / `file.inFolder("knowledge/claims")`, no leading slash.
 - `LIKE` treats `_` as a wildcard. Avoid underscores in `wiki_root`, or the prefix matches neighbouring folders.
 
 ## Folder, Type, and Status Matrix
 
-Paths are relative to `<wiki_root_prefix>`. All four `sources/` subfolders are lazy (created only with their first note).
+Paths are relative to `<wiki_root_prefix>`. All four `sources/` subfolders and `knowledge/claims/` are lazy (created only with their first note).
 
 | Folder | `type:` | `status:` / Key Fields | Notes |
 |---|---|---|---|
 | `inbox/` | none | none | Unclassified drops; zero frontmatter |
-| `sources/documents/` | `raw` | no `status:`; `raw_type: document`, `conversion_status: complete \| incomplete`, `source_date:`, `source:`, optional `sha256:`, `source_kind:` | Immutable; `YYYY-MM-DD <Title>.md`; zero `created:`, `published:`, `case_id:` |
-| `sources/communication/` | `raw` | no `status:`; `raw_type: communication`, `conversion_status: complete \| incomplete`, `source_date:`, optional `retrieved:`, `source:`, `sha256:`, `source_kind:`, `messages:`, `attachment:` | Immutable (except growing email thread regen); `YYYY-MM-DD <Title>.md`; zero `case_id:` |
-| `sources/online/` | `raw` | no `status:`; `raw_type: online`, `conversion_status: complete \| incomplete`, `retrieved:` (req.), optional `source_date:`, `source:`, `source_kind:` | Immutable; `YYYY-MM-DD <Title>.md`; zero `created:`, `published:`, `case_id:` |
-| `sources/braindumps/` | `raw` | no `status:`; `raw_type: braindump`, `conversion_status: complete \| incomplete`, `source_date:`, `source:`, optional `source_kind:` | Immutable; `YYYY-MM-DD <Title>.md`; zero `created:`, `published:`, `case_id:` |
-| `knowledge/facts/` | `fact` | `unverified`, `grounded`, `reviewed`, `stale`, `disputed`, `superseded` | `as_of:`, `created:`, `reviewed_on:`, `superseded_by:`, optional integer `open_contradictions:` |
-| `knowledge/masterdata/` | `masterdata` | none | `class:` = `contact`, `asset`, `system`, `schedule`, or `glossary` |
+| `sources/documents/` | `raw` | no `status:`; `raw_type: document`, `conversion_status: complete \| incomplete`, `source_date:`, `source:`, optional `sha256:`, `source_kind:` | Immutable; `YYYY-MM-DD <Title>.md`; zero `created:`, `published:`, `case_id:`, `sources:` |
+| `sources/communication/` | `raw` | no `status:`; `raw_type: communication`, `conversion_status: complete \| incomplete`, `source_date:`, optional `retrieved:`, `source:`, `sha256:`, `source_kind:`, `messages:`, `attachment:` | Immutable (except growing email thread regen); `YYYY-MM-DD <Title>.md`; zero `case_id:`, `sources:` |
+| `sources/online/` | `raw` | no `status:`; `raw_type: online`, `conversion_status: complete \| incomplete`, `retrieved:` (req.), optional `source_date:`, `source:`, `source_kind:` | Immutable; `YYYY-MM-DD <Title>.md`; zero `created:`, `published:`, `case_id:`, `sources:` |
+| `sources/braindumps/` | `raw` | no `status:`; `raw_type: braindump`, `conversion_status: complete \| incomplete`, `source_date:`, optional `sha256:`, `source_kind:` | Immutable; `YYYY-MM-DD <Title>.md`; zero `created:`, `published:`, `case_id:`, `sources:` |
+| `knowledge/facts/` | `fact` | OKF `status: draft \| stable \| deprecated`; `review_state: unverified \| grounded \| reviewed \| stale \| disputed` | Option 2a Synthesis Hub (`## Summary`, optional comparison table, embedded ```` ```base ```` under `## Claims`); `as_of:`, `created:`, `reviewed_on:`, `superseded_by:`, optional `stale_after:`, `open_contradictions:`, `generated`, `verified[]`; zero `sources:` |
+| `knowledge/claims/` | `claim` | OKF `status: draft \| stable \| deprecated`; `review_state: unverified \| grounded \| reviewed \| stale \| disputed`; `evidence_quality: high \| medium \| low` | `<CLM-ID> <Short Claim Title>.md` (`CLM-001`, …); `fact:`, `claim_id:`, `as_of:`, `created:`, `reviewed_on:`, `superseded_by:`, optional `stale_after:`, `open_contradictions:`, `generated`, `verified[]`; zero `sources:`, zero `source_count:` |
+| `knowledge/masterdata/` | `masterdata` | none | `class:` = `contact \| asset \| system \| schedule \| glossary`; zero `sources:` |
 | root `Bookmarks <X>.md` | `bookmarks` | none | Curated external links |
-| root `Knowledge <X>.base` | Obsidian Base | — | Review Queue, Facts, Masterdata views |
+| root `Knowledge <X>.base` | Obsidian Base | — | Review Queue, Claims, Weak Claims, Facts, Masterdata views |
 | `archive/` | as retired | as retired | Tag `archived`; excluded from normal retrieval |
-| root `<entry_hub>` | `moc` | — | Entry hub linking the Knowledge sections |
+| root `<entry_hub>` | `moc` | — | Entry hub linking parent `facts/` and `masterdata/` (never individual `claims/`) |
 
 Common to all wiki notes: `description`, `type`, `updated`, `tags: [project/<x>]`, and `topics: ["[[<entry_hub>]]"]`. `topics:` links MoCs, never tags.
 
-Universal frontmatter rules:
+### Universal Frontmatter & OKF v0.3 Rules
 
 - Quote every YAML scalar that contains `: ` (`description`, `source`, `attachment`, and similar).
 - YAML keys and values stay English. Titles, headings, and prose follow the area language in `AGENTS.md`.
-- Provenance lives in body `## Citations` (or `## Quellen` in German areas), never in a frontmatter `sources:` array.
+- **Zero `sources:` frontmatter array:** Provenance lives exclusively in body `## Citations` (`[[Wikilinks]]` + `#Heading` anchors + verbatim quotes), never in frontmatter `sources:` (`sources IS NULL` across all active wiki notes) or duplicate `source_count:`. With `.turbovault.yaml` `immutable:`, `validate_vault(checks=["sources"])` and `analyze_grounding` track body `[[Wikilinks]]` to `sources/` automatically.
+- **Claim naming & description:** Name every claim `<CLM-ID> <Short Claim Title>.md` with a project-wide unique, 3-digit zero-padded sequential ID (`CLM-001`, `CLM-002`, …), comma-free and without any `<Short Fact Stem> - ` prefix. Write `description:` as a direct one-sentence proposition with **no `"Atomic claim — "` prefix**.
+- **OKF lifecycle ↔ epistemic coupling:** On active notes (`status != "deprecated"`), `review_state: unverified` couples to `status: draft`, and `review_state: grounded | reviewed | stale | disputed` couples to `status: stable` (active stale/disputed notes stay visibly flagged in the Review Queue, never hidden as `deprecated`). Retired or replaced notes set `status: deprecated` + `superseded_by:` while retaining their historical `review_state` and `reviewed_on:`.
+- **OKF `generated` & `verified[]` (block YAML):** Write `generated` and `verified[]` in indented block YAML (no `{ ... }` flow mappings) using simple actors **`agent`** (or `process:<id>`) and **`human:<id>`** (for example `human:olaf` — OKF §7 requires the `human:` prefix for `human-reviewed`). Never add a redundant `review_current` boolean (`validate_vault(checks=["lifecycle"])` detects `generated.at > max(verified[].at)` drift), and **never** encode a contradiction as a `verified[]` event — contradictions stay strictly in `review_state: disputed` + `open_contradictions:` + `### CTR-xx`.
 - Wiki notes never carry `case_id:`, `dossier_id:`, `scope:`, or `case_kind:`. Host identifiers stay in host folders.
-- `type: raw` notes never carry `status:`, `created:`, or `published:`. (`type: fact` retains `created:`.)
+- `type: raw` notes never carry `status:`, `created:`, or `published:`. (`type: fact` and `type: claim` retain `created:`.)
 - Zero `- [ ]` checkboxes in `sources/`, `knowledge/`, and root hubs.
 
 ## Hard Rules
 
 Numbering follows the `knowledge-project` baseline. Rules 7, 8, and 10 belong to the host workflow skills (`dossier-project`, `product-project`).
 
-**Hard Rule 1 — Single human review gate.** New or substantively edited facts enter `knowledge/facts/` as `status: unverified` (with empty `reviewed_on:`). Isolated Tier-2 grounding (`mode: grounding`, 100 % `true` against `complete` primary citations) advances `unverified → grounded` without setting `reviewed_on:`. Only explicit human approval sets `status: reviewed` and `reviewed_on: YYYY-MM-DD` (no separate grounding-date frontmatter key; grounding provenance lives in `## Citations`, `as_of:`, and `updated:`). Exception: a pure additive citation confirmation (`## Citations` entry plus `as_of:` bump) or a non-substantive see-also link under `## Related` keeps `reviewed` and `reviewed_on:`. The host workflow applies its readiness filter before offering workflow candidates; this skill applies the blocker filter in `references/ingest-and-compile.md`.
+**Hard Rule 1 — Single human review gate & independent Fact synthesis review.** New or substantively edited claims and facts enter as `review_state: unverified` (`status: draft`, empty `reviewed_on:`). Isolated Tier-2 grounding (`mode: grounding`, 100 % `true` against `complete` primary citations) advances `review_state: unverified → grounded` (`status: draft → stable`), appends a block-YAML entry (`by: agent`, `at: "..."`) to `verified[]`, and leaves `reviewed_on:` empty. Only explicit human approval sets `review_state: reviewed`, `reviewed_on: YYYY-MM-DD`, and appends a block-YAML entry (`by: "human:<id>"`, `at: "..."`) to `verified[]`. Exception: a pure additive citation confirmation plus `as_of:` bump, or a non-substantive `## Related` link, keeps `reviewed` and `reviewed_on:`. Parent Fact `review_state` tracks **synthesis review independently (`Option A`)**: re-flagged only when `## Summary`/comparison tables change or a child claim becomes `disputed` or `stale` (adding a new `grounded` detail claim does not dirty the Fact). The host applies its readiness filter; this skill applies the blocker filter in `references/ingest-and-compile.md`.
 
-**Hard Rule 2 — In-place updates versus conflicts.** Cut facts by topic, concept, rule, or component, never as 1:1 source summaries. **Facts are version-neutral base knowledge**: a fact explains what the entity is and does, not one release of it. Version numbers appear only as a scope or `as_of` measurement anchor, never as content — no `new in X`, no upgrade deltas, no release history, no per-version behavior. On a product upgrade, rewrite the fact in place to the new stable state; the delta record belongs to the host's change or case documentation. Same-source temporal updates or substantive edits are applied in place, reset `status: unverified`, and clear `reviewed_on:`; there is no inline claim ledger. Never silently overwrite a `reviewed` fact on a simultaneous multi-source contradiction: set `status: disputed` (clearing `reviewed_on:`) or, on opt-in `### CLM-xx` anchors, keep `reviewed` and add a `### CTR-xx` block with incremented `open_contradictions:`, and surface it to the user.
+**Hard Rule 2 — Topic-first synthesis hubs, atomic claims & contradictions.** Cut parent `knowledge/facts/` by topic, concept, rule, or component (Synthesis Hubs: `## Summary`, optional comparison table, embedded ```` ```base ```` under `## Claims`, zero claim prose duplication and zero render scripts). Store individual verifiable propositions in `knowledge/claims/*.md`. **Facts and claims express version-neutral base knowledge**: version numbers appear only as a scope or `as_of` anchor, never as release history. Apply same-source updates in place (`review_state: unverified`, `status: draft`, clear `reviewed_on:`). Never silently overwrite a `reviewed` claim on a multi-source conflict: keep `status: stable`, set `review_state: disputed` (clearing `reviewed_on:`), increment `open_contradictions:`, add `### CTR-xx <Short Title>` inside the **affected claim note only** (never in the parent Fact), and surface it to the user.
 
-**Hard Rule 3 — Citations.** List sources in body `## Citations` as `[[Wikilinks]]` or `[Title](url)`. Large or multi-section raw sources need a section, page, timestamp, or short verbatim quote anchor.
+**Hard Rule 3 — Section-anchored `## Citations` & derived `evidence_quality`.** Both claims and facts cite sources under `## Citations` using typed bullets `**Empirical:**` / `**Primary Official:**` / `**Primary Report:**` / `**Community:**` / `**Project Context:**` `[[<Raw Source or Activity>#<Heading>]] — "<1–2 line verbatim quote>"` (or `[Title](url)` externally). Keep `#Heading` anchors plain without inline Markdown backticks (`read_note(heading_equals=...)` strips backticks).
+- **Single-section & line-range boundaries:** Short `sources/online/` or `sources/braindumps/` notes lacking `##` (H2+) subsections may cite `[[Source]] — "<verbatim quote>"` directly without synthetic `#H1` anchors (preserving `immutable:` on `sources/`). `L<start>–L<end>` anchors are permitted **only** alongside `sha256:`-pinned immutable local files or pinned commits, never as sole anchor on mutable `sources/online/`.
+- **Derived `evidence_quality` & weakest-link rule:** Keep `evidence_quality: high | medium | low` strictly orthogonal to `review_state` and `status`, derived directly from `## Citations`: **`high`** (`>= 2` **independent** primary, official, or empirical sources — never circular copies), **`medium`** (`1` authoritative primary/official source OR an uncorroborated empirical measurement alone, including composite claims whose parts each rest on `1` primary/empirical source), **`low`** (`1` informal/community/secondary report or circular copies). Derived/composite claims inherit the **weakest** component level unless split. Active conflicts stay strictly in `review_state: disputed` + `open_contradictions:` + `### CTR-xx` (Blocker-first in Spot-Check Briefings), never in `evidence_quality:` or `verified[]`.
 
-**Hard Rule 4 — Primary evidence & three-way epistemic separation.** Trace critical facts, figures, dates, and legal citations to `sources/` (`type: raw`, `conversion_status: complete`) or the primary text. Recompute numeric claims programmatically. Run isolated Tier-2 grounding (`mode: grounding`) to advance `unverified → grounded` before human review. Never apply an exhaustion rule: `null` stays `null`, never `false`. Keep three distinct epistemic properties strictly separate: **(1) source faithfulness (`grounded`)** — whether a claim matches its cited text; **(2) source authority and current applicability** — whether the cited source is authoritative and still valid; and **(3) human approval (`reviewed`)** — explicit user sign-off recorded in `reviewed_on:`. None of the three implies the others.
+**Hard Rule 4 — Primary evidence, empirical activities & three-way epistemic separation.** Trace critical facts, figures, dates, and legal citations to `sources/` (`type: raw`, `conversion_status: complete`), the primary text, or **admissible empirical `cases/activities/` sections** (or host-designated evidence notes in non-case hosts such as `cs-project`) strictly meeting all three admissibility criteria: **(a) reproducible command, script, or local repository file + line range**; **(b) execution timestamp + tool/host/account environment context**; and **(c) verbatim observed output/exit codes** (eligible for Expedited Tier-2 Grounding and contributing toward `evidence_quality`). **Boundary:** interpretations, hypotheses, and design recommendations inside the same activity do **not** qualify as empirical citations. Never duplicate verbose terminal logs into `sources/` or `knowledge/`. Recompute numeric claims programmatically. Run isolated Tier-2 grounding (`mode: grounding`) to advance `unverified → grounded` before human review. Never apply an exhaustion rule: `null` stays `null`, never `false`. Keep three distinct epistemic properties strictly separate: **(1) source faithfulness (`grounded`)**; **(2) source authority and current applicability**; and **(3) human approval (`reviewed`)**. None implies the others.
 
-**Hard Rule 5 — Raw originals stay put.** Never edit a `sources/` (`type: raw`) note after ingest, and never move or archive one to make room for other notes. Never add processing flags to raw frontmatter; find unprocessed sources through incoming links. Render form checkboxes as `☐`/`☑`/`☒` glyphs, never as Markdown task syntax. **Scoped exception (growing email threads):** a thread under `sources/communication/` may be regenerated in place from a complete newer `.eml` export via `eml_to_md.py` (updating `source:`, `sha256:`, `retrieved:`, `updated:`, `messages:`, `attachment:`, never deleting earlier messages).
+**Hard Rule 5 — Raw originals stay put.** Never edit a `sources/` (`type: raw`) note after ingest, and never move or archive one. Never add processing flags to raw frontmatter; find unprocessed sources through incoming links. Render form checkboxes as `☐`/`☑`/`☒` glyphs, never as Markdown task syntax. **Scoped exception (growing email threads):** a thread under `sources/communication/` may be regenerated in place from a complete newer `.eml` export via `eml_to_md.py` (updating `source:`, `sha256:`, `retrieved:`, `updated:`, `messages:`, `attachment:`, never deleting earlier messages).
 
 **Hard Rule 6 — Master data belong to the user.** Cite `knowledge/masterdata/` by `[[Wikilink]]`; never copy lookup values into prose. Create or change a value only on explicit user instruction. Keep zero `status:` and zero checkboxes in masterdata.
 
-**Hard Rule 9 — Migration preserves epistemic state (generic part).** A structural migration is a schema or path change, not a new review or approval. Preserve documented approval dates and artifact maturity. Never infer `reviewed` or `final` from age, from a closed host case, or from migration approval. Record uncertain mappings for user review instead of inventing history. Rollout tracking and label rules belong to the host workflow skills.
+**Hard Rule 9 — Migration preserves epistemic state (generic part).** A structural migration is a schema or path change, not a new review or approval. Preserve documented approval dates and artifact maturity. Never infer `reviewed` or `final` from age, from a closed host case, or from migration approval; list uncertain mappings for user review.
 
 **Hard Rule 11 — Archive isolation.** Exclude `archive/` from normal search and SQL (`exclude_paths: ["<wiki_root_prefix>archive/"]`). Zero active notes may link into `archive/`. Every archived note carries the `archived` tag. Read `archive/` only on explicit request.
 
 ## Host-Routing Hooks
 
-These four hooks are the only exchange points between `project-wiki` and the host skill. The references call them by name.
+These four hooks are the only exchange points between `project-wiki` and the host skill.
 
-1. **Inbox delegation hook.** This skill triages `inbox/` items across the 3-layer **Triage → Sinks** registry: Layer 1 Base Sinks (`sources/{documents,communication,online,braindumps}/`, `knowledge/{facts,masterdata}/`, root `Bookmarks <X>.md`) belong here; Layer 2 Workflow Sinks (`cases/`, `dossiers/`, `backlog/`, or any `exclude_subpaths` entry) pass unchanged to the host routing rules; Layer 3 Project Delta Sinks declared in `Project AGENTS.md` route per project rules while preserving originals in `sources/`. Unsure items stay in `inbox/`.
-2. **Reverse fan-out hook (wiki → host).** On any update or supersession of a `knowledge/facts/` or `sources/` note: query `get_links(path, direction="incoming")`; drop every path under `<wiki_root_prefix>archive/`; update the remaining dependent `knowledge/` links here (resetting substantive dependents to `status: unverified` and clearing `reviewed_on:`); hand every remaining incoming path under an `exclude_subpaths` entry to the host as a fan-out list.
-3. **External supersession hook (host → wiki).** When a host detects a `superseded`, `rejected`, or `deprecated` external decision or source (for example a host-owned decision record in `backlog/decisions/`), it queries `get_links(<decision_path>, direction="incoming")`, keeps only paths under `<wiki_root_prefix>knowledge/facts/`, and passes them here. This skill sets each to `status: stale` (retaining `reviewed_on:` until re-reviewed), or `disputed` when another source conflicts, and leaves the body unchanged until a human re-reviews it.
-4. **Review-Escalation Hook (wiki → host).** When a batch compile/triage leaves unresolved gaps or an agent-executed Core Wiki Lint Check 9 run flags actionable items, this skill emits a structured payload `{items: [{path, reason: stale | disputed | aging_unverified | grounding_gap | incomplete_raw, summary}]}`. Host skills bundle these into at most **one** open unmilestoned `fact-review` ticket (with `--type task` in `product-project`; without `--type` in `dossier-project`); non-Backlog hosts print the structured bundle in the Lint/chat report only. Clean ingests never emit an escalation ticket.
+1. **Inbox delegation hook.** Triages `inbox/` across the 3-layer **Triage → Sinks** registry: Layer 1 Base Sinks (`sources/*`, `knowledge/{facts,claims,masterdata}/`, `Bookmarks <X>.md`) stay here; Layer 2 Workflow Sinks (`cases/`, `dossiers/`, `backlog/`, any `exclude_subpaths` entry) pass to host routing; Layer 3 Project Delta Sinks route per `Project AGENTS.md` while keeping originals in `sources/`. Unsure items stay in `inbox/`.
+2. **Reverse fan-out hook (wiki → host).** On any update or deprecation (`status: deprecated`) of a `knowledge/facts/`, `knowledge/claims/`, or `sources/` note: call `get_links(path, direction="incoming")`; drop `<wiki_root_prefix>archive/`; update dependent `knowledge/` links here (resetting substantive dependents to `review_state: unverified`, `status: draft`, clearing `reviewed_on:`); hand remaining incoming paths under `exclude_subpaths` to the host as a fan-out list.
+3. **External supersession hook (host → wiki).** When a host detects a `superseded`, `rejected`, or `deprecated` external decision or source (for example in `backlog/decisions/` or a `status: superseded` empirical `cases/activities/` note), it passes those superseded host paths (or already-resolved active citing wiki paths) here. This skill resolves incoming active `knowledge/facts/` and `knowledge/claims/` links via Check 7 and sets each dependent claim (plus any parent Fact whose synthesis relies on it) to `review_state: stale` (keeping `status: stable` and `reviewed_on:` until re-reviewed), or `disputed` on conflict, leaving the body unchanged until human re-review.
+4. **Review-Escalation Hook (wiki → host).** When batch compile/triage leaves unresolved gaps or Check 9 flags actionable items, emit `{items: [{path, reason: stale | disputed | aging_unverified | grounding_gap | incomplete_raw | expired_stale_after, summary}]}`. Host skills bundle these into at most **one** open unmilestoned `fact-review` ticket; non-Backlog hosts print them in chat only.
 
 ## Workflows
 
 | Task | Reference |
 |---|---|
-| 3-layer Triage → Sinks, ingest `sources/`, readiness filter, 4-way delta-compile, grounding & single review gate | `references/ingest-and-compile.md` |
+| 3-layer Triage → Sinks, ingest `sources/`, readiness filter, Two-Stage Absorb & 4-way delta-compile, review gate | `references/ingest-and-compile.md` |
 | Classify and edit `knowledge/masterdata/` | `references/masterdata.md` |
-| Transition phase, archive retired notes, reverse fan-out procedure | `references/archive-and-revise.md` |
-| Grounding (`mode: grounding`), Core Wiki Lint (Checks 1–13), retrieval trust grading | `references/verify-and-lint.md` |
+| Transition phase (`status: deprecated`), archive retired notes, reverse fan-out | `references/archive-and-revise.md` |
+| Grounding (`mode: grounding`), Spot-Check Briefing, Core Wiki Lint (Checks 1–14), `validate_vault` / `okf_validate`, retrieval trust | `references/verify-and-lint.md` |
 
-Templates live in `assets/`. Read the matching template before creating a note.
+Templates live in `assets/`: `template-claim.md`, `template-fact.md`, `template-knowledge.base`, `template-masterdata.md`, `template-moc.md`, `template-raw.md`, `template-turbovault.yaml`. Placeholders: `{{entry_hub}}`, `{{wiki_root_prefix}}` (`template-knowledge.base`, `template-fact.md`), `{{parent_index}}`, `{{Project}}`, `{{x}}`, `{{YYYY-MM-DD}}`.
 
-Template placeholders: `{{entry_hub}}`, `{{wiki_root_prefix}}` (only in `template-knowledge.base`), `{{parent_index}}`, `{{Project}}`, `{{x}}` (project slug in tags), `{{YYYY-MM-DD}}`.
+## Validation & Pitfalls
 
-## Validation
-
-- All verification, grounding, and Core Wiki Lint checks are **agent-executed** when invoked in a session — no background cron, daemon, or automatic scheduler exists. `Knowledge <X>.base` exposes open review work passively without scheduling or triggering runs.
-- Run Core Wiki Lint (`references/verify-and-lint.md`) with the rendered predicates. Report each check as passed, failed, not run, or not applicable, with its exact scope. Never claim a check ran if it was skipped or partially filtered.
-- The host's workflow lint covers case, dossier, backlog, and communication-link checks. Run it as well; neither replaces the other.
-- Lint proves schema and link integrity only. It does not prove grounding, source authority, or human approval.
-
-## Pitfalls
-
-- An unquoted `: ` in a frontmatter scalar makes TurboVault drop the whole frontmatter silently. Quote every such scalar.
-- Use flat single-table SQL with `COALESCE(...)`. Nested `NOT IN (SELECT …)` subqueries and bare `OR <optional_col> > 0` predicates time out or collapse under GlueSQL.
-- A `case_id:`, `dossier_id:`, or `scope:` in a wiki note fails Checks 3 and 6. Those identifiers belong to host folders.
-- Putting `status:`, `created:`, or `published:` on a `type: raw` note fails Check 6.
-- With an empty `wiki_root_prefix` the scope covers the whole vault. List `wiki/` and every non-wiki area in `exclude_subpaths`.
-- Do not write phone numbers, e-mail addresses, or URLs as `[[…]]`; they become broken link targets. Use plain text or `[text](url)`.
-- Never archive a `sources/` (`type: raw`) note; raw originals stay in place permanently.
-- Ranking scores and retrieval order are not proof. Always inspect `status`, `open_contradictions`, `as_of`, and `## Citations` per the retrieval trust rules.
-- Separate rendered visibility from persisted text when evaluating embedded Bases or transclusions: a visible table does not establish that its rows are searchable or readable in the parent note's context. Test the actual retrieval surfaces before recommending materialization or claiming that search loses the parent context (`references/verify-and-lint.md`, Part 3).
-- A fact that reads like a release-notes digest is scoped wrong: facts explain the entity, not a version. Cite the stable product surface (README, docs) for capability claims; release notes support dated history claims only, which belong in change/case records, not in facts.
-- `analyze_grounding` is not a citation check: in this vault (verified on TurboVault 4.1.0 and 4.2.0) it counts only `[text](url)` links under a Citations heading, never `[[wikilinks]]`, so a fact whose `## Citations` entries are wikilinks reads `uncited: true`. The release notes describe broader source/`sources` counting, but that is not a grounding signal here; verify behavior before relying on it. The `## Citations` body is the citation list; `get_links(path, direction="outgoing")` only resolves the internal targets named there. Never use its counts as a grounding signal (`references/verify-and-lint.md`, Part 1).
-- Wiki rules never edit host-owned notes (cases, dossiers, backlog). Use the hooks.
+- Verification, grounding, and Core Wiki Lint (Checks 1–14) are **agent-executed** when invoked. Report each check as passed, failed, not run, or not applicable with its exact scope. Run the host's workflow lint too.
+- Quote any YAML scalar containing `: `. Use flat single-table SQL with `COALESCE(...)` for scalars (`review_state`, `evidence_quality`, `stale_after`); never run unguarded `['key']` or `LIKE` on nullable `generated`/`verified[]` maps/lists across mixed notes without a `CASE WHEN <col> IS NOT NULL THEN ... ELSE '' END` guard or a filtered subquery.
+- Separate rendered visibility from persisted text: `query_base` evaluates `.base` files only, never `.md` embedded Base blocks; traverse `Fact ↔ Claims` via `get_links` or `query_frontmatter_sql`.
+- Do not add `case_id:`, `dossier_id:`, or `scope:` to wiki notes, `sources:` arrays or `source_count:` to any wiki note (`sources IS NULL`), or `status:`/`created:`/`published:` to `type: raw` notes. Never self-approve `reviewed`, set `reviewed_on:`, or append `human:<id>` to `verified[]`.
+- `analyze_grounding` ignores wikilinks when `.turbovault.yaml` is absent (and skips non-`immutable:` paths such as `cases/activities/` even with `.turbovault.yaml`); rely on `## Citations` + `get_links(outgoing)`.
 
 ## Verification
 
-- `Project AGENTS.md` declares `wiki_root`, `entry_hub`, and `exclude_subpaths` (without `sources/communication/`), and lists both the host skill and `project-wiki` under `Mandatory skills`.
-- Core Wiki Lint ran with the rendered predicates; every failing row is listed.
-- `query_base(path="<wiki_root_prefix>Knowledge <X>.base", view="Review Queue")` evaluates cleanly and matches the Check 9 open-queue query.
+- `Project AGENTS.md` declares `wiki_root`, `entry_hub`, and `exclude_subpaths`, and lists both host skill and `project-wiki` under `Mandatory skills`. Standalone vaults carry `.turbovault.yaml`.
+- Core Wiki Lint (Checks 1–14) ran with rendered predicates; `validate_vault(checks=["sources", "stale", "lifecycle"])` and `okf_validate` (where applicable) report 0 drift defects.
+- `query_base(path="<wiki_root_prefix>Knowledge <X>.base", view="Review Queue")` and `"Claims"` evaluate cleanly and match Check 9.
 - `graph_report(kind="broken_links")` shows no broken links in wiki-scope notes.

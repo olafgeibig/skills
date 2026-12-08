@@ -1,7 +1,7 @@
 ---
 name: dossier-project
 description: "Use when running a dossier-project on dossiers and cases."
-version: "4.1.0"
+version: "4.1.1"
 author: Olaf Geibig
 license: MIT
 metadata:
@@ -40,7 +40,7 @@ Not for software delivery (`product-project`), standalone deliverables (`authori
 
 ## Companion Skill: project-wiki
 
-`project-wiki` is required under `Mandatory skills`. It owns `inbox/` wiki targets, all four `sources/{documents,communication,online,braindumps}/` folders (`type: raw`, zero `case_id:`), `knowledge/` (`facts/`, `masterdata/`, `Knowledge <X>.base`), archive isolation, single-gate grounding/review, retrieval trust grading, and Core Wiki Lint. This skill never applies its own rules to those folders.
+`project-wiki` is required under `Mandatory skills`. It owns `inbox/` wiki targets, `sources/` (immutable raw schema, zero `case_id:`), `knowledge/` (and `Knowledge <X>.base`), archive isolation, grounding and review gating, retrieval trust grading, and Core Wiki Lint. This skill never applies its own rules to those folders.
 
 `AGENTS.md` binds the companion under `## Setup`:
 
@@ -57,10 +57,10 @@ projects/<x>/
 ├── AGENTS.md               # project manual (Projekttyp, bindings, Mandatory skills)
 ├── Tasks <X>.md            # type: utility — rendered digest, zero checkboxes (DE: Aufgaben <X>.md)
 ├── Chronology <X>.md       # type: utility — project milestones (DE: Chronologie <X>.md)
-├── Knowledge <X>.base      # project-wiki — Review Queue, Facts, Masterdata
+├── Knowledge <X>.base      # project-wiki — knowledge & review views
 ├── inbox/                  # unclassified drops (3-layer Triage -> Sinks)
-├── sources/                # project-wiki (type: raw, zero case_id): documents/, communication/, online/, braindumps/
-├── knowledge/              # project-wiki: facts/, masterdata/
+├── sources/                # project-wiki (immutable raw notes, zero case_id)
+├── knowledge/              # project-wiki (facts, claims, masterdata)
 ├── dossiers/               # N:M subject hubs (<Title>.md; no case_id; zero checkboxes)
 ├── cases/                  # case hubs (<CASE-ID> <Title>.md, type: case)
 │   ├── activities/         # <CASE-ID> YYYY-MM-DD <Title>.md (extract | research | analysis | note)
@@ -83,7 +83,7 @@ All managed notes carry `description`, `type`, `updated`, `tags` (`project/<x>`)
 - `case_id:` is the only identifier of a case. `dossier_id:` never exists. `case_id:` is absent in `dossiers/` and `sources/` (including `sources/communication/`).
 - Case ↔ Dossier is N:M: `topics:` on the case ↔ `## Cases` / `## Fälle` on the dossier.
 - Never embed `Draft`, `Entwurf`, `WIP`, or `Final` in `cases/artifacts/` filenames.
-- Templates live in `assets/`: `template-dossier`, `template-case`, `template-activity`, `template-artifact`, `template-utility`. Communication notes use `project-wiki`'s `template-raw.md` (`raw_type: communication`) plus immediate Case link-on-ingest.
+- Templates live in `assets/`: `template-dossier`, `template-case`, `template-activity`, `template-artifact`, `template-utility`. Communication notes are ingested into `sources/communication/` through `project-wiki`, with immediate Case link-on-ingest.
 
 ## Hard Rules
 
@@ -110,7 +110,7 @@ Applies to any project whose `AGENTS.md` declares `dossier-project (v3.0.0)` (or
 
 | Task | Reference |
 |---|---|
-| Set up, adopt `flat`, legacy guard, migrations, `grill-me` onboarding | `references/init-project.md` |
+| Set up, adopt, legacy guard, migrations, `grill-me` onboarding | `references/init-project.md` |
 | Maintain dossiers and cases, log activities, `Promote to KB`, close or reopen | `references/case-and-dossier-workflow.md` |
 | Initialize and operate `backlog/`, milestones, labels, `backlog/decisions/`, digest | `references/backlog.md` |
 | File mail (`scripts/eml_to_md.py`), draft letters, verify authority channels | `references/correspondence.md` |
@@ -120,10 +120,10 @@ Applies to any project whose `AGENTS.md` declares `dossier-project (v3.0.0)` (or
 
 ## Readiness Triggers & Case Close
 
-- **Workflow → Wiki readiness triggers:** (1) a mid-case `Promote to KB` on a Tier-2-grounded `cases/activities/` synthesis or `reviewed` artifact (raw, unverified working fragments never enter `knowledge/facts/`); (2) Case Close, where each `current` activity, each `decided` decision in `backlog/decisions/`, and each thread with durable facts gets an explicit readiness audit.
-- **Dossier readiness rule:** `project-wiki`'s blocker filter and single human review gate (`unverified → grounded → reviewed`) apply. It admits caveated provisional facts from evolving single-source documents, which update in place and reset to `unverified`.
+- **Workflow → Wiki readiness triggers:** (1) a mid-case `Promote to KB` on a grounded `cases/activities/` synthesis or `reviewed` artifact (raw ungrounded working fragments stay out of the wiki); (2) an immediate `Activity → KB State-Delta` when an empirical `cases/activities/` observation meeting `project-wiki`'s admissibility criteria resolves a gap, supersedes an estimate, or contradicts current knowledge; (3) Case Close, where each `current` activity, each `decided` decision in `backlog/decisions/`, and each thread with durable facts gets an explicit readiness audit before handoff to `project-wiki`.
+- **Dossier readiness rule:** Once triggered, hand candidates and their citations to `project-wiki` (its blocker filter, provisional-update rules, grounding, and human review gate apply).
 - **Case Close:** Run the six-step checklist in `references/case-and-dossier-workflow.md` §6. Keep every file in place.
-- **Correspondence:** Routine two-line mails stay in the mailbox and earn one `## Log` bullet. Threads with deadlines, delivery or legal proof, commitments, key attachments, or durable facts become `sources/communication/` notes (`type: raw`, `raw_type: communication`, zero `case_id:`, immediately linked from the Case `## Log` or `cases/activities/`; `references/correspondence.md`).
+- **Correspondence:** Routine two-line mails stay in the mailbox and earn one `## Log` bullet. Threads with deadlines, delivery or legal proof, commitments, key attachments, or durable facts are ingested into `sources/communication/` via `project-wiki` and linked immediately from the Case `## Log` or `cases/activities/` (`references/correspondence.md`).
 
 ## Validation (TurboVault First)
 
@@ -135,9 +135,9 @@ Applies to any project whose `AGENTS.md` declares `dossier-project (v3.0.0)` (or
 
 - An unquoted `: ` in a YAML scalar makes TurboVault drop the whole frontmatter block.
 - Do not write nested `NOT IN (SELECT …)` GlueSQL subqueries or bare `OR <optional_col> > 0`.
-- Do not add `dossier_id:`, `scope:`, frontmatter `sources:`, or checkboxes outside `backlog/`.
+- Do not add `dossier_id:`, `scope:`, frontmatter `sources:` arrays, or checkboxes outside `backlog/`.
 - Do not archive closed or rejected cases, or any `sources/` note.
-- Do not file agent-authored letters as `type: raw` in `sources/`. They are deliverables in `cases/artifacts/`. Only received mail, pasted originals, and proof of dispatch are external evidence.
+- Do not file agent-authored letters as raw sources. They are deliverables in `cases/artifacts/`. Only received mail, pasted originals, and proof of dispatch belong in `sources/communication/`.
 - Do not write Goal & Acceptance Criteria as `- [ ]`. Use numbered lists.
 - Do not write to `backlog/` through TurboVault.
 
