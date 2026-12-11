@@ -103,4 +103,4 @@ Do **not** commit `<vault>/.turbovault/` into a synced Git repository to bridge 
 - File locks serialize processes on one filesystem only.
 - Routine `git checkout`/`reset` overwrites the recovery evidence itself.
 
-Keep `.turbovault/` gitignored. For cross-machine history, either keep `write_backend: direct` with periodic Git auto-commits (retaining local `audit_log` + `rollback_note`), or explicitly authorize `write_backend: git` on a vault that has **no** second sync layer (`references/vault-configuration.md`).
+Keep `.turbovault/` gitignored. Use `write_backend: git` for Git-native project vaults without a competing sync layer; keep `write_backend: direct` with periodic Git commits where local audit snapshots or a sync layer are preferred (`references/vault-configuration.md`).

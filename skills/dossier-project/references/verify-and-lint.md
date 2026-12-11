@@ -6,19 +6,19 @@ Use this reference to verify a dossier-project's workflow layer: `cases/`, `doss
 
 ## 0. Rules for every query
 
-1. **Scope:** `WHERE path LIKE 'projects/<x>/%' AND path NOT LIKE 'projects/<x>/archive/%' AND path NOT LIKE 'projects/<x>/backlog/%'`. Check W5 is the exception, because it reads `backlog/decisions/`.
+1. **Scope:** `WHERE path LIKE '<wiki_root_prefix>%' AND path NOT LIKE '<wiki_root_prefix>archive/%' AND path NOT LIKE '<wiki_root_prefix>backlog/%'`, where `<wiki_root_prefix>` is the vault-relative project root: empty at a `standalone` or `embedded` vault root, `projects/<x>/` for a legacy shared vault. Check W5 is the exception, because it reads `backlog/decisions/`.
 2. **Flat single-table SQL only.** Never write nested `NOT IN (SELECT … FROM files)` subqueries; GlueSQL times out on medium vaults. Fetch small flat sets and compare them in context.
 3. **COALESCE for optional columns:** `COALESCE(<col>, '') = ''` or `COALESCE(<col>, 0) > 0`. In GlueSQL, `TRUE OR NULL` collapses to falsy.
-4. **Link graph in bulk:** `SELECT source, target, link_type, is_valid FROM links WHERE source LIKE 'projects/<x>/%' ORDER BY source, target`, paged with `LIMIT`/`OFFSET`. Use per-note `get_links` only when one note's chain is the question.
+4. **Link graph in bulk:** `SELECT source, target, link_type, is_valid FROM links WHERE source LIKE '<wiki_root_prefix>%' ORDER BY source, target`, paged with `LIMIT`/`OFFSET`. Use per-note `get_links` only when one note's chain is the question.
 
 ## 1. Checks
 
 ### W1 — YAML parse guard
 ```sql
 SELECT path, type FROM files
-WHERE (path LIKE 'projects/<x>/cases/%'
-    OR path LIKE 'projects/<x>/dossiers/%')
-  AND path NOT LIKE 'projects/<x>/archive/%'
+WHERE (path LIKE '<wiki_root_prefix>cases/%'
+    OR path LIKE '<wiki_root_prefix>dossiers/%')
+  AND path NOT LIKE '<wiki_root_prefix>archive/%'
   AND COALESCE(type, '') = ''
 ```
 Expect 0 rows. A hit usually means an unquoted `: ` in a scalar, so TurboVault dropped the frontmatter.
@@ -26,9 +26,9 @@ Expect 0 rows. A hit usually means an unquoted `: ` in a scalar, so TurboVault d
 ### W2 — Folder ↔ `type:` ↔ filename, `sources IS NULL`
 ```sql
 SELECT path, type, status, case_id, sources FROM files
-WHERE (path LIKE 'projects/<x>/cases/%'
-    OR path LIKE 'projects/<x>/dossiers/%')
-  AND path NOT LIKE 'projects/<x>/archive/%'
+WHERE (path LIKE '<wiki_root_prefix>cases/%'
+    OR path LIKE '<wiki_root_prefix>dossiers/%')
+  AND path NOT LIKE '<wiki_root_prefix>archive/%'
 ORDER BY path
 ```
 Expect the following, and **zero** rows where `sources IS NOT NULL`:
@@ -40,22 +40,22 @@ Expect the following, and **zero** rows where `sources IS NOT NULL`:
 ### W3 — Identifiers
 ```sql
 SELECT path, case_id, dossier_id FROM files
-WHERE path LIKE 'projects/<x>/%'
-  AND path NOT LIKE 'projects/<x>/archive/%'
-  AND path NOT LIKE 'projects/<x>/backlog/%'
+WHERE path LIKE '<wiki_root_prefix>%'
+  AND path NOT LIKE '<wiki_root_prefix>archive/%'
+  AND path NOT LIKE '<wiki_root_prefix>backlog/%'
   AND (dossier_id IS NOT NULL
-    OR (path LIKE 'projects/<x>/dossiers/%' AND case_id IS NOT NULL))
+    OR (path LIKE '<wiki_root_prefix>dossiers/%' AND case_id IS NOT NULL))
 ```
 Expect 0 rows (`dossier_id:` is absent everywhere, `case_id:` is absent in `dossiers/`). Then:
 - `COALESCE(case_id, '') = ''` on `cases/` → 0 rows.
 - Duplicate `case_id` among `type = 'case'` hubs → 0 rows (`GROUP BY case_id HAVING COUNT(*) > 1`).
 
 ### W4 — Completeness, backlinks, communication links & N:M symmetry
-For every hub from `SELECT path, case_id, status, topics FROM files WHERE path LIKE 'projects/<x>/cases/%' AND path NOT LIKE 'projects/<x>/archive/%' AND type = 'case'`:
-- **Case → Child (outgoing):** Children = `SELECT path FROM files WHERE path LIKE 'projects/<x>/cases/%' AND path NOT LIKE 'projects/<x>/archive/%' AND case_id = '<ID>' AND type != 'case'`. Assert `children ⊆ get_links(case_path, direction="outgoing")`.
+For every hub from `SELECT path, case_id, status, topics FROM files WHERE path LIKE '<wiki_root_prefix>cases/%' AND path NOT LIKE '<wiki_root_prefix>archive/%' AND type = 'case'`:
+- **Case → Child (outgoing):** Children = `SELECT path FROM files WHERE path LIKE '<wiki_root_prefix>cases/%' AND path NOT LIKE '<wiki_root_prefix>archive/%' AND case_id = '<ID>' AND type != 'case'`. Assert `children ⊆ get_links(case_path, direction="outgoing")`.
 - **Child → Case (incoming):** Assert `children ⊆ get_links(case_path, direction="incoming")`. Inspect each missing child's pointer or `topics:`.
-- **N:M Case ↔ Dossier:** `topics_dossiers` (dossier wikilinks in `topics:`) must be non-empty, and must equal `in_dossiers` = incoming links from `projects/<x>/dossiers/`. Confirm each dossier lists the case under `## Cases` / `## Fälle` with a section-scoped `read_note(heading_equals=...)`.
-- **Communication link-on-ingest:** Query `SELECT path FROM files WHERE path LIKE 'projects/<x>/sources/communication/%' AND path NOT LIKE 'projects/<x>/archive/%'`. Whenever this returns ≥ 1 row (else `not applicable`), assert via `links` / `get_links(path, direction="incoming")` that each note has ≥ 1 active incoming link with `source LIKE 'projects/<x>/cases/%'` OR `source = 'projects/<x>/+<X>.md'`.
+- **N:M Case ↔ Dossier:** `topics_dossiers` (dossier wikilinks in `topics:`) must be non-empty, and must equal `in_dossiers` = incoming links from `<wiki_root_prefix>dossiers/`. Confirm each dossier lists the case under `## Cases` / `## Fälle` with a section-scoped `read_note(heading_equals=...)`.
+- **Communication link-on-ingest:** Query `SELECT path FROM files WHERE path LIKE '<wiki_root_prefix>sources/communication/%' AND path NOT LIKE '<wiki_root_prefix>archive/%'`. Whenever this returns ≥ 1 row (else `not applicable`), assert via `links` / `get_links(path, direction="incoming")` that each note has ≥ 1 active incoming link with `source LIKE '<wiki_root_prefix>cases/%'` OR `source = '<wiki_root_prefix>+<X>.md'`.
 
 Report the outgoing check, the incoming check, the N:M check, and the communication link check as separate results.
 
@@ -73,24 +73,24 @@ Report the outgoing check, the incoming check, the N:M check, and the communicat
 - **Check 2b — `backlog/decisions/` & empirical `cases/activities/` supersession:**
   ```sql
   SELECT path, status FROM files
-  WHERE path LIKE 'projects/<x>/backlog/decisions/%'
+  WHERE path LIKE '<wiki_root_prefix>backlog/decisions/%'
     AND LOWER(COALESCE(status, '')) IN ('superseded', 'rejected', 'deprecated')
   ```
   ```sql
   SELECT path, status, superseded_by FROM files
-  WHERE path LIKE 'projects/<x>/cases/activities/%'
-    AND path NOT LIKE 'projects/<x>/archive/%'
+  WHERE path LIKE '<wiki_root_prefix>cases/activities/%'
+    AND path NOT LIKE '<wiki_root_prefix>archive/%'
     AND LOWER(COALESCE(status, '')) = 'superseded'
   ```
   Hand each hit path from either query directly to `project-wiki`'s Check 7 / External Supersession Hook, which resolves incoming wiki links and applies its dependent-note flags. This skill runs detection on excluded subpaths; `project-wiki` owns all state updates inside `knowledge/`.
 
 ### W6 — Checkbox sweep & backlog boundary
-1. Run `query_tasks(path="projects/<x>")` and page through all results. Every returned task path must sit under `projects/<x>/backlog/`. Any hit elsewhere is a **failure**, except a legacy exception (below).
+1. Run `query_tasks(path="<wiki_root_prefix>")` (omit `path` at a vault root) and page through all results. Every returned task path must sit under `<wiki_root_prefix>backlog/`. Any hit elsewhere is a **failure**, except a legacy exception (below).
 2. Confirm that the Obsidian Tasks Global Query includes `path does not include /backlog/`. This is a configuration check, reported as **not run** unless verified.
 3. Confirm that `Tasks <X>.md` (or `Aufgaben <X>.md`) is a rendered digest with zero `- [ ]` and that `Chronologie <X>.md` holds no tasks.
 
 ### W7 — Archive boundary for the workflow layer
-- `closed` and `rejected` cases are **not** under `archive/`: `SELECT path FROM files WHERE path LIKE 'projects/<x>/archive/%' AND type = 'case'` → 0 rows.
+- `closed` and `rejected` cases are **not** under `archive/`: `SELECT path FROM files WHERE path LIKE '<wiki_root_prefix>archive/%' AND type = 'case'` → 0 rows.
 - Every `status: archived` dossier with closed or rejected case links remains in `dossiers/`.
 - Non-archival of `sources/` (including `sources/communication/`) and archive isolation for the rest of the project (zero active inbound links into `archive/`) are enforced by `project-wiki` Hard Rule 5 and Core Check 10.
 

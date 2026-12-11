@@ -1,47 +1,55 @@
 # Initialize, Adopt, Migrate, or Onboard a `dossier-project`
 
-Use this reference to set up a new `dossier-project` under `projects/<x>/`, adopt a `flat` project, handle a legacy `v3.0.x` project, migrate a `knowledge-project`, or onboard sparse knowledge via `grill-me`. Read the Legacy v3.0.x Guard first if the project's `AGENTS.md` still declares an older version.
+Use this reference to set up a new `dossier-project` at a standalone or embedded vault root, adopt a `flat` project, handle a legacy `v3.0.x` project, migrate a `knowledge-project`, or onboard sparse knowledge via `grill-me`. Read the Legacy v3.0.x Guard first if the project's `AGENTS.md` still declares an older version.
 
 ## 1. Legacy v3.0.x Guard (normative, SPEC F-01)
 
-**Scope:** Any project whose `AGENTS.md` declares `dossier-project (v3.0.0)` (or another `v3.0.x`) **without** `backlog: enabled` and **without** `project-wiki` under `Mandatory skills`. Today this is `projects/whv/`.
+**Scope:** Any project whose `AGENTS.md` declares `dossier-project (v3.0.0)` (or another `v3.0.x`) **without** `backlog: enabled` and **without** `project-wiki` under `Mandatory skills`. Today this is the standalone Git vault `whv` (`~/vaults/whv`, `Containertyp: standalone`, formerly `akademeia/projects/whv/`).
 
 For these projects, until the approved combined `EKB-012 + EKB-007` migration runs:
 
-1. **Implicit project-wiki:** Load `project-wiki` for `sources/` and `knowledge/` even though `Mandatory skills` does not list it. Unless `AGENTS.md` declares otherwise, bind `wiki_root: projects/<x>/`, `entry_hub: +<X>` (without `.md`), and `exclude_subpaths: [cases/, dossiers/, sources/raw/communication/]`.
+1. **Implicit project-wiki:** Load `project-wiki` for `sources/` and `knowledge/` even though `Mandatory skills` does not list it. Unless `AGENTS.md` declares otherwise, bind `wiki_root` as the project declares it (legacy shared vault: `projects/<x>/`; `standalone`/`embedded`: `.` or `""`), `entry_hub: +<X>` (without `.md`), and `exclude_subpaths: [cases/, dossiers/, sources/raw/communication/]`.
 2. **Leave task surfaces untouched:** Keep in-vault `- [ ]` tasks inside `cases/` and the `Aufgaben <X>.md` task hub (the `template-task-hub` behaviour of `v3.0.x`) exactly as they are. Report them as **known legacy exceptions** in lint, not as failures.
 3. **No rollout on the side:** Do **not** initialize `backlog/`, do **not** rewrite `AGENTS.md`, and do **not** render a Backlog digest over the legacy `Aufgaben <X>.md`, until the approved combined migration runs (§4.1).
 4. Dossier and case work otherwise follows `SKILL.md` and `references/case-and-dossier-workflow.md`. Read-only assessments are always allowed.
 
-## 2. Set Up a New `dossier-project` (v4.1.1)
+## 2. Set Up a New `dossier-project` (v4.3.1)
 
-Preconditions: `Projektform: vault`, `Containertyp: vault`; the vault is registered in TurboVault and its root `AGENTS.md` is read.
+Preconditions: `Containertyp: standalone` (`Projektform: vault`) or `Containertyp: embedded` (`Projektform: hybrid`, vault in a subdirectory of the workdir). **Git is required:** the standalone vault or the enclosing workdir must be an initialized Git repository with a baseline commit, and the vault must be registered in TurboVault (for `standalone`, with `.turbovault.yaml` and `write_backend: git`).
 
-1. Confirm the active vault and target path `projects/<x>/` with `turbovault-use` (`list_vaults`, `get_vault_context`). Check that the vault root `AGENTS.md` lets a Projektskill define project-local `type:` values.
-2. Choose a `case_prefix`: 2–5 ASCII letters, unique across the vault's projects (e.g. `ERBDI`, `WHV`). Backlog appends `T`. Confirm the documentation language per the vault language policy (YAML schema keys and values stay English).
-3. Create the root files:
-   - `projects/<x>/AGENTS.md` from `assets/project-AGENTS.md`. Declare `Projektform: vault`, `Containertyp: vault`, `Projekttyp: dossier-project`, `case_prefix`, `wiki_root`, `entry_hub`, `exclude_subpaths: [backlog/, cases/, dossiers/]`, `dossiers: enabled`, `backlog: enabled`, the correspondence and document-review opt-ins, language, original storage per machine (if any), and the Mandatory skills `hermes-projects`, `dossier-project`, `project-wiki`, `vault-ops`, `turbovault-use`.
-   - `projects/<x>/+<X>.md`: entry hub with `type: moc`. Start from the `project-wiki` MoC template and add `## Dossiers`, `## Cases` (Active, Draft, Closed), and `## Knowledge` sections.
-   - `projects/<x>/Chronology <X>.md` (DE: `Chronologie <X>.md`) from `assets/template-utility.md`. Leave it hand-written and newest first; do not pre-fill it with a setup line.
-   - `projects/<x>/Knowledge <X>.base` and (for standalone Git-backed project vaults) `.turbovault.yaml` via `project-wiki` using the project's `wiki_root_prefix` binding (keeping `sources/communication` out of `immutable:` when `eml_to_md.py` growing-thread regeneration is used).
-   - `projects/<x>/Bookmarks <X>.md` (optional) is owned by `project-wiki`.
-4. Initialize `projects/<x>/backlog/` as in `references/backlog.md` §1 (`--no-git --defaults --task-prefix <CASE_PREFIX>T --zero-padded-ids 3 --integration-mode none`). Render `Tasks <X>.md` (DE: `Aufgaben <X>.md`) with `scripts/render_tasks_digest.py` and write it with TurboVault `write_note`.
-5. Update `projects/INDEX.md` (routing abstract, bumped `updated:`) and add the reciprocal pointer in the thematic area sub-index.
-6. **No empty class folders:** Do not pre-create `sources/`, `knowledge/`, `dossiers/`, `cases/`, or `archive/`. Each folder appears with its first note.
-7. Read back `AGENTS.md` and `+<X>.md`. Verify with `references/verify-and-lint.md` (Workflow Lint) and the `project-wiki` Core Wiki Lint, plus `query_base` once `knowledge/` has notes.
+1. Confirm the active vault (`list_vaults`, `get_vault_context`) and verify Git is initialized (`git status`).
+2. Choose a `case_prefix`: 2–5 ASCII letters, unique across the project/vault (e.g. `ERBDI`, `WHV`, `JOB`). Backlog appends `T`. Confirm the documentation language (YAML schema keys and values stay English).
+3. Create the root files at `<wiki_root_prefix>` (vault root for `standalone`/`embedded`):
+   - `AGENTS.md` from `assets/project-AGENTS.md`. Declare `Projektform: vault | hybrid`, `Containertyp: standalone | embedded`, `Projekttyp: dossier-project`, `case_prefix`, `wiki_root: .`, `entry_hub: +<X>`, `exclude_subpaths: [backlog/, cases/, dossiers/]`, `dossiers: enabled`, `backlog: enabled`, the correspondence and document-review opt-ins, language, original storage per machine (if any), and the Mandatory skills `hermes-projects`, `dossier-project`, `project-wiki`, `vault-ops`, `turbovault-use`. (For `embedded`, keep the enclosing workdir's `AGENTS.md` as the workdir manual and link to the vault's `AGENTS.md` per `hermes-projects`.)
+   - `+<X>.md`: entry hub with `type: moc`. Start from the `project-wiki` MoC template and add `## Dossiers`, `## Cases` (Active, Draft, Closed), and `## Knowledge` sections.
+   - `Chronology <X>.md` (DE: `Chronologie <X>.md`) from `assets/template-utility.md`. Leave it hand-written and newest first; do not pre-fill it with a setup line.
+   - `Knowledge <X>.base` and `.turbovault.yaml` via `project-wiki` using the project's `wiki_root_prefix` binding (keeping `sources/communication` out of `immutable:` when `eml_to_md.py` growing-thread regeneration is used).
+   - `Bookmarks <X>.md` (optional) is owned by `project-wiki`.
+4. Initialize `<wiki_root_prefix>backlog/` as in `references/backlog.md` §1 (`--no-git --defaults --task-prefix <CASE_PREFIX>T --zero-padded-ids 3 --integration-mode none`). Render `Tasks <X>.md` (DE: `Aufgaben <X>.md`) with `scripts/render_tasks_digest.py` and write it with TurboVault `write_note`.
+5. **No empty class folders:** Do not pre-create `sources/`, `knowledge/`, `dossiers/`, `cases/`, or `archive/`. Each folder appears with its first note.
+6. Read back `AGENTS.md` and `+<X>.md`. Verify with `references/verify-and-lint.md` (Workflow Lint) and the `project-wiki` Core Wiki Lint, plus `query_base` once `knowledge/` has notes.
 
 ## 3. Adopt a `flat` Project
 
 Follow `hermes-projects` adoption rules. Never restructure existing notes without explicit user approval.
 
-1. Inventory existing notes with flat SQL (`WHERE path LIKE 'projects/<x>/%' AND path NOT LIKE 'projects/<x>/archive/%'`) and capture every page of `graph_report(kind="broken_links")` as `(source_file, target)` pairs.
+1. Inventory existing notes with flat SQL (`WHERE path LIKE '<wiki_root_prefix>%' AND path NOT LIKE '<wiki_root_prefix>archive/%'`) and capture every page of `graph_report(kind="broken_links")` as `(source_file, target)` pairs.
 2. Propose a mapping grid: old path → target folder and filename, `case_id`, `status`, and dossier links in `topics:`. Check for vault-wide basename collisions and ban `Draft`, `Entwurf`, `WIP`, and `Final` in `cases/artifacts/` filenames.
 3. Wait for explicit approval, then apply moves and edits through TurboVault (`move_note`, `edit_note`, `update_frontmatter`).
 4. Run the lint cycle and compare the broken-link pairs against the baseline. Hand over for user inspection before calling the adoption complete.
 
 ## 4. Migrations (Read-Only First)
 
-Any migration assessment is **strictly read-only** until the user approves the exact mapping. Migrations run as the approved combined `EKB-012 + EKB-007` baseline, not as separate per-project rollouts.
+Any migration assessment is **strictly read-only** until the user approves the exact mapping. Apply any project-specific combined-rollout gate only to the legacy projects that declare it; it is not a prerequisite for unrelated conversions.
+
+Before proposing a conversion from another project type:
+
+1. Read both manuals for an embedded vault, resolve the registered vault, and verify `git status --short --branch` and `git log -1 --oneline` in the owning repository. If a baseline commit is missing, obtain commit authorization before creating it; baseline approval does not approve restructuring.
+2. Inventory exact source paths and baseline broken-link pairs. Build a mapping with one disposition per source file: keep, move, split, or remove. Reconcile the mapping against the inventory programmatically, including manuals, context notes, indexes, and inbox drops; abbreviated filenames and an asserted total are not a complete migration manifest.
+3. Preserve existing source bodies, epistemic state, original storage, and date precision. Distinguish document dates from retrieval or conversion dates; omit an unverified filename date rather than filling an unknown day with the first of a month. Mark unresolved types and destinations as decisions, not executable mappings.
+4. Obtain approval of the exact mapping and initial case/task scope, then use the target setup and adoption workflows. Keep the enclosing workdir and its embedded vault in place unless relocation was separately requested.
+5. Verify the resulting inventory and link delta, run both lints, and report migration completion separately from skill script tests; passing script tests does not establish that a live vault was migrated. Collect every broken-link page, deduplicate `(source_file, target)` pairs, and classify note links, conversion assets, and intentional out-of-vault references separately. Compare the sets with the baseline; do not infer that all remaining failures are image placeholders from a truncated page or suppress them solely by filename pattern. Check the actual referenced files before calling asset failures pre-existing or harmless.
+6. Read back the effective manuals at both workdir and vault level and confirm the new project type, companion skills, entry hub, and container bindings agree with the migrated structure. If a protected manual still needs user action, supply the smallest exact replacement and report a partial migration with that acceptance criterion outstanding; a proposed manual in chat is not an applied update. Keep the completion reply concise: result, verification scope, remaining blockers, and next decision.
 
 ### 4.1 `dossier-project v3.0.x → v4.1.x` (legacy projects, e.g. `whv`)
 

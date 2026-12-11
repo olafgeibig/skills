@@ -1,15 +1,15 @@
-# Vault-Hosted `Backlog.md` Workflow — Dossier Flow (`projects/<x>/backlog/`)
+# Vault-Hosted `Backlog.md` Workflow — Dossier Flow (`<wiki_root_prefix>backlog/`)
 
-Use this reference whenever initializing, querying, editing, linking, or rendering operative tasks, docs, or decisions in `projects/<x>/backlog/`. Milestones here are **Case** milestones (1 Case = 1 milestone). Product Flow (`--type`, Dossier milestones, `step:*` labels) belongs to `product-project`; do not mix the two models.
+Use this reference whenever initializing, querying, editing, linking, or rendering operative tasks, docs, or decisions in `<wiki_root_prefix>backlog/`. Milestones here are **Case** milestones (1 Case = 1 milestone). Product Flow (`--type`, Dossier milestones, `step:*` labels) belongs to `product-project`; do not mix the two models.
 
 ## 1. Placement & Initialization
 
-Every `dossier-project` (`Containertyp: vault`) hosts its `Backlog.md` directory **inside the vault** at `projects/<x>/backlog/`. This keeps `[[Wikilinks]]`, `get_links`, `graph_report`, and `move_note` integrity across `backlog/decisions/` ↔ `knowledge/` ↔ `cases/`, and keeps Obsidian Sync and mobile visibility.
+Every `dossier-project` (`Containertyp: standalone | embedded`, Git-backed) hosts its `Backlog.md` directory **inside the vault** at `<wiki_root_prefix>backlog/`. This keeps `[[Wikilinks]]`, `get_links`, `graph_report`, and `move_note` integrity across `backlog/decisions/` ↔ `knowledge/` ↔ `cases/`, and keeps Obsidian Sync and mobile visibility.
 
-Initialize once from the project directory. `<CASE_PREFIX>` is 2–5 ASCII letters, because `Backlog.md` accepts letters only in `--task-prefix`:
+Initialize once from `<wiki_root_prefix>` (the vault root for `standalone`/`embedded`). `<CASE_PREFIX>` is 2–5 ASCII letters, because `Backlog.md` accepts letters only in `--task-prefix`:
 
 ```bash
-cd "<vault_root>/projects/<x>" && \
+cd "<vault_root>/<wiki_root_prefix>" && \
 backlog init "<Project Name>" \
   --no-git \
   --defaults \
@@ -42,13 +42,13 @@ backlog init "<Project Name>" \
 
 | Operation | Owner | Rule |
 |---|---|---|
-| Create, edit, reprioritize, change status, add AC or DoD, rename, or archive anything in `projects/<x>/backlog/` (`tasks/`, `milestones/`, `docs/`, `decisions/`, `config.yml`) | **`backlog` CLI only** | **Never** call TurboVault `write_note`, `edit_note`, `update_frontmatter`, or `move_note` on a file inside `backlog/`. `Backlog.md` manages filenames on title edits and depends on strict YAML and `<!-- SECTION -->` / `<!-- AC -->` markers. |
+| Create, edit, reprioritize, change status, add AC or DoD, rename, or archive anything in `<wiki_root_prefix>backlog/` (`tasks/`, `milestones/`, `docs/`, `decisions/`, `config.yml`) | **`backlog` CLI only** | **Never** call TurboVault `write_note`, `edit_note`, `update_frontmatter`, or `move_note` on a file inside `backlog/`. `Backlog.md` manages filenames on title edits and depends on strict YAML and `<!-- SECTION -->` / `<!-- AC -->` markers. |
 | Move or rename a **vault note** (`knowledge/`, `cases/`, `sources/`, …) via TurboVault `move_note` | **TurboVault `move_note`** | Permitted and safe across `backlog/docs/`, `backlog/decisions/`, and `backlog/tasks/`. It rewrites `[[wikilink]]` spans in Markdown bodies and leaves YAML, section markers, and filenames intact. |
 | A vault note referenced in task YAML (`documentation:`, `references:`) is moved | **`backlog` CLI follow-up** | These hold plain path strings, not wikilinks. Find affected open tasks with `backlog task list --json` and run `backlog task edit <ID> --remove-doc "<old>" --add-doc "<new>"`. |
 
 ## 4. Agent Query & Execution Commands (`--json`)
 
-Run `backlog` from `<vault_root>/projects/<x>` (or set `BACKLOG_CWD`) and prefer `--json`:
+Run `backlog` from the project root (`<vault_root>/<wiki_root_prefix>` — the vault root for `standalone`/`embedded`, `projects/<x>/` for a legacy shared vault) or set `BACKLOG_CWD`, and prefer `--json`:
 
 - `backlog task list --ready --json` — unfinished tasks whose dependencies are satisfied (`isReady: true`).
 - `backlog task list --json` — full list, for digest rendering or checking `--doc` paths.
@@ -78,7 +78,7 @@ The digest is a Case-grouped, read-only table in the project root, so open work 
 1. Render with the bundled deterministic script (`scripts/render_tasks_digest.py`, relative to this skill directory):
    ```bash
    python3 "<skill_dir>/scripts/render_tasks_digest.py" \
-     --backlog-dir "<vault_root>/projects/<x>" \
+     --backlog-dir "<vault_root>/<wiki_root_prefix>" \
      --project-name "<X>" \
      --project-slug "<x>" \
      --moc "+<X>" \
@@ -86,7 +86,7 @@ The digest is a Case-grouped, read-only table in the project root, so open work 
      --language en
    ```
    Use `--language de` for German projects (`Aufgaben <X>.md`). Pass `--include-done` only when a completed section is requested. The main tables show open tasks; the summary line shows the done count.
-2. Read the current `projects/<x>/Tasks <X>.md` (or `Aufgaben <X>.md`) with TurboVault `read_note` to obtain `expected_hash`, then write the stdout with TurboVault `write_note`.
+2. Read the current `<wiki_root_prefix>Tasks <X>.md` (or `Aufgaben <X>.md`) with TurboVault `read_note` to obtain `expected_hash`, then write the stdout with TurboVault `write_note`.
 3. Refresh after substantive backlog updates, at case close, or on request. Verify zero `- [ ]` checkboxes in the rendered note.
 4. **Grouping:** Each open task is grouped under `## [[<CASE-ID> <Title>]]` when its milestone title starts with the case ID, resolved from `backlog/milestones/` and `cases/`. Tasks without a case milestone, including `-l maintenance` housekeeping and `-l fact-review` escalation tickets, fall under `## Maintenance / Unassigned` (DE: `## Wartung / Sonstige`). Context labels such as `@hamburg` never affect grouping.
 
@@ -102,6 +102,6 @@ Three orthogonal knobs; keep their meanings distinct:
     - `@check` — an active check or follow-up driven by `--due-date` and `--comment`. For recurring checks, keep `To Do`, log the outcome with `backlog task edit <ID> --comment "YYYY-MM-DD: ..."`, and roll `--due-date` forward. Set `Done` only when permanently settled.
     - `@agent` — executable or fully preparable by the agent.
     - `@phone` — requires a phone call during business hours.
-  - **Project-owned context labels** (declared concisely in `projects/<x>/AGENTS.md`): physical presence locations (`@hamburg`, `@wilhelmshaven`; name the unlabelled default desk or home location once in `AGENTS.md`), dossier slugs, and cross-cutting topics.
+  - **Project-owned context labels** (declared concisely in `<wiki_root_prefix>AGENTS.md`): physical presence locations (`@hamburg`, `@wilhelmshaven`; name the unlabelled default desk or home location once in `AGENTS.md`), dossier slugs, and cross-cutting topics.
   - **Minimal vocabulary:** Identify real action constraints, name the unlabelled default once, then add durable workstream labels. A review context such as `@review` can be useful without physical contexts or dossiers. Do not manufacture `@waiting` or `@phone` usage where the project has no external waiting or calls. Do not treat a repository or tool boundary as a context unless it changes when work can be done.
   - Attach labels alongside the milestone (`backlog task create "..." -m "<CASE-ID> <Title>" -l @hamburg`) and register only the applicable workflow labels plus the project contexts in `backlog/config.yml` `labels:`. Both `maintenance` and `fact-review` stay valid as standalone unmilestoned escape hatches alongside `labels:`.

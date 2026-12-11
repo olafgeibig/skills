@@ -23,17 +23,16 @@ vaults:
     # excluded_paths: [.trash]     # added to server defaults (.obsidian, .git, .DS_Store, node_modules); .turbovault is separately hard-protected
     # allowed_operations: all      # read | write | delete | move | all (string or list)
     # git:                         # only when write_backend: git
-    #   branch: main
-    #   merge_strategy: merge-commit   # merge-commit | fast-forward
+    #   branch: main               # optional guard: omit to use the checked-out branch
+    #   merge_strategy: merge-commit   # merge-commit | fast-forward (fanout merges)
     #   include_ignored: true
     #   require_commit_message: false
     #   author: { name: "...", email: "..." }
 
 tool_visibility:
   show_advanced_tools: true        # false hides 22 advanced tools from tools/list (still callable by name)
-  disabled:
-    - fanout
-    - list_orphan_fanouts
+  # Optional hard block for Direct-only servers or when fanout is not authorized:
+  # disabled: [fanout, list_orphan_fanouts]
 
 security:
   # allowed_vault_roots: [~/Vaults]   # CLI/env: --allowed-vault-roots / TURBOVAULT_ALLOWED_VAULT_ROOTS
@@ -89,9 +88,10 @@ Register only the vaults needed for the task; ask if none are discoverable.
 
 - **Default backend is `direct`.** Atomic temp-file renames with `expected_hash` guards and `.turbovault/audit/` snapshots. Works alongside Obsidian Sync, iCloud, Dropbox, or Syncthing.
 - **Git backend (`write_backend: git`) is opt-in per vault:** Requires an initialized Git repo (`git init`) and makes every write/batch one commit. Staged changes refuse every write. On 4.2.0+, a write whose `expected_hash` matches the file as it is now first commits the person's uncommitted edit to that one note (`Outside edit to <path>`) and then lands on top; set `git.commit_outside_edits: false` to keep 4.1's refusal of any uncommitted change. Since 4.2.0, `audit_log`, `rollback_preview`, `rollback_note`, and `diff_notes(operation_id)` work against the branch's commits. Enable it **only** with explicit user authorization for that named vault, after confirming no competing sync layer writes to the same directory and after testing on a copy.
+- **Branching and isolation:** Without `git.branch`, commits follow the checked-out branch (current HEAD). Set `git.branch` only as a guard for a canonical branch; writes are refused while any other branch is checked out. Branch-per-task work therefore omits `git.branch` and merges through ordinary Git. Use `fanout` when long-running or parallel agents need isolated worktrees; `git.merge_strategy` controls how a fanout merges back.
 - **Tool visibility (`tool_visibility`):**
   - `show_advanced_tools: false` (server default) hides 22 advanced tools from `tools/list`, **but leaves them callable by name** — hiding is not access control.
-  - Use `disabled` (or `--disabled-tools` / `allowed`) to enforce real blocks. Keep `fanout` and `list_orphan_fanouts` in `disabled` on Direct-backend servers.
+  - Use `disabled` (or `--disabled-tools` / `allowed`) to enforce real blocks. On Direct-only servers, keep `fanout` and `list_orphan_fanouts` disabled. On Git-capable servers, enable them only when isolated-worktree workflows are explicitly authorized; the Git backend itself does not require them.
 
 ## 5. Vault knowledge-base policy (`.turbovault.yaml`)
 

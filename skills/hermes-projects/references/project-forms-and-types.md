@@ -30,7 +30,7 @@ For each **Projektform**: what exists on disk, which file an agent actually load
 - **Loads:** the `AGENTS.md` only when the session runs in that directory; otherwise it is read because the vault's constitution or `vault-ops` requires it.
 - **Travels:** by vault sync, so it is readable on the phone and present on machines that never saw the workdir.
 - **Publishing:** into itself — the notes are the output.
-- **Projekttyp:** `dossier-project` (`vault`, with composed `project-wiki`), `product-project` (`vault`, with composed `project-wiki`), or `flat`. All declare `Containertyp: vault` and are governed inside `projects/<x>/` only — the rest of the vault keeps the vault's rules. `knowledge-project` is a *deprecated transitional skill*: it stays installed and functional for projects that have not migrated, and it is not a type to start new projects on.
+- **Projekttyp:** `product-project` (`vault`, with composed `project-wiki`) or `flat` may occupy this shared-vault layout and are governed inside `projects/<x>/` only — the rest of the vault keeps the vault's rules. New `dossier-project` setups instead use a Git-backed `standalone` vault or an `embedded` vault inside a workdir; treat existing shared-vault dossiers as legacy layouts, not the setup requirement. `knowledge-project` is a *deprecated transitional skill*: it stays installed and functional for projects that have not migrated, and it is not a type to start new projects on.
 - **Fails when:** the project outgrows notes and gets files that do not belong in a vault (PDFs, code). Move to `hybrid` rather than parking binaries in the vault.
 
 ## `hybrid` — both, in two variants
@@ -48,7 +48,7 @@ For each **Projektform**: what exists on disk, which file an agent actually load
 └── …                               # notes
 ```
 
-The vault sits **beside** the workdir (two independent paths) or **inside** it (a subdirectory, never the workdir's root). The second variant is the interesting one: it has a `Containertyp: workdir` and its own manual.
+The vault sits **beside** the workdir (two independent paths) or **inside** it (a subdirectory, never the workdir's root). An inside vault has its own manual; use the governing type skill's container vocabulary (`embedded` for `dossier-project`, while older type skills may declare `workdir`).
 
 - **Loads:** the workdir's manual where the work happens. Keep the vault router only when an agent with just the vault must discover the workdir; otherwise the MoC says that the workdir is the project directory and these notes are its knowledge source.
 - **Travels:** workdir by Git, notes project by vault sync. Checkout paths have one authoritative home: the manual by default, or the router when vault-only discovery requires it — never both.
@@ -59,7 +59,7 @@ The vault sits **beside** the workdir (two independent paths) or **inside** it (
 
 | Projekttyp | Containertyp | Skill |
 |---|---|---|
-| `dossier-project` | `vault` | `dossier-project` + composed `project-wiki` |
+| `dossier-project` | `standalone` (own vault) or `embedded` (vault subdirectory of a workdir); Git required in either layout | `dossier-project` + composed `project-wiki` |
 | `product-project` | `vault` | `product-project` + composed `project-wiki` |
 | `knowledge-project` *(deprecated transitional)* | `vault` | `knowledge-project` *(still functional; migrate to `dossier-project` / `product-project` + `project-wiki`)* |
 | `flat` | `vault` | none — described in `SKILL.md` |

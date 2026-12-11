@@ -1,7 +1,7 @@
 ---
 name: hermes-projects
 description: "Use when structuring a project that Hermes works in."
-version: "2.2.1"
+version: "2.2.2"
 author: Olaf Geibig
 license: MIT
 metadata:
@@ -30,7 +30,7 @@ How a project that Hermes works in is structured: where its content lives, what 
 
 1. **Projektform — where does the content live?** `workdir` (a directory outside every vault), `vault` (`projects/<x>/` in a vault), or `hybrid` (both).
 2. **Projekttyp — how is it built and cared for?** Every type is governed by its own skill; the single exception is `flat`.
-3. **Containertyp — what holds the project?** `vault` (it sits in a vault), `workdir` (its container is a workdir), `standalone` (it *is* a vault at its own root).
+3. **Containertyp — what holds the project?** `standalone` (the project vault has its own root) or `embedded` (the project vault is a subdirectory of a workdir); older type skills may still declare `vault` (a project within a shared vault) or `workdir`. Use the governing type skill's supported values. For `dossier-project`, choose `standalone | embedded` and require Git in the vault or enclosing workdir; do not reject an embedded layout because an older table requires `vault`.
 
 ## When to Use
 

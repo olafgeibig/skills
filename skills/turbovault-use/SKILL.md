@@ -1,7 +1,7 @@
 ---
 name: turbovault-use
 description: "Use when operating Obsidian/OKF vaults via TurboVault."
-version: "0.23.0"
+version: "0.24.0"
 author: Olaf Geibig
 license: Apache-2.0
 metadata:
@@ -60,7 +60,7 @@ Start with `list_vaults` (and `get_vault_context` before the first write in a se
 - **Require explicit user authorization for destructive operations** — deletes, destination-replacing moves, destructive batches, and forced rollbacks — regardless of client, elicitation support, or bridge. MCP elicitation is a client-dependent UX prompt, never an authorization boundary (`references/audit-and-drift.md` §2).
 - **Guard writes with `expected_hash`.** Use the hash from a full `read_note`, an `edit_note(dry_run: true)`, or the `hash` returned by the last write to that note; partial reads return no hash. `get_notes_info(include_hash: true)` supplies hashes for several notes. Never pass `expected_hash: "blind"` without explicit user authorization, and never blindly replay an edit with a fresh hash after a mismatch without reconciling the diff (`references/editing-and-mutations.md`).
 - **Never issue two writes to the same note in parallel.** Parallelize across distinct files; serialize per file.
-- **Respect backend differences.** Keep `write_backend: direct` by default and disable Git fan-out tools unless Git backend is explicitly authorized per vault (`references/vault-configuration.md` §4). Never claim atomic batches or atomic backlink rewrites on Direct (`references/editing-and-mutations.md`).
+- **Respect backend differences.** Use `write_backend: direct` for Obsidian-synced vaults and `git` only for explicitly authorized Git-only project vaults. Omit `git.branch` when commits should follow the checked-out branch; set it only as a canonical-branch guard. Treat `fanout` / `list_orphan_fanouts` as separate opt-ins for isolated worktrees, not prerequisites of the Git backend (`references/vault-configuration.md` §4). Never claim atomic batches or atomic backlink rewrites on Direct (`references/editing-and-mutations.md`).
 - **Use vault-relative paths for TurboVault tools** (including folder prefixes and `.md`, e.g. `projects/Plan.md`) and absolute paths for local filesystem tools — never mix the two.
 - **Respect pagination and concise output.** List tools page via `limit`/`offset` (`meta.pagination.next_offset`); vault-wide counts must loop to exhaustion. Pass `response_format: "concise"` on `search`, `explain_vault`, and `get_vault_context` for broad discovery.
 - **Never claim success without a verified tool response.** Treat `success: true` as a first signal, not proof; confirm the exact target by read-back.
@@ -83,7 +83,7 @@ Use the exact MCP tool names exposed in the active client (prefixes vary by host
 
 ## 4.2.0 Discovery Hints
 
-The 4.2.0 surface keeps the same 50 visible tools in this profile; the important delta is behavior. Before first use, look up the named tool (for example `tool_search("turbovault search")`) rather than assuming its 4.1 shape:
+The 4.2.0 surface keeps the same 52-tool capability set as 4.1.0; which tools are visible depends on `tool_visibility`. Behavior and schemas changed in important ways, so look up the named tool (for example `tool_search("turbovault search")`) rather than assuming its 4.1 shape:
 
 - `write_note`, `edit_note`, `update_frontmatter`, and `manage_tags` return the note's new `hash`; `get_notes_info` accepts `include_hash`. Chain the next `expected_hash` from the last write instead of re-reading.
 - `search` accepts `paths` and returns `line`, `heading`, and `meta.pagination.total`; `find_similar` is lexical TF-IDF over words as written, not semantic similarity.

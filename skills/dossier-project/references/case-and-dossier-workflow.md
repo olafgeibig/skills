@@ -23,8 +23,8 @@ A dossier is a slim, curated **N:M subject map** for a long-lived subject area (
 1. Read `case_prefix` from `AGENTS.md` and find the next unused sequential ID with flat SQL (always filter `type = 'case'` inside `cases/`):
    ```sql
    SELECT case_id, path FROM files
-   WHERE path LIKE 'projects/<x>/cases/%'
-     AND path NOT LIKE 'projects/<x>/archive/%'
+   WHERE path LIKE '<wiki_root_prefix>cases/%'
+     AND path NOT LIKE '<wiki_root_prefix>archive/%'
      AND type = 'case'
    ORDER BY case_id
    ```
@@ -78,9 +78,9 @@ Every file in `cases/` (root hubs, `activities/`, `artifacts/`) carries scalar `
 
 Verify completeness whenever a case is touched. Report the following as **separate** checks:
 
-1. **Case → Child coverage (`outgoing`):** Query `SELECT path FROM files WHERE path LIKE 'projects/<x>/%' AND path NOT LIKE 'projects/<x>/archive/%' AND case_id = '<ID>' AND type != 'case'` and assert every child path appears in `get_links(case_path, direction="outgoing")`. The hub lists its children.
+1. **Case → Child coverage (`outgoing`):** Query `SELECT path FROM files WHERE path LIKE '<wiki_root_prefix>%' AND path NOT LIKE '<wiki_root_prefix>archive/%' AND case_id = '<ID>' AND type != 'case'` and assert every child path appears in `get_links(case_path, direction="outgoing")`. The hub lists its children.
 2. **Child → Case backlinks (`incoming`):** Assert every child path appears in `get_links(case_path, direction="incoming")`. For each missing child, inspect its case pointer or `topics:`.
-3. **Case ↔ Dossier (N:M):** Compare the dossier wikilinks in the case's `topics:` with `{p in get_links(case_path, direction="incoming") if p starts with "projects/<x>/dossiers/"}`. Every declared dossier must list the case under `## Cases` / `## Fälle`, and vice versa. Confirm the entry sits under that heading with a section-scoped `read_note(heading_equals:)` (case-sensitive): a case mentioned in dossier prose passes the link check while the overview stays incomplete.
+3. **Case ↔ Dossier (N:M):** Compare the dossier wikilinks in the case's `topics:` with `{p in get_links(case_path, direction="incoming") if p starts with "<wiki_root_prefix>dossiers/"}`. Every declared dossier must list the case under `## Cases` / `## Fälle`, and vice versa. Confirm the entry sits under that heading with a section-scoped `read_note(heading_equals:)` (case-sensitive): a case mentioned in dossier prose passes the link check while the overview stays incomplete.
 
 Outgoing links prove hub coverage, not child backlinks. Do not claim completeness from a hand-picked artifact list.
 

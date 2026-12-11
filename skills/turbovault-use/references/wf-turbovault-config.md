@@ -30,8 +30,8 @@ Keep inspection strictly read-only until changes are authorized.
 
 ### TurboVault `--config` YAML
 
-- **`tool_visibility`:** `show_advanced_tools: true` and `disabled: [fanout, list_orphan_fanouts]` on Direct-backend setups (`references/vault-configuration.md` §4).
-- **Vault entries & order:** On 4.2.0+, set `is_default: true` on the intended startup vault; `--vault` overrides it, and two marked defaults stop startup. On 4.0.x–4.1.0, `is_default` was required on every entry but did not choose the active vault — put the intended default **first** under `vaults:`. In every version, use `write_backend: direct`, `reconcile_external_changes: true`, and an existing target path; a missing path stops startup on 4.2.0+.
+- **`tool_visibility`:** `show_advanced_tools: true`. Keep `disabled: [fanout, list_orphan_fanouts]` on Direct-only servers or where isolated-worktree workflows are not authorized; omit these entries when fanout is explicitly enabled (`references/vault-configuration.md` §4).
+- **Vault entries & order:** On 4.2.0+, set `is_default: true` on the intended startup vault; `--vault` overrides it, and two marked defaults stop startup. On 4.0.x–4.1.0, `is_default` was required on every entry but did not choose the active vault — put the intended default **first** under `vaults:`. Use `write_backend: direct` for Obsidian-synced vaults and `git` for explicitly authorized Git-only project vaults. Omit `git.branch` when commits should follow the checked-out branch; set it only as a canonical-branch guard. In every version, use `reconcile_external_changes: true` and an existing target path; a missing path stops startup on 4.2.0+.
 - **Confirm the default vault explicitly:** Present the first/active vault and all other registered vaults, and ask the user to confirm which vault is the intended startup default — never assume an inherited order is right.
 - **Clean YAML comments:** Remove stale or inaccurate comments without deleting truthful notes about config behavior.
 

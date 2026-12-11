@@ -1,7 +1,7 @@
 # {{Projekt}} — Projekt-Kontext
 
 <!-- Template. The five sections belong to hermes-projects and are not redefined here;
-     this file fills them for a dossier-project (v4.1.1). Language follows the project's area;
+     this file fills them for a dossier-project (v4.3.1). Language follows the project's area;
      YAML schema keys/values stay English. Replace every {{...}} and delete optional comments. -->
 
 ## Zweck
@@ -11,12 +11,12 @@ Ein Absatz. Keine Notizliste, keine Zahlen.}}
 
 ## Setup
 
-Projektform: vault
-Containertyp: vault
+Projektform: {{vault | hybrid}}
+Containertyp: {{standalone | embedded}}
 Projektverzeichnis: dieses Verzeichnis — Einstieg `+{{Projekt}}.md`
 Projekttyp: dossier-project
 case_prefix: {{PREFIX}}
-wiki_root: projects/{{x}}/
+wiki_root: .
 entry_hub: +{{X}}
 exclude_subpaths: [backlog/, cases/, dossiers/]
 dossiers: enabled
@@ -24,8 +24,8 @@ backlog: enabled
 correspondence: {{enabled | disabled}}
 document-review: {{enabled | disabled}}
 
-- **Notizen:** dieses Verzeichnis (Vault `{{Vaultname}}`)
-- **Backlog:** `projects/{{x}}/backlog/` (`Backlog.md`, `--no-git`, Präfix `{{PREFIX}}T`)
+- **Notizen:** dieses Verzeichnis (Git-versionierter Vault `{{Vaultname}}`)
+- **Backlog:** `backlog/` (`Backlog.md`, `--no-git`, Präfix `{{PREFIX}}T`)
 - **Originalablage:** {{Ort je Maschine, falls vorhanden; sonst Zeile weglassen}}
 
 Sprache: {{Sprache}} (Schemawerte Englisch; Titel, Überschriften und Prosa {{Sprache}}).
