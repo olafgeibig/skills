@@ -1,7 +1,7 @@
 ---
 name: product-project
 description: "Use when running a product project on Cases and Backlog."
-version: "2.6.0"
+version: "2.7.0"
 author: Olaf Geibig
 license: MIT
 metadata:
@@ -36,7 +36,7 @@ Project setup and Projektform belong to `hermes-projects`; generic note mechanic
 - Run the Product Workflow Lint, Check 2b, or a constraint check against a Case: `references/verify-and-lint.md`
 - Source, fact, masterdata, grounding, and archive questions belong to `project-wiki`; this skill delegates them.
 
-Not for `dossier-project` work (correspondence, counterparty reviews, `.eml` intake) or standalone authoring (`authoring-project`).
+Not for `dossier-project` work (formal letter drafting, authority channels, counterparty reviews) or standalone authoring (`authoring-project`).
 
 ## Composition with `project-wiki`
 

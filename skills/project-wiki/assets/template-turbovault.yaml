@@ -1,10 +1,9 @@
 # Standalone project-vault TurboVault policy (.turbovault.yaml at vault root).
 # Enforces Hard Rule 5 raw immutability and exposes AGENTS.md via get_vault_context.
 #
-# - Product projects without .eml regeneration may also add `sources/communication`
-#   to `immutable:` below.
-# - Dossier projects using eml_to_md.py growing-thread regeneration MUST keep
-#   `sources/communication` out of `immutable:` (Hard Rule 5 scoped exception).
+# - `sources/communication` stays out of `immutable:` across all project types so
+#   growing email/communication threads can be regenerated in place via
+#   `project-wiki/scripts/eml_to_md.py` under Hard Rule 5's scoped exception.
 # - Pair with `write_backend: git` in the active profile's TurboVault vault config
 #   for atomic, diffable batch commits.
 

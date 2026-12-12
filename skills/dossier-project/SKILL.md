@@ -1,7 +1,7 @@
 ---
 name: dossier-project
 description: "Use when running a dossier-project on dossiers and cases."
-version: "4.4.0"
+version: "4.5.0"
 author: Olaf Geibig
 license: MIT
 metadata:
@@ -115,7 +115,7 @@ Applies to any project whose `AGENTS.md` declares `dossier-project (v3.0.0)` (or
 | Set up, adopt, legacy guard, migrations, `grill-me` onboarding | `references/init-project.md` |
 | Maintain dossiers and cases, log activities, `Promote to KB`, close or reopen | `references/case-and-dossier-workflow.md` |
 | Initialize and operate `backlog/`, milestones, labels, `backlog/decisions/`, digest | `references/backlog.md` |
-| File mail (`scripts/eml_to_md.py`), draft letters, verify authority channels | `references/correspondence.md` |
+| Draft letters, verify authority channels, Case link-on-ingest & thread distillation (generic `.eml` ingest belongs to `project-wiki`) | `references/correspondence.md` |
 | Review a counterparty document and produce a clarification list | `references/document-review.md` |
 | Dossier Workflow Lint, Check 2b, constraint checks | `references/verify-and-lint.md` |
 | Triage → Sinks, ingest `sources/`, masterdata, archive, Core Wiki Lint, grounding, retrieval trust | `project-wiki` (its ingest, masterdata, archive, and verify-and-lint files) |
@@ -148,4 +148,4 @@ Applies to any project whose `AGENTS.md` declares `dossier-project (v3.0.0)` (or
 - `AGENTS.md` read: `Projekttyp: dossier-project`, `Containertyp: standalone | embedded`, Git repository verified, the `project-wiki` bindings (without `sources/communication/` in `exclude_subpaths`), `case_prefix`, language, and opt-ins.
 - `dossiers/` and `sources/` (including `sources/communication/`) carry zero `case_id:`. Zero `dossier_id:` anywhere. Every active `sources/communication/` note has ≥1 active incoming link from `cases/` or `+<X>.md` (`W4`).
 - Dossier Workflow Lint passes, or each failure is named with its scope. Legacy exceptions are listed separately.
-- Script tests pass: `python3 scripts/test_eml_to_md.py` and `python3 scripts/test_render_tasks_digest.py`.
+- Script tests pass: `python3 scripts/test_render_tasks_digest.py` (and `project-wiki`'s `test_eml_to_md.py` when `.eml` ingest is touched).

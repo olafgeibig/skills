@@ -70,7 +70,7 @@ Communication transcripts and substantive stakeholder threads live in `sources/c
 
 - **Mandatory Case link-on-ingest:** whenever a Case ingests a `sources/communication/` note, link it immediately from the Case (`## Log` or `cases/activities/`), enforced by `P4`. Reverse lookup (`Source → Cases`) uses `get_links(..., direction="incoming")`.
 - Routine two-line mails stay in the mailbox and earn one Log bullet.
-- `.eml` conversion and correspondence drafting are not part of `product-project`; they belong to `dossier-project`.
+- Generic `.eml` thread ingest and growing-thread regeneration belong to `project-wiki` (`project-wiki/references/communication-ingest.md`, `project-wiki/scripts/eml_to_md.py`) and apply here as well. Formal letter drafting and authority-channel verification belong to `dossier-project`.
 
 ## 5. Readiness Triggers & State-Delta-Compile
 

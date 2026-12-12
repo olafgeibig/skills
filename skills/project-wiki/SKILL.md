@@ -1,7 +1,7 @@
 ---
 name: project-wiki
 description: "Use when curating vault sources, claims, and facts."
-version: "3.1.0"
+version: "3.2.0"
 author: Olaf Geibig
 license: MIT
 metadata:
@@ -43,7 +43,7 @@ Not for: case, dossier, backlog, or ticket workflows (host skill); the multi-dom
 ## Requirements
 
 - A TurboVault-registered vault in the active profile (`turbovault-use`). Embedded or standalone project vaults are unregistered by default; register one only after explicit per-profile user approval (`hermes-projects`). Never register a work vault in a private profile.
-- **Standalone Git-vault defaults:** Standalone Git-versioned project vaults place `.turbovault.yaml` (`assets/template-turbovault.yaml`: `immutable` on `sources/{documents,online,braindumps}` + `conventions: AGENTS.md`; `dossier-project` keeps `sources/communication` out of `immutable:` when `eml_to_md.py` regenerates threads) at the vault root and use `write_backend: git` in the profile's TurboVault vault config so multi-note `batch_execute` ingests commit atomically.
+- **Standalone Git-vault defaults:** Standalone Git-versioned project vaults place `.turbovault.yaml` (`assets/template-turbovault.yaml`: `immutable` on `sources/{documents,online,braindumps}` + `conventions: AGENTS.md`; `sources/communication` stays out of `immutable:` across all hosts so growing communication threads can regenerate in place via `scripts/eml_to_md.py` under Hard Rule 5) at the vault root and use `write_backend: git` in the profile's TurboVault vault config so multi-note `batch_execute` ingests commit atomically.
 - **Migration policy (`Option B`):** Existing projects still hosted in shared vaults stay untouched until extracted into standalone Git vaults; upon extraction, `knowledge/facts/` migrates explicitly to Option 2a Fact Hubs + `knowledge/claims/` + OKF v0.3 frontmatter + `.turbovault.yaml`.
 - A host `Projektskill` is loaded, and the project's `Project AGENTS.md` declares the binding below.
 
@@ -128,7 +128,7 @@ Numbering follows the `knowledge-project` baseline. Rules 7, 8, and 10 belong to
 
 **Hard Rule 4 — Primary evidence, empirical activities & three-way epistemic separation.** Trace critical facts, figures, dates, and legal citations to `sources/` (`type: raw`, `conversion_status: complete`), the primary text, or **admissible empirical `cases/activities/` sections** (or host-designated evidence notes in non-case hosts such as `cs-project`) strictly meeting all three admissibility criteria: **(a) reproducible command, script, or local repository file + line range**; **(b) execution timestamp + tool/host/account environment context**; and **(c) verbatim observed output/exit codes** (eligible for Expedited Tier-2 Grounding and contributing toward `evidence_quality`). **Boundary:** interpretations, hypotheses, and design recommendations inside the same activity do **not** qualify as empirical citations. Never duplicate verbose terminal logs into `sources/` or `knowledge/`. Recompute numeric claims programmatically. Run isolated Tier-2 grounding (`mode: grounding`) to advance `unverified → grounded` before human review. Never apply an exhaustion rule: `null` stays `null`, never `false`. Keep three distinct epistemic properties strictly separate: **(1) source faithfulness (`grounded`)**; **(2) source authority and current applicability**; and **(3) human approval (`reviewed`)**. None implies the others.
 
-**Hard Rule 5 — Raw originals stay put.** Never edit a `sources/` (`type: raw`) note after ingest, and never move or archive one. Never add processing flags to raw frontmatter; find unprocessed sources through incoming links. Render form checkboxes as `☐`/`☑`/`☒` glyphs, never as Markdown task syntax. **Scoped exception (growing email threads):** a thread under `sources/communication/` may be regenerated in place from a complete newer `.eml` export via `eml_to_md.py` (updating `source:`, `sha256:`, `retrieved:`, `updated:`, `messages:`, `attachment:`, never deleting earlier messages).
+**Hard Rule 5 — Raw originals stay put.** Never edit a `sources/` (`type: raw`) note after ingest, and never move or archive one. Never add processing flags to raw frontmatter; find unprocessed sources through incoming links. Render form checkboxes as `☐`/`☑`/`☒` glyphs, never as Markdown task syntax. **Scoped exception (growing communication threads):** a thread under `sources/communication/` may be regenerated in place from a complete newer `.eml` export via `scripts/eml_to_md.py` (`references/communication-ingest.md`, updating `source:`, `sha256:`, `retrieved:`, `updated:`, `messages:`, `attachment:`, never deleting earlier messages).
 
 **Hard Rule 6 — Master data belong to the user.** Cite `knowledge/masterdata/` by `[[Wikilink]]`; never copy lookup values into prose. Create or change a value only on explicit user instruction. Keep zero `status:` and zero checkboxes in masterdata.
 
@@ -150,11 +150,14 @@ These four hooks are the only exchange points between `project-wiki` and the hos
 | Task | Reference |
 |---|---|
 | 3-layer Triage → Sinks, ingest `sources/`, readiness filter, Two-Stage Absorb & 4-way delta-compile, review gate | `references/ingest-and-compile.md` |
+| Email/communication thread ingest (`scripts/eml_to_md.py`), dedup, SHA-256 attachments, thread regen | `references/communication-ingest.md` |
 | Classify and edit `knowledge/masterdata/` | `references/masterdata.md` |
 | Transition phase (`status: deprecated`), archive retired notes, reverse fan-out | `references/archive-and-revise.md` |
 | Grounding (`mode: grounding`), Spot-Check Briefing, Core Wiki Lint (Checks 1–14), `validate_vault` / `okf_validate`, retrieval trust | `references/verify-and-lint.md` |
 
-Templates live in `assets/`: `template-claim.md`, `template-fact.md`, `template-knowledge.base`, `template-masterdata.md`, `template-moc.md`, `template-raw.md`, `template-turbovault.yaml`. Placeholders: `{{entry_hub}}`, `{{wiki_root_prefix}}` (`template-knowledge.base`, `template-fact.md`), `{{parent_index}}`, `{{Project}}`, `{{x}}`, `{{YYYY-MM-DD}}`.
+Templates live in `assets/`: `template-claim.md`, `template-fact.md`, `template-knowledge.base`, `template-masterdata.md`, `template-moc.md`, `template-raw.md`, `template-turbovault.yaml`. Placeholders: `{{entry_hub}}`, `{{wiki_root_prefix}}`, `{{parent_index}}`, `{{Project}}`, `{{x}}`, `{{YYYY-MM-DD}}`.
+
+Scripts live in `scripts/`: `eml_to_md.py` (`python3 scripts/test_eml_to_md.py`).
 
 ## Validation & Pitfalls
 
@@ -170,3 +173,4 @@ Templates live in `assets/`: `template-claim.md`, `template-fact.md`, `template-
 - Core Wiki Lint (Checks 1–14) ran with rendered predicates; `validate_vault(checks=["sources", "stale", "lifecycle"])` and `okf_validate` (where applicable) report 0 drift defects.
 - `query_base(path="<wiki_root_prefix>Knowledge <X>.base", view="Review Queue")` and `"Claims"` evaluate cleanly and match Check 9.
 - `graph_report(kind="broken_links")` shows no broken links in wiki-scope notes.
+- Script tests pass: `python3 scripts/test_eml_to_md.py`.
