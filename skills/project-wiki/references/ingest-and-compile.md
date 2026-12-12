@@ -27,10 +27,10 @@ All SQL below uses the Core scope predicate from `SKILL.md` (Binding Contract), 
 |---|---|---|
 | Pure external pointer or bookmark | `Bookmarks <X>.md` | Append the link; remove the inbox item |
 | Stable lookup data (contact, asset, system, schedule, glossary) | `knowledge/masterdata/` | `type: masterdata` with `class:`; no `status:` (`references/masterdata.md`); explicit user instruction only |
-| Record document (contract, notice, invoice, appraisal, report, deed) | `sources/documents/` | `type: raw`, `raw_type: document`, `YYYY-MM-DD <Title>.md` |
-| Correspondence, call/meeting transcript, chat, fax | `sources/communication/` | `type: raw`, `raw_type: communication`, `YYYY-MM-DD <Title>.md`; zero `case_id:` (host links immediately from Case) |
-| Web article, online doc, repo, paper, API output | `sources/online/` | `type: raw`, `raw_type: online`, `YYYY-MM-DD <Title>.md`; `retrieved:` required |
-| Verbatim user monologue, braindump, `grill-me` log | `sources/braindumps/` | `type: raw`, `raw_type: braindump`, `YYYY-MM-DD <Title>.md` |
+| Record document (contract, notice, invoice, appraisal, report, deed) | `sources/documents/` | `type: raw`, `raw_type: document`, `YYYYMMDD <Title>.md` |
+| Correspondence, call/meeting transcript, chat, fax | `sources/communication/` | `type: raw`, `raw_type: communication`, `YYYYMMDD <Title>.md`; zero `case_id:` (host links immediately from Case) |
+| Web article, online doc, repo, paper, API output | `sources/online/` | `type: raw`, `raw_type: online`, `<Title> YYYYMMDD.md`; `retrieved:` required |
+| Verbatim user monologue, braindump, `grill-me` log | `sources/braindumps/` | `type: raw`, `raw_type: braindump`, `YYYYMMDD <Title>.md` |
 | Timeless finding, rule, or synthesis | `sources/` → `knowledge/facts/` + `knowledge/claims/` | Compile directly via Two-Stage Absorb Check; no intermediate derived folder |
 | Case events, deliverables, tasks, dossiers, backlog items | Inbox Delegation Hook (Layer 2) | Hand to host workflow routing rules |
 
@@ -46,7 +46,7 @@ All SQL below uses the Core scope predicate from `SKILL.md` (Binding Contract), 
 ### Reclassifying a Note
 
 1. Update `type:`, `raw_type:`/`status:`/`review_state:`, `fact:` (for claims), headings, and `topics:` in the same visit. Quote any YAML scalar containing `: `.
-2. Move with TurboVault `move_note`, renaming if the target folder's naming rule differs (`YYYY-MM-DD <Title>.md` for `sources/`, `<CLM-ID> <Short Claim Title>.md` for `knowledge/claims/`).
+2. Move with TurboVault `move_note`, renaming if the target folder's naming rule differs (`YYYYMMDD <Title>.md` for `sources/{documents,communication,braindumps}/`, `<Title> YYYYMMDD.md` for `sources/online/`, `<CLM-ID> <Short Claim Title>.md` for `knowledge/claims/`).
 3. Repair `HeadingRef` links and raw-text references to the old basename. Notify the host through the Reverse Fan-Out Hook if host notes link to it. Then run Core Wiki Lint (Checks 1–14) and `graph_report(kind="broken_links")`.
 
 ## 2. Step 1 — Ingest Raw (`sources/`)
@@ -62,7 +62,7 @@ All four `sources/` subfolders (`documents/`, `communication/`, `online/`, `brai
   - `sha256: "..."` — required when backed by a local file or `.eml` export (`cp -n` into the project's original store, run `shasum -a 256`); omit for pasted text, live URLs, or oral braindumps.
   - Optional: `source_kind:` (free-form lowercase hint such as `contract`, `invoice`, `email`, `transcript`, `article`, `docs`, `repo`, `paper`, `api`, `monologue`, `grill-me`), and on `communication` only: `messages:` (thread identity/dedup list) and `attachment:` (wikilinks to `sources/documents/` notes once `sha256` matches).
   - **Forbidden on `type: raw`:** zero `status:`, zero `review_state:`, zero `created:`, zero `published:`, zero `case_id:`, zero `dossier_id:`, zero `sources:` array, zero processing flags.
-- **Name:** `YYYY-MM-DD <Short Title>.md` (using `source_date`, or `retrieved` on `online` when `source_date` is absent; never a `<CASE-ID>` prefix).
+- **Name:** `YYYYMMDD <Short Title>.md` for `sources/{documents,communication,braindumps}/` (compact dashless `source_date`), and `<Short Title> YYYYMMDD.md` for `sources/online/` (compact dashless date suffix using `retrieved`, or `source_date` when appropriate, grouping multiple immutable snapshots of the same online resource alphabetically without overwriting prior citations). Never use a `<CASE-ID>` prefix; existing legacy `YYYY-MM-DD <Title>.md` filenames remain tolerated.
 - **Normalise the surface only:** keep the body verbatim. Check seals and signatures on the image, not only the OCR text. Render form checkboxes as `☐`/`☑`/`☒` glyphs, never as Markdown `- [ ]` task syntax.
 - **Immutable:** never edit a `sources/` note after ingest, and never archive one. Sole scoped exception (Hard Rule 5): a growing email thread under `sources/communication/` may be regenerated in place from a complete newer `.eml` export via `eml_to_md.py` (never deleting earlier messages). Find unprocessed sources through `get_links(raw_path, direction="incoming")`.
 - **Incomplete guard:** never compile claims or facts from incomplete scans, paywalled captures, or truncated extracts. Set `conversion_status: incomplete`, add a warning directly under H1, request the complete original, and include the path in the Review-Escalation Hook payload if unresolved at batch end.

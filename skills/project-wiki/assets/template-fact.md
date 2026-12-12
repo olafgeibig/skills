@@ -1,5 +1,5 @@
 ---
-description: "Curated project fact: {{topic}}"
+description: "{{Concise one-sentence synthesis of the topic, scope, and current state}}"
 type: fact
 status: draft
 review_state: unverified
@@ -90,4 +90,4 @@ views:
 
 <!-- Key synthesis-level citations (granular claim citations live in knowledge/claims/*.md). -->
 
-- **{{Primary Official / Primary Report / Empirical / Community / Project Context}}:** [[{{YYYY-MM-DD Raw source}}#{{Plain Section}}]] — "{{short verbatim quote}}"
+- **{{Primary Official / Primary Report / Empirical / Community / Project Context}}:** [[{{YYYYMMDD Raw source}}#{{Plain Section}}]] — "{{short verbatim quote}}"

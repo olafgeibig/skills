@@ -28,7 +28,7 @@ A **forwarded** message is filed as the message, not as the act of forwarding. T
 
 ## Filename
 
-Date prefix = the **first** message of the thread (`source_date:`), not the newest. The thread grows; the name must not. `updated:` carries how current it is, `retrieved:` when the latest copy was pulled. Renaming on every exchange rewrites every inbound link for no gain.
+Format: `YYYYMMDD <Title>.md` (compact dashless date prefix = the **first** message of the thread, `source_date:`, not the newest; legacy `YYYY-MM-DD <Title>.md` filenames remain tolerated). The thread grows; the name must not. `updated:` carries how current it is, `retrieved:` when the latest copy was pulled. Renaming on every exchange rewrites every inbound link for no gain.
 
 ## Provenance
 
@@ -64,7 +64,7 @@ Quote any YAML scalar containing `: `. Write `attachment:` only when the attachm
 
 ## Distilling a Thread
 
-The thread note in `sources/communication/` is the evidence; the case's `## Log` and `## Status` / `## Stand` are the default distillation. A thread extract in `cases/activities/` (`<CASE-ID> YYYY-MM-DD <Title>.md`, `type: extract`, `case_id:`) earns its place only when the thread carries more than a `## Log` row and `## Status` / `## Stand` should hold — several messages, several obligations, deadlines, payments, or terms that will be quoted again. When a routine two-line mail is already captured in `## Log`, a separate `extract` note is redundant. If the thread contains lasting project facts, compile them through `project-wiki` (`ingest-and-compile.md`), citing the raw thread.
+The thread note in `sources/communication/` is the evidence; the case's `## Log` and `## Status` / `## Stand` are the default distillation. A thread extract in `cases/activities/` (`<CASE-ID> Extract <Title>.md`, `type: extract`, `case_id:`) earns its place only when the thread carries more than a `## Log` row and `## Status` / `## Stand` should hold — several messages, several obligations, deadlines, payments, or terms that will be quoted again. When a routine two-line mail is already captured in `## Log`, a separate `extract` note is redundant. If the thread contains lasting project facts, compile them through `project-wiki` (`ingest-and-compile.md`), citing the raw thread.
 
 ## Without an Export
 

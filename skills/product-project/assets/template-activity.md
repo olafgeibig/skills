@@ -1,5 +1,5 @@
 ---
-description: "{{CASE-ID}} activity — {{short classification}}"
+description: "{{Concise one-sentence summary of the findings, scope, or outcome}}"
 type: analysis
 case_id: "{{CASE-ID}}"
 status: current
@@ -16,7 +16,7 @@ topics:
 
 Case: [[{{CASE-ID}} {{Case Title}}]]
 
-<!-- Scope: cases/activities/ ONLY. File: cases/activities/<CASE-ID> YYYY-MM-DD <Title>.md.
+<!-- Scope: cases/activities/ ONLY. File: cases/activities/<CASE-ID> <Type> <Title>.md (Title Case <Type>: Analysis | Research | Extract | Note; disambiguate repeated topics via a title suffix such as "Smoke Test 2" or "Smoke Test 20261212").
      type: extract | research | analysis | note. status: current | superseded (set superseded_by when superseded).
      Routine one-line events earn a Log bullet in the Case hub, not a note.
      Run the Tier-2 grounding check (project-wiki verify-and-lint reference) when this feeds an artifact or a KB promotion.
@@ -34,4 +34,4 @@ Case: [[{{CASE-ID}} {{Case Title}}]]
 
 ## Citations
 
-- [[{{YYYY-MM-DD raw source}}]] — {{section, page, timestamp, or short quote}}
+- [[{{YYYYMMDD raw source}}]] — {{section, page, timestamp, or short quote}}

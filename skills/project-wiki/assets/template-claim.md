@@ -52,4 +52,4 @@ Fact: [[{{Parent Fact Title}}]] · ID: `{{CLM-ID}}` · Evidence Quality: `{{high
 
 ## Citations
 
-- **{{Primary Official / Primary Report / Empirical / Community / Project Context}}:** [[{{YYYY-MM-DD Raw source}}#{{Plain Section}}]] — "{{1–2 line verbatim quote}}"
+- **{{Primary Official / Primary Report / Empirical / Community / Project Context}}:** [[{{YYYYMMDD Raw source}}#{{Plain Section}}]] — "{{1–2 line verbatim quote}}"

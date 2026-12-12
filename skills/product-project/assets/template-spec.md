@@ -1,5 +1,5 @@
 ---
-description: "Specification for {{CASE-ID}} — {{one sentence on the scope}}"
+description: "{{Concise one-sentence summary of the specified interfaces, rules, and scope}}"
 type: artifact
 case_id: "{{CASE-ID}}"
 status: draft

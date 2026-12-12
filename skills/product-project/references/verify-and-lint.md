@@ -42,7 +42,7 @@ ORDER BY path
 
 - `cases/<CASE-ID> <Title>.md` → `type: case`. `cases/activities/` → `extract | research | analysis | note`. `cases/artifacts/` → `artifact`. `dossiers/` → `dossier`.
 - `sources IS NULL` for every row (`sources:` arrays are forbidden).
-- Filenames: no `Draft`, `Entwurf`, `WIP`, or `Final` in `cases/artifacts/`. `cases/activities/` files start with `<CASE-ID> YYYY-MM-DD`.
+- Filenames: no `Draft`, `Entwurf`, `WIP`, or `Final` in `cases/artifacts/`. `cases/activities/` files match `<CASE-ID> <Type> <Title>.md` (Title Case `<Type>`: `Analysis`, `Research`, `Extract`, `Note`); legacy `<CASE-ID> YYYY-MM-DD <Title>.md` filenames remain tolerated.
 
 **P3 — Dossier/workflow identifier isolation.** The wiki-side rule (no `case_id`/`dossier_id` in `sources/` — including `sources/communication/` — and `knowledge/`) belongs to `project-wiki` Core Check 3 and is not repeated here. This check covers only the workflow layer:
 

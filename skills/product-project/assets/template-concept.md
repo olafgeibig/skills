@@ -1,5 +1,5 @@
 ---
-description: "Concept for {{CASE-ID}} — {{one sentence on the proposed approach}}"
+description: "{{Concise one-sentence summary of the target model or proposed approach}}"
 type: artifact
 case_id: "{{CASE-ID}}"
 status: draft

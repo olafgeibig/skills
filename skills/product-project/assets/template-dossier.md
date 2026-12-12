@@ -1,5 +1,5 @@
 ---
-description: "Epic {{Epic Title}} — {{one line on the product area}}"
+description: "{{Concise one-sentence summary of the product area, aim, and boundary}}"
 type: dossier
 status: active
 created: {{YYYY-MM-DD}}

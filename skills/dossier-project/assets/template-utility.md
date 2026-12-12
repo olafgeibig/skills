@@ -1,5 +1,5 @@
 ---
-description: "Utility note for {{Projekt}} — chronology"
+description: "{{Concise one-sentence summary of project-wide milestones covered}}"
 type: utility
 status: active
 created: {{YYYY-MM-DD}}

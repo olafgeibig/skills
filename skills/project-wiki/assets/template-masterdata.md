@@ -1,5 +1,5 @@
 ---
-description: "Master data for {{Topic}}"
+description: "{{Concise one-sentence summary of the canonical lookup entries and scope}}"
 type: masterdata
 class: contact
 created: {{YYYY-MM-DD}}

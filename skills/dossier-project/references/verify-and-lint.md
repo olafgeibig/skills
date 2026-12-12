@@ -33,7 +33,7 @@ ORDER BY path
 ```
 Expect the following, and **zero** rows where `sources IS NOT NULL`:
 - `cases/*.md` root hubs → `type: case`, `<CASE-ID> <Title>.md`.
-- `cases/activities/` → `extract | research | analysis | note`, `<CASE-ID> YYYY-MM-DD <Title>.md`.
+- `cases/activities/` → `extract | research | analysis | note`, `<CASE-ID> <Type> <Title>.md` (Title Case `<Type>`: `Analysis`, `Research`, `Extract`, `Note`; legacy `<CASE-ID> YYYY-MM-DD <Title>.md` filenames remain tolerated).
 - `cases/artifacts/` → `artifact`, `<CASE-ID> <Title>.md`, with no `Draft`, `Entwurf`, `WIP`, or `Final` tokens in the filename.
 - `dossiers/` → `dossier`, `<Title>.md` with no ID prefix.
 

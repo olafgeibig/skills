@@ -1,5 +1,5 @@
 ---
-description: "Evaluation for {{CASE-ID}} — {{options compared}}"
+description: "{{Concise one-sentence summary of the options compared and verdict}}"
 type: artifact
 case_id: "{{CASE-ID}}"
 status: draft

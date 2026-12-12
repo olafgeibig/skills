@@ -1,5 +1,5 @@
 ---
-description: "Raw source: {{one line on what the source is and who issued it}}"
+description: "{{Concise one-sentence summary of the source, issuer, and key subject}}"
 type: raw
 raw_type: document   # document | communication | online | braindump (1:1 with sources/<subfolder>/)
 conversion_status: complete   # complete | incomplete
@@ -12,7 +12,7 @@ sha256: ""                    # required for file/.eml-backed captures; omit for
 # messages:                   # optional (communication only): thread identity/dedup list
 #   - "YYYY-MM-DD · sender · <Message-ID>"
 # attachment:                 # optional (communication only): wikilinks to sources/documents/ notes once sha256 matches
-#   - "[[YYYY-MM-DD Attachment Title]]"
+#   - "[[YYYYMMDD Attachment Title]]"
 tags:
   - project/{{x}}
 topics:
@@ -24,7 +24,7 @@ topics:
 <!-- Header rules:
      - Destination: sources/documents/ (raw_type: document), sources/communication/ (raw_type: communication),
        sources/online/ (raw_type: online), or sources/braindumps/ (raw_type: braindump).
-       File name: YYYY-MM-DD <Title>.md (using source_date, or retrieved on online when source_date is absent; never a <CASE-ID> prefix).
+       File name: YYYYMMDD <Title>.md for documents/communication/braindumps (using source_date), or <Title> YYYYMMDD.md for online (compact dashless date suffix using retrieved or source_date; never a <CASE-ID> prefix; legacy YYYY-MM-DD filenames tolerated).
      - conversion_status: complete, or incomplete for partial scans, paywalled captures, or truncated extracts.
        For incomplete, add a warning directly under H1 and do not compile facts from it.
      - Zero status:, zero created:, zero published:, zero case_id:, zero dossier_id:, zero sources: array, zero processing flags.

@@ -194,7 +194,7 @@ Expect 0 rows. An empty `case_id: ""` also counts as a violation: delete the lin
 
 **Check 4 — Filename, Claim ID & description conventions.** Using the Check 2 inventory (plus `archive/` claim IDs to prevent ID reuse):
 
-- `sources/` notes match `YYYY-MM-DD <Title>.md` without any `<CASE-ID>` prefix.
+- `sources/{documents,communication,braindumps}/` notes match `YYYYMMDD <Title>.md` and `sources/online/` notes match `<Title> YYYYMMDD.md` (legacy `YYYY-MM-DD <Title>.md` filenames remain tolerated across all `sources/` subfolders), without any `<CASE-ID>` prefix.
 - No `Draft`, `Entwurf`, `WIP`, or `Final` token appears in any filename under `knowledge/facts/` or `knowledge/claims/`.
 - Every `knowledge/claims/` note matches `<CLM-ID> <Short Claim Title>.md` (`CLM-001`, `CLM-002`, …, 3-digit zero-padded, comma-free, no `<Short Fact Stem> - ` prefix), its `claim_id:` equals the filename's `<CLM-ID>` prefix, `claim_id` is unique across the project, and `description:` does **not** start with `"Atomic claim — "`.
 
@@ -393,7 +393,7 @@ Compare the two sets: every archived path must carry the tag. For each archived 
    Flag every row with `is_valid = false`, whose `target` contains a newline or an unclosed `[[`, or whose `#Heading` anchor still carries inline Markdown backticks. Atomic claims are targeted directly as `[[CLM-xxx ...]]` (never via `[[Fact#CLM-xx]]` heading refs).
 2. Detect basename clashes vault-wide (`SELECT path FROM files WHERE path NOT LIKE '<wiki_root_prefix>archive/%' AND (path LIKE '%/<stem>.md' OR path = '<stem>.md')` for each distinct unqualified stem). More than one row means a clash.
 3. Verify each resolved `(target_path, anchor)` with `read_note(path=target_path, heading_equals=anchor)` (exact, case-sensitive, expecting `sections_matched == 1`). Because TurboVault strips inline Markdown backticks when indexing `heading_equals`, write `#Heading` anchors as plain text without inline backticks (1:1 parity).
-4. **Section-anchor coverage vs. single-section exemption:** For every active claim citation in `## Citations` (using bulk `links` / `read_note`), require `[[<Target>#<Plain Heading>]] — "<quote>"` whenever the cited `sources/` or `cases/activities/` note contains `##` (H2+) subsections. Exempt short single-section raw notes (`sources/online/` or `sources/braindumps/` lacking `##` subsections), which may cite `[[Source]] — "<verbatim quote>"` without forcing synthetic `#H1` anchors (preserving `immutable:` on `sources/`). Flag any `L<start>–L<end>` citation anchor that lacks a `sha256:`-pinned immutable local target (never sole anchor on mutable `sources/online/`).
+4. **Section-anchor coverage vs. single-section exemption:** For every active claim citation in `## Citations` (using bulk `links` / `read_note`), require `[[<Target>#<Plain Heading>]] — "<quote>"` whenever the cited `sources/` or `cases/activities/` note contains `##` (H2+) subsections. Exempt short single-section raw notes (`sources/online/` or `sources/braindumps/` lacking `##` subsections), which may cite `[[Source]] — "<verbatim quote>"` without forcing synthetic `#H1` anchors (preserving `immutable:` on `sources/`). Flag any `L<start>–L<end>` citation anchor that lacks a `sha256:`-pinned immutable local target (never sole anchor on unpinned `sources/online/` captures lacking `sha256:`).
 5. Same-document `[[#Heading]]` anchors are not in the `links` table. Verify them with `read_note` during grounding.
 
 **Check 14 — Claim-Hub & OKF Integrity.**

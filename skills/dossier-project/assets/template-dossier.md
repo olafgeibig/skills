@@ -1,5 +1,5 @@
 ---
-description: "Dossier zu {{Themenbereich — eine Zeile}}"
+description: "{{Prägnanter Einzelsatz zu Themenbereich, Ziel und Abgrenzung}}"
 type: dossier
 status: active
 created: {{YYYY-MM-DD}}

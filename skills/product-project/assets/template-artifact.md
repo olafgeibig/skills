@@ -1,5 +1,5 @@
 ---
-description: "{{CASE-ID}} artifact — {{one sentence on the content}}"
+description: "{{Concise one-sentence summary of the deliverable's subject and purpose}}"
 type: artifact
 case_id: "{{CASE-ID}}"
 status: draft
@@ -36,4 +36,4 @@ topics:
 
 <!-- Wikilinks or [Title](URL). Large raw sources need a section, page, timestamp, or short verbatim quote. -->
 
-- [[{{YYYY-MM-DD Raw source or activity}}]] — {{section or anchor}}
+- [[{{YYYYMMDD Raw source or <CASE-ID> <Type> <Title>}}]] — {{section or anchor}}

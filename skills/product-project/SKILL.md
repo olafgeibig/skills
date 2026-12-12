@@ -1,7 +1,7 @@
 ---
 name: product-project
 description: "Use when running a product project on Cases and Backlog."
-version: "2.5.0"
+version: "2.6.0"
 author: Olaf Geibig
 license: MIT
 metadata:
@@ -65,7 +65,7 @@ projects/<x>/
 ├── dossiers/               opt-in Epic hubs (1 Epic = 1 milestone)
 └── cases/
     ├── <CASE-ID> <Title>.md   Case hub (type: case)
-    ├── activities/            <CASE-ID> YYYY-MM-DD <Title>.md
+    ├── activities/            <CASE-ID> <Type> <Title>.md (Analysis, Research, Extract, Note)
     └── artifacts/             CON, EVA, SPEC, general (<CASE-ID> ...)
 ```
 
@@ -73,6 +73,7 @@ Standing collection Cases (for example `Chores and Maintenance`, `Bugs and Fixes
 
 ## Case, Ticket & Artifact Contract
 
+- **Frontmatter `description:` (Progressive Disclosure):** Apply `project-wiki`'s Progressive Disclosure `description:` rule at note creation — write one concise, self-contained sentence capturing the note's subject, scope, or outcome without repeating `type:`, `case_id:`, artifact kind, or folder prefixes (no `"Case <ID> — "`, `"Concept for <ID> — "`, `"Epic <Title> — "`, `"<ID> activity — "`).
 - **Case hub:** Problem, Motivation, numbered Acceptance Criteria (`1.`, `2.`), a `YYYY-MM-DD HH:MM` Log (newest first), Deliverables, and checkbox-free `## Tasks` wikilinks. Log entries record events and outcomes, and `## Tasks` carries links only; neither restates ticket status — status lives in the backlog and the digest. Solution design stays out of the hub.
 - **Scope discipline:** Keep architectural extraction separate from behavioural redesign. Preserve the existing source schema and processing rules during a skill split unless the user explicitly includes their redesign. If an absorbed Case turns out to be an independent prerequisite or follow-up, reopen it, restore its ticket and dependency, and reset only artifacts whose approval no longer covers the changed scope to `draft`; preserve unaffected review history. This prevents a bounded workflow change from expanding into an intake or knowledge-model redesign.
 - **Concept readiness and coupled tickets:** Treat a request to read or assess readiness as read-only; agreement on a design direction does not authorize ticket reformatting or implementation. When several tickets change one shared model, prefer one governing CON with clearly owned sections, linked as documentation on every participating ticket. Preserve existing Case and milestone coupling, and add dependencies only for actual completion prerequisites, not merely conceptual overlap. Separate accepted requirements, design hypotheses, and pending empirical checks in the readiness answer; do not claim a retrieval or rendering trade-off is proven before testing it. For an authorized live prototype, name the exact target notes and affected views, preserve untouched controls, and distinguish measured behavior from projected costs. Keep proposed schemas and automation explicitly provisional: a successful prototype neither changes the governing skill standard nor proves an unimplemented renderer works. Mark a ticket criterion complete only when its entire outcome is verified; leave human UX checks and concept approval open until performed. See `references/case-and-product-workflow.md` §3 for the preparation sequence.

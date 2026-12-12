@@ -1,5 +1,5 @@
 ---
-description: "Artefakt zu {{CASE-ID}} — {{ein Satz zum Inhalt}}"
+description: "{{Prägnanter Einzelsatz zu Gegenstand, Zweck und Ergebnis des Dokuments}}"
 type: artifact
 case_id: "{{CASE-ID}}"
 status: draft
@@ -28,4 +28,4 @@ topics:
 ## Quellen
 
 <!-- Englisch: ## Citations. Einheitliche Quellenliste per `[[Wikilink]]` oder `[Titel](URL)`. -->
-- [[{{YYYY-MM-DD Aktivität oder Rohquelle}}]] — {{Abschnitt / Anker}}
+- [[{{YYYYMMDD Rohquelle oder <CASE-ID> <Type> <Title>}}]] — {{Abschnitt / Anker}}

@@ -1,5 +1,5 @@
 ---
-description: "Case {{CASE-ID}} — {{one sentence on topic and goal}}"
+description: "{{Concise one-sentence statement of the matter, scope, and goal}}"
 type: case
 case_id: "{{CASE-ID}}"
 status: open
