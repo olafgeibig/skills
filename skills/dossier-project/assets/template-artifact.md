@@ -1,5 +1,5 @@
 ---
-description: "Artefakt zu {{CASE-ID}} — {{ein Satz zum Inhalt}}"
+description: "{{Prägnanter Einzelsatz zu Gegenstand, Zweck und Ergebnis des Dokuments}}"
 type: artifact
 case_id: "{{CASE-ID}}"
 status: draft
@@ -7,13 +7,14 @@ created: {{YYYY-MM-DD}}
 updated: {{YYYY-MM-DD}}
 reviewed_on: ""
 superseded_by: ""
-tags:
-  - project/{{x}}
-topics:
-  - "[[{{CASE-ID}} {{Fall-Titel}}]]"
+tags: []   # project-defined semantic tags per AGENTS.md
+dossiers:
+  - "[[{{Dossier}}]]"
 ---
 
 # {{Titel ohne CASE-ID}}
+
+Case: [[{{CASE-ID}} {{Fall-Titel}}]]
 
 <!-- Datei: `cases/artifacts/<CASE-ID> <Titel>.md` (KEIN `Draft`/`Entwurf`/`WIP`/`Final` im Dateinamen!).
      `status: draft | reviewed | final | superseded` (Tier-2 Grounding Check vor `draft → reviewed` und vor externem Versand).
@@ -28,4 +29,4 @@ topics:
 ## Quellen
 
 <!-- Englisch: ## Citations. Einheitliche Quellenliste per `[[Wikilink]]` oder `[Titel](URL)`. -->
-- [[{{YYYY-MM-DD Aktivität oder Rohquelle}}]] — {{Abschnitt / Anker}}
+- [[{{YYYYMMDD Rohquelle oder <CASE-ID> <Type> <Title>}}]] — {{Abschnitt / Anker}}

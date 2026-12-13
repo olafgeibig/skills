@@ -23,17 +23,16 @@ vaults:
     # excluded_paths: [.trash]     # added to server defaults (.obsidian, .git, .DS_Store, node_modules); .turbovault is separately hard-protected
     # allowed_operations: all      # read | write | delete | move | all (string or list)
     # git:                         # only when write_backend: git
-    #   branch: main
-    #   merge_strategy: merge-commit   # merge-commit | fast-forward
+    #   branch: main               # optional guard: omit to use the checked-out branch
+    #   merge_strategy: merge-commit   # merge-commit | fast-forward (fanout merges)
     #   include_ignored: true
     #   require_commit_message: false
     #   author: { name: "...", email: "..." }
 
 tool_visibility:
   show_advanced_tools: true        # false hides 22 advanced tools from tools/list (still callable by name)
-  disabled:
-    - fanout
-    - list_orphan_fanouts
+  # Optional hard block for Direct-only servers or when fanout is not authorized:
+  # disabled: [fanout, list_orphan_fanouts]
 
 security:
   # allowed_vault_roots: [~/Vaults]   # CLI/env: --allowed-vault-roots / TURBOVAULT_ALLOWED_VAULT_ROOTS
@@ -65,8 +64,9 @@ Actual startup order (`crates/turbovault/src/cli.rs`):
 
 - **Verify applied per-vault settings via `data.vaults[].config` (or `list_vaults(name: "<vault>")`):** Seeing the expected `tools/list` count proves `tool_visibility` was read, **not** that every `vaults:` field took effect. Compare `config` fields against the YAML. On 4.0.x–4.1.x, a cached `(name, path)` could mask YAML edits — rename the project cache directory aside and re-verify. On 4.2.0+, configured vaults take their settings every start; only runtime-added vaults persist, so a stale runtime registration is removed with `remove_vault` or a cache reset instead.
 - **Isolate `XDG_CACHE_HOME` per profile — even on single-profile hosts:** Set `XDG_CACHE_HOME` to a profile-local cache path string in the client's MCP `env`. This prevents runtime vault registrations and the active pointer from leaking across gateway, dashboard, CLI, and future profiles.
+- **Isolate it per *client* on one host, not just per profile.** The project cache is keyed by the server's cwd, so two clients started from different directories never share `projects/` — but the **search index is keyed by the vault alone** (`search/<vault-hash>/`, carrying `.tantivy-writer.lock` / `.tantivy-meta.lock`). Two clients that both search the same vault (for example Hermes, a second CLI agent, or an `mcporter` bridge) contend for one Tantivy writer, and the cwd-based project id gives no protection. Give each client its own cache root — e.g. `~/.cache/<client-a>-turbovault` and `~/.cache/<client-b>-turbovault` — and mirror that `env` in every bridge config (`~/.mcporter/mcporter.json`); a bridge left on the default reintroduces the collision. Sharing one `--config` across those clients stays correct: 4.2.0+ re-reads configured vaults on every start, so only the cache needs separating. In Hermes the value goes in via `hermes config set mcp_servers.turbovault.env.XDG_CACHE_HOME <path>` — file tools refuse to write `config.yaml`, and the setting only reaches a running session after the MCP binding restarts.
 - **A missing vault folder stops startup.** `4.2.0` no longer creates a mistyped `--vault` or config path; create the folder first, or use `add_vault(create: true)` for a new or empty folder.
-- **Prove isolation from startup logs:** A clean isolated startup logs `Project cache initialized: <id> | Cache dir: <path>`, then `No cached vaults found for this project`, then `Registering configured vault '<name>'` for each YAML entry. Any unexpected `Restored vault from cache` line indicates a runtime registration from that profile's own cache; investigate before assuming a leak.
+- **Prove isolation from startup logs (log strings verified on 4.2.1):** A clean isolated startup logs `MCP Server created (vault-agnostic mode)`, then `Vault registry for project <id> at <cache-root>/turbovault/projects/<id>`, then one `Registering configured vault '<name>' at <path> with write_backend=<backend>` per YAML entry, and finally `Active vault: '<name>', because it is the configured startup vault`. Read the `Vault registry … at` path first — it names the cache root actually in use, which is the one thing `tools/list` cannot show. Any `Restored vault from cache` line indicates a runtime registration from that profile's own cache; investigate before assuming a leak.
 
 ## 3. Registering existing vaults & Obsidian discovery
 
@@ -89,9 +89,10 @@ Register only the vaults needed for the task; ask if none are discoverable.
 
 - **Default backend is `direct`.** Atomic temp-file renames with `expected_hash` guards and `.turbovault/audit/` snapshots. Works alongside Obsidian Sync, iCloud, Dropbox, or Syncthing.
 - **Git backend (`write_backend: git`) is opt-in per vault:** Requires an initialized Git repo (`git init`) and makes every write/batch one commit. Staged changes refuse every write. On 4.2.0+, a write whose `expected_hash` matches the file as it is now first commits the person's uncommitted edit to that one note (`Outside edit to <path>`) and then lands on top; set `git.commit_outside_edits: false` to keep 4.1's refusal of any uncommitted change. Since 4.2.0, `audit_log`, `rollback_preview`, `rollback_note`, and `diff_notes(operation_id)` work against the branch's commits. Enable it **only** with explicit user authorization for that named vault, after confirming no competing sync layer writes to the same directory and after testing on a copy.
+- **Branching and isolation:** Without `git.branch`, commits follow the checked-out branch (current HEAD). Set `git.branch` only as a guard for a canonical branch; writes are refused while any other branch is checked out. Branch-per-task work therefore omits `git.branch` and merges through ordinary Git. Use `fanout` when long-running or parallel agents need isolated worktrees; `git.merge_strategy` controls how a fanout merges back.
 - **Tool visibility (`tool_visibility`):**
   - `show_advanced_tools: false` (server default) hides 22 advanced tools from `tools/list`, **but leaves them callable by name** — hiding is not access control.
-  - Use `disabled` (or `--disabled-tools` / `allowed`) to enforce real blocks. Keep `fanout` and `list_orphan_fanouts` in `disabled` on Direct-backend servers.
+  - Use `disabled` (or `--disabled-tools` / `allowed`) to enforce real blocks. On Direct-only servers, keep `fanout` and `list_orphan_fanouts` disabled. On Git-capable servers, enable them only when isolated-worktree workflows are explicitly authorized; the Git backend itself does not require them.
 
 ## 5. Vault knowledge-base policy (`.turbovault.yaml`)
 

@@ -1,7 +1,7 @@
 ---
 name: dossier-project
 description: "Use when running a dossier-project on dossiers and cases."
-version: "4.1.1"
+version: "4.8.0"
 author: Olaf Geibig
 license: MIT
 metadata:
@@ -23,7 +23,7 @@ metadata:
 
 # Dossier Project
 
-Projekttyp `dossier-project`, Containertyp `vault`, under `projects/<x>/`: a vault project for real-world affairs administered over years (care, health, contracts, estates, an authority file, a house). It composes `project-wiki` for the epistemic core (`inbox/`, `sources/`, `knowledge/`) and owns the workflow layer: N:M **Dossiers** (`dossiers/`), **Cases** (`cases/`, `cases/activities/`, `cases/artifacts/`), correspondence and counterparty document review (`sources/communication/` link-on-ingest via `project-wiki`), and the vault-hosted **Backlog** (`backlog/`, one milestone per Case).
+Projekttyp `dossier-project`, Containertyp `standalone` (`Projektform: vault`, own Git vault) or `embedded` (`Projektform: hybrid`, subdirectory vault inside a Git workdir): a Git-backed vault project for real-world affairs administered over years (care, health, contracts, estates, an authority file, a house). Git is required (the standalone vault or enclosing workdir must be a Git repository). It composes `project-wiki` for the epistemic core (`inbox/`, `sources/`, `knowledge/`) and owns the workflow layer: N:M **Dossiers** (`dossiers/`), **Cases** (`cases/`, `cases/activities/`, `cases/artifacts/`), correspondence and counterparty document review (`sources/communication/` link-on-ingest via `project-wiki`), and the vault-hosted **Backlog** (`backlog/`, one milestone per Case).
 
 Project setup and Projektform belong to `hermes-projects`; generic note mechanics belong to `vault-ops`; TurboVault calls belong to `turbovault-use`. Always read the project's `AGENTS.md` on entry: `case_prefix`, language, the `project-wiki` bindings, opt-in modules, and original storage per machine.
 
@@ -32,7 +32,7 @@ Project setup and Projektform belong to `hermes-projects`; generic note mechanic
 - Set up a dossier-project, adopt a `flat` project, assess a migration, or onboard Knowledge via `grill-me`
 - Maintain dossiers, or open, log, promote mid-case, block, close, or reopen a case (`<CASE-ID>`)
 - File `.eml` or letter correspondence, draft letters, or review a counterparty document
-- Open, update, or close backlog work for a case, or refresh the `Tasks <X>.md` digest
+- Open, update, or close backlog work for a case, or browse via `Tasks <X>.base` (opt-in `Tasks <X>.md` digest for non-Obsidian viewers)
 - Run the Dossier Workflow Lint; Core Wiki Lint and grounding belong to `project-wiki`
 - Work in a legacy `v3.0.x` project (see the Legacy v3.0.x Guard)
 
@@ -40,30 +40,34 @@ Not for software delivery (`product-project`), standalone deliverables (`authori
 
 ## Companion Skill: project-wiki
 
-`project-wiki` is required under `Mandatory skills`. It owns `inbox/` wiki targets, `sources/` (immutable raw schema, zero `case_id:`), `knowledge/` (and `Knowledge <X>.base`), archive isolation, grounding and review gating, retrieval trust grading, and Core Wiki Lint. This skill never applies its own rules to those folders.
+`project-wiki` is required under `Mandatory skills`. It owns `inbox/` wiki targets, `sources/` (immutable raw schema, zero `case_id:`, and `Sources <X>.base`), `knowledge/` (and `Knowledge <X>.base`), archive isolation, grounding and review gating, retrieval trust grading, and Core Wiki Lint. This skill never applies its own rules to those folders.
 
 `AGENTS.md` binds the companion under `## Setup`:
 
-- `wiki_root: projects/<x>/` and `entry_hub: +<X>` (the note name without `.md`; `project-wiki` renders it as `[[{{entry_hub}}]]`)
+- `wiki_root: .` (or `""` at vault root for `standalone`/`embedded`; `projects/<x>/` only in legacy shared vaults) and `entry_hub: +<X>` (the note name without `.md`; `project-wiki` renders it as `[[{{entry_hub}}]]`)
 - `exclude_subpaths: [backlog/, cases/, dossiers/]`
 
 Inbox drops follow `project-wiki`'s 3-layer **Triage → Sinks** contract: Layer-1 wiki targets are routed by `project-wiki`, Layer-2 workflow sinks (`cases/`, `dossiers/`, `backlog/`) by this skill, and Layer-3 Delta Sinks per `Project AGENTS.md`.
 
 ## Directory Structure
 
+Use the vault root for `standalone` and `embedded`; `projects/<x>/` is a legacy shared-vault layout, not a prerequisite.
+
 ```text
-projects/<x>/
-├── +<X>.md                 # type: moc — entry hub (Dossiers, Knowledge, Cases)
+<vault_root>/
+├── +<X>.md                 # type: moc — entry hub (## Views links .base files; Dossiers, Knowledge, Cases)
 ├── AGENTS.md               # project manual (Projekttyp, bindings, Mandatory skills)
-├── Tasks <X>.md            # type: utility — rendered digest, zero checkboxes (DE: Aufgaben <X>.md)
-├── Chronology <X>.md       # type: utility — project milestones (DE: Chronologie <X>.md)
+├── Tasks <X>.base          # live Obsidian Base over backlog/tasks/ (Priority / Due Soon, All Open, Done)
+├── Cases <X>.base          # live Obsidian Base over cases/ (Active Cases, All Cases, Artifacts, Activities)
+├── Sources <X>.base        # project-wiki — raw source views
 ├── Knowledge <X>.base      # project-wiki — knowledge & review views
+├── Chronology <X>.md       # type: utility — project milestones (DE: Chronologie <X>.md)
 ├── inbox/                  # unclassified drops (3-layer Triage -> Sinks)
 ├── sources/                # project-wiki (immutable raw notes, zero case_id)
 ├── knowledge/              # project-wiki (facts, claims, masterdata)
 ├── dossiers/               # N:M subject hubs (<Title>.md; no case_id; zero checkboxes)
 ├── cases/                  # case hubs (<CASE-ID> <Title>.md, type: case)
-│   ├── activities/         # <CASE-ID> YYYY-MM-DD <Title>.md (extract | research | analysis | note)
+│   ├── activities/         # <CASE-ID> <Type> <Title>.md (Analysis | Research | Extract | Digest | Note)
 │   └── artifacts/          # <CASE-ID> <Title>.md (deliverables; draft-free filenames)
 ├── backlog/                # Backlog.md, CLI-owned (prefix <CASE_PREFIX>T): tasks, milestones, docs, decisions
 └── archive/                # project-wiki isolation; closed or rejected cases never go here
@@ -71,19 +75,19 @@ projects/<x>/
 
 ## Folders, Types, and Status
 
-All managed notes carry `description`, `type`, `updated`, `tags` (`project/<x>`), and `topics:`. Quote every YAML scalar containing `: `. Keys and enum values stay English; titles and prose follow `AGENTS.md`. Provenance lives in body `## Citations` / `## Quellen`, never in frontmatter `sources:`.
+All managed notes carry `description`, `type`, `updated`, and `tags:` (project-defined semantic tag schema per `AGENTS.md`; standalone and embedded vaults do **not** add mandatory `project/<x>` tags or universal `topics: ["[[+<X>]]"]`). Legacy shared-vault projects (`Containertyp: vault`) retain `tags: [project/<x>]` and `topics:`. Apply `project-wiki`'s Progressive Disclosure `description:` rule at note creation: write one concise, self-contained sentence capturing subject, scope, or outcome without repeating `type:`, `case_id:`, or folder prefixes (no `"Case <ID> — "`, `"Case activity <ID> — "`, `"Artefakt zu <ID> — "`, `"Dossier zu "`). Quote every YAML scalar containing `: `. Keys and enum values stay English; titles and prose follow `AGENTS.md`. Provenance lives in body `## Citations` / `## Quellen`, never in frontmatter `sources:`.
 
 | Folder | `type:` | `status:` | Identity and links |
 |---|---|---|---|
-| `dossiers/` | `dossier` | `active`, `archived` | No `case_id`, no `dossier_id`; `topics: ["[[+<X>]]"]`; stays here while closed cases link it |
-| `cases/` (root) | `case` | `draft`, `open`, `active`, `blocked`, `closed`, `rejected` | Scalar `case_id`; `topics:` lists ≥1 dossier |
-| `cases/activities/` | `extract`, `research`, `analysis`, `note` | `current`, `superseded` | `<CASE-ID> YYYY-MM-DD <Title>.md`; scalar `case_id`; `topics: ["[[<CASE-ID> <Case Title>]]"]` |
-| `cases/artifacts/` | `artifact` | `draft`, `reviewed`, `final`, `superseded` | `<CASE-ID> <Title>.md`; scalar `case_id`; `reviewed_on:` when reviewed |
+| `dossiers/` | `dossier` | `active`, `archived` | No `case_id`, no `dossier_id`; linked directly from `+<X>.md`; stays here while closed cases link it |
+| `cases/` (root) | `case` | `draft`, `open`, `active`, `blocked`, `closed`, `rejected` | Scalar `case_id`; `dossiers:` lists ≥1 dossier |
+| `cases/activities/` | `analysis`, `research`, `extract`, `digest`, `note` | `current`, `superseded` | `<CASE-ID> <Type> <Title>.md` (Title Case: `Analysis`, `Research`, `Extract`, `Digest`, `Note`); scalar `case_id`; body `Case: [[<CASE-ID> <Case Title>]]` |
+| `cases/artifacts/` | `artifact` | `draft`, `reviewed`, `final`, `superseded` | `<CASE-ID> <Title>.md`; scalar `case_id`; `dossiers:` mirrors parent Case's dossiers (optional); `reviewed_on:` when reviewed |
 
 - `case_id:` is the only identifier of a case. `dossier_id:` never exists. `case_id:` is absent in `dossiers/` and `sources/` (including `sources/communication/`).
-- Case ↔ Dossier is N:M: `topics:` on the case ↔ `## Cases` / `## Fälle` on the dossier.
+- Case ↔ Dossier is N:M: `dossiers:` on the case ↔ `## Cases` / `## Fälle` on the dossier.
 - Never embed `Draft`, `Entwurf`, `WIP`, or `Final` in `cases/artifacts/` filenames.
-- Templates live in `assets/`: `template-dossier`, `template-case`, `template-activity`, `template-artifact`, `template-utility`. Communication notes are ingested into `sources/communication/` through `project-wiki`, with immediate Case link-on-ingest.
+- Templates live in `assets/`: `template-dossier`, `template-case` (with per-Case `this.file` embedded Base), `template-activity`, `template-artifact`, `template-utility`, `template-tasks.base`, `template-cases.base`. `scripts/render_tasks_digest.py` is deprecated / opt-in only for non-Obsidian Git-only viewers (`Tasks <X>.base` is the default). Communication notes are ingested into `sources/communication/` through `project-wiki`, with immediate Case link-on-ingest.
 
 ## Hard Rules
 
@@ -91,15 +95,15 @@ Rules 1–6 and 11 (calibrated review gate, topic-first current state, citations
 
 7. **Concise completion replies & slim case hubs:** Keep `cases/<CASE-ID> <Title>.md` a 2–4 sentence aggregation hub; deep detail goes to `cases/activities/` or `cases/artifacts/`. A completion reply links the case and the requested artifact, states their lifecycle and review status and the next decision, and leaves file inventories, architecture detail, and check-by-check output in the notes unless requested. Separate structural checks actually performed from grounding and from human approval. Creating a draft neither approves its recommendations nor authorizes implementation.
 
-8. **Backlog write-ownership & Case milestones:** All active writes in `projects/<x>/backlog/` go through the `backlog` CLI only. TurboVault `write_note`, `edit_note`, `update_frontmatter`, and `move_note` never target backlog files. Passive wikilink updates from moving a vault note are safe. Every open or active case has one milestone titled `<CASE-ID> <Title>` (auto-assigned `m-N`; never hand-edit `id:`), archived on close. Substantive tasks link through `-m "<CASE-ID> <Title>"`, `--doc`, and `[[<CASE-ID> <Title>]]`, and labels never repeat the case ID. `-l maintenance` (housekeeping without evidence) and `-l fact-review` (one bundled unmilestoned ticket without `--type` for `project-wiki` Review-Escalation Hook items) are the only standalone unmilestoned escape hatches. Zero `- [ ]` checkboxes exist outside `backlog/`. Details: `references/backlog.md`.
+8. **Backlog write-ownership & Case milestones:** All active writes in `<wiki_root_prefix>backlog/` go through the `backlog` CLI only. TurboVault `write_note`, `edit_note`, `update_frontmatter`, and `move_note` never target backlog files. Passive wikilink updates from moving a vault note are safe. Every open or active case has one milestone titled `<CASE-ID> <Title>` (auto-assigned `m-N`; never hand-edit `id:`), archived on close. Substantive tasks link through `-m "<CASE-ID> <Title>"`, `--doc`, and `[[<CASE-ID> <Title>]]`, and labels never repeat the case ID. `-l maintenance` (housekeeping without evidence) and `-l fact-review` (one bundled unmilestoned ticket without `--type` for `project-wiki` Review-Escalation Hook items) are the only standalone unmilestoned escape hatches. Zero `- [ ]` checkboxes exist outside `backlog/`. Details: `references/backlog.md`.
 
-9. **Migration preserves epistemic state; rollout tracked separately:** A structural migration changes schema and paths, not review or acceptance. Preserve documented approval dates and artifact maturity. Never infer `reviewed` or `final` from age, a closed parent case, or migration approval; record uncertain mappings for user review. Before closing a skill-design case, separate verified skill delivery from outstanding live-project migrations: retain rollout tasks, name the target baseline, and link successor work. A released skill does not prove adoption. Choose labels by actual action constraints: leave ordinary desk work unlabelled and register only applicable workflow labels and project contexts. Per-note mapping: `references/init-project.md` §4.
+9. **Migration preserves epistemic state; rollout tracked separately:** Before restructuring, verify the Git repository and baseline commit; obtain authorization for any missing commit separately from approval of the migration mapping. Treat `standalone` versus `embedded` as vault placement, not a reason to move an already embedded vault. Reconcile every inventoried source path to an explicit keep, move, split, or removal decision before requesting mapping approval; preserve originals and source-date precision rather than inventing filename dates. A structural migration changes schema and paths, not review or acceptance. Preserve documented approval dates and artifact maturity. Never infer `reviewed` or `final` from age, a closed parent case, or migration approval; record uncertain mappings for user review. Before closing a skill-design case, separate verified skill delivery from outstanding live-project migrations: retain rollout tasks, name the target baseline, and link successor work. A released skill does not prove adoption. Treat both manuals of an embedded vault as migration acceptance criteria: if a required `AGENTS.md` update remains unapplied, report the migration as partial, not complete. Classify residual link failures only after inspecting the full result set and comparing it with the baseline; a passing aggregate validator or a first page of image links does not prove note-link integrity. Choose labels by actual action constraints: leave ordinary desk work unlabelled and register only applicable workflow labels and project contexts. Per-note mapping: `references/init-project.md` §4.
 
 10. **Closed cases & archived dossiers stay link-safe:** Never archive `closed` or `rejected` cases (and `project-wiki` Hard Rule 5 forbids archiving any `sources/` note, including `sources/communication/`). Keep `status: archived` dossiers in `dossiers/` while closed cases link them; move one to `archive/` only at zero inbound links (`get_links(path, direction="incoming")`).
 
 ## Legacy v3.0.x Guard (normative)
 
-Applies to any project whose `AGENTS.md` declares `dossier-project (v3.0.0)` (or another `v3.0.x`) **without** `backlog: enabled` and **without** `project-wiki` under `Mandatory skills`. Today this is `projects/whv/`. For such a project, until the approved combined `EKB-012 + EKB-007` migration runs:
+Applies to any project whose `AGENTS.md` declares `dossier-project (v3.0.0)` (or another `v3.0.x`) **without** `backlog: enabled` and **without** `project-wiki` under `Mandatory skills`. For such a project, until an approved migration to the current standalone/embedded + `project-wiki` baseline runs:
 
 1. Load `project-wiki` implicitly for `sources/` and `knowledge/`, using the default bindings in `references/init-project.md` §1 (keeping `sources/raw/communication/` inside the implicit `exclude_subpaths`).
 2. Leave in-vault `- [ ]` tasks inside `cases/`, the `Aufgaben <X>.md` task hub (`template-task-hub` behaviour), and legacy `sources/raw/` / `sources/derived/` notes untouched. Report them as known legacy exceptions in Host and Core Wiki Lint, not as failures.
@@ -112,8 +116,8 @@ Applies to any project whose `AGENTS.md` declares `dossier-project (v3.0.0)` (or
 |---|---|
 | Set up, adopt, legacy guard, migrations, `grill-me` onboarding | `references/init-project.md` |
 | Maintain dossiers and cases, log activities, `Promote to KB`, close or reopen | `references/case-and-dossier-workflow.md` |
-| Initialize and operate `backlog/`, milestones, labels, `backlog/decisions/`, digest | `references/backlog.md` |
-| File mail (`scripts/eml_to_md.py`), draft letters, verify authority channels | `references/correspondence.md` |
+| Initialize and operate `backlog/`, milestones, labels, `backlog/decisions/`, `Tasks <X>.base` (opt-in digest) | `references/backlog.md` |
+| Draft letters, verify authority channels, Case link-on-ingest & thread distillation (generic `.eml` ingest belongs to `project-wiki`) | `references/correspondence.md` |
 | Review a counterparty document and produce a clarification list | `references/document-review.md` |
 | Dossier Workflow Lint, Check 2b, constraint checks | `references/verify-and-lint.md` |
 | Triage → Sinks, ingest `sources/`, masterdata, archive, Core Wiki Lint, grounding, retrieval trust | `project-wiki` (its ingest, masterdata, archive, and verify-and-lint files) |
@@ -143,7 +147,8 @@ Applies to any project whose `AGENTS.md` declares `dossier-project (v3.0.0)` (or
 
 ## Verification
 
-- `AGENTS.md` read: `Projekttyp: dossier-project`, `Containertyp: vault`, the `project-wiki` bindings (without `sources/communication/` in `exclude_subpaths`), `case_prefix`, language, and opt-ins.
+- `AGENTS.md` read: `Projekttyp: dossier-project`, `Containertyp: standalone | embedded`, Git repository verified, the `project-wiki` bindings (without `sources/communication/` in `exclude_subpaths`), `case_prefix`, language, and opt-ins.
 - `dossiers/` and `sources/` (including `sources/communication/`) carry zero `case_id:`. Zero `dossier_id:` anywhere. Every active `sources/communication/` note has ≥1 active incoming link from `cases/` or `+<X>.md` (`W4`).
 - Dossier Workflow Lint passes, or each failure is named with its scope. Legacy exceptions are listed separately.
-- Script tests pass: `python3 scripts/test_eml_to_md.py` and `python3 scripts/test_render_tasks_digest.py`.
+- `query_base` evaluates `Tasks <X>.base` and `Cases <X>.base` cleanly.
+- Script tests pass (when opt-in digest script touched): `python3 scripts/test_render_tasks_digest.py` (and `project-wiki`'s `test_eml_to_md.py` when `.eml` ingest is touched).

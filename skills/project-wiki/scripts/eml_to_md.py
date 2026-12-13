@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Turn an exported .eml into the body of a correspondence note.
 
-Part of the dossier-project skill (`references/correspondence.md`); the output
-feeds `sources/communication/` notes linked from a Case.
+Part of the project-wiki skill (`references/communication-ingest.md`); the output
+feeds `sources/communication/` notes (`type: raw`, `raw_type: communication`).
 
     python3 scripts/eml_to_md.py mail.eml            # markdown body on stdout
     python3 scripts/eml_to_md.py mail.eml --no-header
@@ -41,7 +41,7 @@ QUOTED_START = re.compile(r"^(?:Von: |From: |Am \S.{0,60} schrieb )")
 
 BULLET = re.compile(r"^[*-][ \t]+")
 
-# Outlook writes "<olaf@pobox.com >" — the space before the bracket is not content.
+# Outlook writes "<person@example.org >" — the space before the bracket is not content.
 ANGLE_SPACE = re.compile(r"(<[^<>]*) >")
 
 # Angle brackets around an address become a mail autolink in Obsidian and a

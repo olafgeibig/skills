@@ -1,24 +1,21 @@
 ---
-description: "Case activity {{CASE-ID}} — {{one sentence: what this extract, research, analysis, or note covers}}"
+description: "{{Concise one-sentence summary of what the extract, research, analysis, or note establishes}}"
 type: extract
 status: current
 case_id: "{{CASE-ID}}"
 created: {{YYYY-MM-DD}}
 updated: {{YYYY-MM-DD}}
 superseded_by: ""
-tags:
-  - project/{{x}}
-topics:
-  - "[[{{CASE-ID}} {{Case Title}}]]"
+tags: []   # project-defined semantic tags per AGENTS.md
 ---
 
 # {{Title}}
 
 Case: [[{{CASE-ID}} {{Case Title}}]]
 
-<!-- Scope: cases/activities/ ONLY. File name: `<CASE-ID> YYYY-MM-DD <Title>.md` (date of the activity).
-     - type: extract | research | analysis | note. Use `note` for oral notes and routine working notes.
-     - status: current | superseded. When superseded, set superseded_by: "[[<CASE-ID> YYYY-MM-DD <Title>]]".
+<!-- Scope: cases/activities/ ONLY. File name: `<CASE-ID> <Type> <Title>.md` (Title Case `<Type>`: Analysis | Research | Extract | Note; disambiguate repeated topics via a title suffix such as a sequence number or compact date `YYYYMMDD`).
+     - type: analysis | research | extract | digest | note. Use `digest` for an ongoing summary of small activities or a growing communication thread (bump `updated:` to the latest activity date); use `note` for oral/working notes.
+     - status: current | superseded. When superseded, set superseded_by: "[[<CASE-ID> <Type> <Title>]]".
      - case_id: required scalar. NO dossier_id, NO sources: array, NO `- [ ]` checkboxes.
      - Routine one-line happenings belong in the case ## Log, not in a separate activity note.
      - analysis and research feeding an artifact or a KB promotion need a Tier-2 grounding check
@@ -45,4 +42,4 @@ Case: [[{{CASE-ID}} {{Case Title}}]]
 <!-- Every substantive statement needs a [[Wikilink]] or [Title](URL) here. For large raw sources give a
      section, page, timestamp, or short verbatim quote as anchor. -->
 
-- [[{{YYYY-MM-DD Raw source}}]] — {{section / page}}, "{{short verbatim quote}}"
+- [[{{YYYYMMDD Raw source}}]] — {{section / page}}, "{{short verbatim quote}}"

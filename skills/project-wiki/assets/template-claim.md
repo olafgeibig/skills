@@ -17,10 +17,7 @@ generated:
   by: agent
   at: "{{YYYY-MM-DDTHH:MM:SSZ}}"
 verified: []
-tags:
-  - project/{{x}}
-topics:
-  - "[[{{entry_hub}}]]"
+tags: []                      # project-defined semantic tags per AGENTS.md (legacy shared vaults add project/{{x}} and topics: ["[[{{entry_hub}}]]"])
 ---
 
 # {{Short Claim Title}}
@@ -52,4 +49,4 @@ Fact: [[{{Parent Fact Title}}]] · ID: `{{CLM-ID}}` · Evidence Quality: `{{high
 
 ## Citations
 
-- **{{Primary Official / Primary Report / Empirical / Community / Project Context}}:** [[{{YYYY-MM-DD Raw source}}#{{Plain Section}}]] — "{{1–2 line verbatim quote}}"
+- **{{Primary Official / Primary Report / Empirical / Community / Project Context}}:** [[{{YYYYMMDD Raw source}}#{{Plain Section}}]] — "{{1–2 line verbatim quote}}"

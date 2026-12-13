@@ -1,55 +1,200 @@
 ---
-description: "Case {{CASE-ID}} — {{one sentence on the problem}}"
+description: "{{Concise one-sentence goal statement — what this Case achieves and why}}"
 type: case
 case_id: "{{CASE-ID}}"
 status: open
 created: {{YYYY-MM-DD}}
 updated: {{YYYY-MM-DD}}
-tags:
-  - project/{{x}}
-topics:
-  - "[[{{Epic Dossier}}]]"
+tags: []   # project-defined semantic tags per AGENTS.md
+domains:
+  - "[[{{Domain}}]]"
 ---
 
 # {{CASE-ID}} {{Title}}
 
+Domain: [[{{Domain}}]]
+
+{{Goal statement — same concise sentence as description:, visible in the body.}}
+
 <!-- Product Case hub: cases/{{CASE-ID}} {{Title}}.md. Keep it slim and solution-free.
-     status: draft (parked idea) | open | active | blocked | closed | rejected. closed and rejected stay in cases/.
-     Dossier line: include it only when dossiers: enabled, directly under H1, and mirror the Epic in topics:
-     Dossier: [[{{Epic Dossier}}]]   (N:M: Dossiers: [[A]], [[B]])
-     Solution options belong to CON and EVA artifacts, not to this hub.
-     Log lines use local time: YYYY-MM-DD HH:MM. Replace every {{placeholder}}. -->
+     - status: draft | open | active | blocked | closed | rejected. Closed and rejected stay in cases/.
+     - Domain line: include only when domains: enabled (N:M: Domains: [[A]], [[B]]); omit domains: when disabled.
+     - Zero manual ## Status and zero manual ## Log: operative status lives in ## Tasks, chronology in ## Timeline.
+     - On status: closed | rejected, add a concise 2-line `## Outcome` section (result, successor Case, or rejection reason).
+     - Zero `- [ ]` checkboxes anywhere in this file. Quote every YAML scalar containing `: `. -->
 
-## Problem
+## Context
 
-{{What is wrong, missing, or costly today — 2–4 sentences describing the situation, not a solution.}}
+{{Why this Case exists, its scope/boundary, and its role within the parent Domain — 2–4 sentences, zero solution design.}}
 
-## Motivation
+## Foundations
 
-{{Why this Case matters now: who is affected, what it costs or risks, and what triggered it.}}
+{{Concise prose and links to foundational `knowledge/` notes and relevant `sources/` (including ongoing `sources/communication/` threads for link-on-ingest).}}
 
 ## Acceptance Criteria
 
-1. {{Concrete, verifiable criterion}}
-2. {{Concrete, verifiable criterion}}
+1. {{Abstract, verifiable completion criterion}}
+2. {{Abstract, verifiable completion criterion}}
 
-<!-- Numbered list only. Never Markdown checkboxes (- [ ]) — the Tasks plugin would capture them. -->
+## Timeline
 
-## Log
+```base
+filters:
+  and:
+    - file.inFolder("{{wiki_root_prefix}}cases")
+    - 'type != "case"'
+    - or:
+        - file.hasLink(this.file)
+        - case_id == this.case_id
+properties:
+  type:
+    displayName: Type
+  status:
+    displayName: Status
+  description:
+    displayName: Description
+  updated:
+    displayName: Date
+views:
+  - type: table
+    name: "Artifacts & Activities"
+    order:
+      - file.name
+      - type
+      - status
+      - description
+      - updated
+    sort:
+      - property: updated
+        direction: DESC
+```
 
-<!-- Hand-maintained, newest first. Format: `- YYYY-MM-DD HH:MM — **<Type>** [[Link]] — event/outcome`.
-     Types: Document, Transcript, Analysis, Concept, Evaluation, Spec, Artifact, Decision, Note.
-     Record events and outcomes; never restate a ticket's current status. -->
+## Blocked By
 
-- {{YYYY-MM-DD HH:MM}} — **Note** — Case opened.
-
-## Deliverables
-
-<!-- Links to cases/artifacts/ (CON, EVA, SPEC, general artifacts) and to knowledge/facts/ promoted from this Case. -->
+```base
+filters:
+  and:
+    - file.inFolder("{{wiki_root_prefix}}backlog/tasks")
+    - or:
+        - file.hasLink(this.file)
+        - title.startsWith(this.case_id)
+    - or:
+        - status == "Blocked"
+        - and:
+            - status != "Done"
+            - dependencies.length > 0
+formulas:
+  prio_rank: 'if(priority == "high", 1, if(priority == "medium", 2, if(priority == "low", 3, 4)))'
+properties:
+  id:
+    displayName: ID
+  title:
+    displayName: Task
+  status:
+    displayName: Status
+  dependencies:
+    displayName: Blocked By
+  file.links:
+    displayName: Case / Links
+  priority:
+    displayName: Priority
+  updated_date:
+    displayName: Updated
+views:
+  - type: table
+    name: "Blocked Tasks"
+    order:
+      - id
+      - title
+      - status
+      - dependencies
+      - file.links
+      - priority
+      - updated_date
+    sort:
+      - property: formula.prio_rank
+        direction: ASC
+      - property: updated_date
+        direction: DESC
+```
 
 ## Tasks
 
-<!-- Checkbox-free wikilinks to the Backlog tickets of this Case, one per line. Never `- [ ]`.
-     Links only; never carry ticket status here. -->
+```base
+filters:
+  and:
+    - file.inFolder("{{wiki_root_prefix}}backlog/tasks")
+    - or:
+        - file.hasLink(this.file)
+        - title.startsWith(this.case_id)
+formulas:
+  prio_rank: 'if(priority == "high", 1, if(priority == "medium", 2, if(priority == "low", 3, 4)))'
+properties:
+  id:
+    displayName: ID
+  title:
+    displayName: Task
+  status:
+    displayName: Status
+  priority:
+    displayName: Priority
+  updated_date:
+    displayName: Updated
+views:
+  - type: table
+    name: "In Progress"
+    filters:
+      or:
+        - status == "In Progress"
+        - status == "Review"
+    order:
+      - id
+      - title
+      - status
+      - priority
+      - updated_date
+    sort:
+      - property: updated_date
+        direction: DESC
+  - type: table
+    name: "To Do"
+    filters: status == "To Do"
+    order:
+      - id
+      - title
+      - priority
+    sort:
+      - property: formula.prio_rank
+        direction: ASC
+      - property: ordinal
+        direction: ASC
+```
 
-- [[{{prefix}}t-001 - {{slug}}|{{PREFIX}}T-001]]
+## Completed Tasks
+
+```base
+filters:
+  and:
+    - file.inFolder("{{wiki_root_prefix}}backlog/tasks")
+    - status == "Done"
+    - or:
+        - file.hasLink(this.file)
+        - title.startsWith(this.case_id)
+properties:
+  id:
+    displayName: ID
+  title:
+    displayName: Task
+  updated_date:
+    displayName: Completed
+views:
+  - type: table
+    name: "Done"
+    order:
+      - id
+      - title
+      - updated_date
+    sort:
+      - property: updated_date
+        direction: DESC
+```

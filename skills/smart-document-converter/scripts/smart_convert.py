@@ -45,6 +45,7 @@ SECTION_MIMIC = re.compile(
     r"(?:(?:Abs\.?|Satz|Nr\.?)\s+[0-9]|(?:AO|BGB|EStG|UStG|StGB|SGB|ZPO|VwGO|VwVfG)\b)"
 )
 PUA = re.compile(r"[\ue000-\uf8ff]")                        # symbol-font bullets
+TASK_BOX = re.compile(r"^(\s*[-*+]\s+)\[([ xX])\]", re.M)     # `- [ ]`/`- [x]` in a converted form
 SALAD = re.compile(r"[A-ZÄÖÜ]{2,}[a-zäöüß][A-ZÄÖÜ]")        # WEERTEwÖE
 AMOUNT_AMPERSAND = re.compile(r"\d[.,]\d{1,2}\s*&")         # 300,00&
 REPLACEMENT = re.compile("\ufffd")                          # undecodable byte
@@ -415,17 +416,27 @@ def verify_md(md_path, pages_hint, *, profile="general"):
     }
 
 
-def prepare_markdown(path, pages, profile="general", strip_pua=False, log=None):
+def prepare_markdown(path, pages, profile="general", strip_pua=False,
+                     detask=True, log=None):
     """Optional cleanup first, then a full re-read verification of those bytes."""
-    if strip_pua:
+    if strip_pua or detask:
         try:
             text = Path(path).read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError) as exc:
             raise JobError("verify", "invalid_output", f"cannot read converter output: {exc}")
-        cleaned = PUA.sub("", text)
+        cleaned = PUA.sub("", text) if strip_pua else text
+        if detask:
+            # A converted form is document content, not a task list: `- [ ]` turns
+            # every printed checkbox into an Obsidian task and into every vault-wide
+            # task query. Render it as the box it is.
+            def _box(m):
+                return m.group(1) + ("\u2612" if m.group(2).lower() == "x" else "\u2610")
+            cleaned, boxes = TASK_BOX.subn(_box, cleaned)
+            if boxes and log:
+                log(f"[clean] {boxes} task checkbox(es) rendered as \u2610/\u2612")
         if cleaned != text:
             Path(path).write_text(cleaned, encoding="utf-8")
-            if log:
+            if log and strip_pua:
                 log(f"[clean] stripped {len(PUA.findall(text))} private-use glyph(s)")
     return verify_md(path, pages, profile=profile)
 
@@ -579,6 +590,9 @@ def build_parser():
                     help="override backend (disables automatic retry)")
     ap.add_argument("--strip-pua", action="store_true",
                     help="remove private-use glyphs from output")
+    ap.add_argument("--keep-task-checkboxes", dest="detask", action="store_false",
+                    help="keep `- [ ]`/`- [x]` task syntax from a converted form "
+                         "(default: render as \u2610/\u2612, so the document feeds no task list)")
     ap.add_argument("--keep-sample", action="store_true",
                     help="keep the sample .md next to the output")
     ap.add_argument("--overwrite", action="store_true",
@@ -784,7 +798,7 @@ def run_job(args, report, logs):
                 raise JobError("sample", "invalid_output",
                                "sample conversion produced no file")
             sample_verify = prepare_markdown(stage_sample, sample_pages, args.profile,
-                                             args.strip_pua, log)
+                                             args.strip_pua, args.detask, log)
             log(f"[verify:sample] headings={sample_verify['headings']} "
                 f"jumps={sample_verify['level_jumps']} words={sample_verify['words']}")
 
@@ -804,7 +818,7 @@ def run_job(args, report, logs):
                         raise JobError("sample", "invalid_output",
                                        "alternate backend produced no file")
                     alt_verify = prepare_markdown(alt, sample_pages, args.profile,
-                                                  args.strip_pua, log)
+                                                  args.strip_pua, args.detask, log)
                     log(f"[verify:sample:pypdfium2] headings={alt_verify['headings']} "
                         f"jumps={alt_verify['level_jumps']}")
                     if quality(alt_verify) < quality(sample_verify):
@@ -876,7 +890,7 @@ def run_job(args, report, logs):
         # 5. verify the staged bytes, then publish
         set_stage("verify")
         result = prepare_markdown(staged_md, pages or 1, args.profile,
-                                  args.strip_pua, log)
+                                  args.strip_pua, args.detask, log)
         log(f"[verify] headings={result['headings']} jumps={result['level_jumps']} "
             f"words={result['words']} tables={result['table_lines']} "
             f"pua={result['pua_glyphs']}")

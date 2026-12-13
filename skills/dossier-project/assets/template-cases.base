@@ -1,0 +1,80 @@
+filters:
+  and:
+    - file.inFolder("{{wiki_root_prefix}}cases")
+    - not:
+        - file.inFolder("{{wiki_root_prefix}}archive")
+properties:
+  case_id:
+    displayName: Case
+  type:
+    displayName: Type
+  status:
+    displayName: Status
+  description:
+    displayName: Description
+  reviewed_on:
+    displayName: Reviewed On
+  updated:
+    displayName: Updated
+views:
+  - type: table
+    name: "Active Cases"
+    filters:
+      and:
+        - 'type == "case"'
+        - 'status != "closed"'
+        - 'status != "rejected"'
+    order:
+      - case_id
+      - file.name
+      - status
+      - description
+      - updated
+    sort:
+      - property: case_id
+        direction: ASC
+  - type: table
+    name: "All Cases"
+    filters: 'type == "case"'
+    order:
+      - case_id
+      - file.name
+      - status
+      - description
+      - updated
+    sort:
+      - property: case_id
+        direction: ASC
+  - type: table
+    name: "Artifacts"
+    filters: 'type == "artifact"'
+    order:
+      - case_id
+      - file.name
+      - status
+      - reviewed_on
+      - description
+      - updated
+    sort:
+      - property: case_id
+        direction: ASC
+      - property: updated
+        direction: DESC
+  - type: table
+    name: "Activities"
+    filters:
+      and:
+        - 'type != "case"'
+        - 'type != "artifact"'
+    order:
+      - case_id
+      - type
+      - file.name
+      - status
+      - description
+      - updated
+    sort:
+      - property: case_id
+        direction: ASC
+      - property: updated
+        direction: DESC

@@ -1,16 +1,18 @@
-# Vault-Hosted Backlog for Product Flow (`projects/<x>/backlog/`)
+# Vault-Hosted Backlog for Product Flow (`<wiki_root_prefix>backlog/`)
 
-This reference owns the workflow: ticket types, Case coupling, Epic milestones, field semantics,
-review gates, labels, drafts, and the read-only digest. The Backlog CLI mechanics — commands,
+This reference owns the workflow: ticket types, Case coupling, Domain milestones, field semantics,
+review gates, labels, drafts, and the `Tasks <X>.base` live surface (plus opt-in digest). The Backlog CLI mechanics — commands,
 flags, quoting, list splitting, drafts, decisions, and JSON output — live in the `backlog-use`
 skill. Load it for every write and every unfamiliar query. Case anatomy and artifacts:
 `case-and-product-workflow.md`. Lint: `verify-and-lint.md`.
 
 ## 1. Placement & Initialization
 
-The `Backlog.md` directory lives inside the vault at `projects/<x>/backlog/`, so `[[Wikilinks]]`,
-`get_links`, and `graph_report` stay live across tickets, Cases, and Epics. Use the visible folder
-name `backlog/` only (never `.backlog/`, which sync clients may skip).
+Every `product-project` (`Containertyp: standalone | embedded`, Git-backed) hosts its `Backlog.md`
+directory inside the vault at `<wiki_root_prefix>backlog/` (vault root `backlog/` for `standalone`/`embedded`;
+`projects/<x>/backlog/` only in legacy shared vaults), so `[[Wikilinks]]`, `get_links`, and `graph_report`
+stay live across tickets, Cases, and Domains. Use the visible folder name `backlog/` only (never `.backlog/`,
+which sync clients may skip).
 
 - Initialize once per project with the prefix `<CASE_PREFIX>T`, zero-padded IDs, and no Git
   integration; `backlog-use` carries the exact invocation. Letters only, 2–5 letters, no hyphen:
@@ -25,10 +27,10 @@ name `backlog/` only (never `.backlog/`, which sync clients may skip).
 
 Every ticket carries exactly one type: `feature | enhancement | chore | bug | task`.
 
-| Type | Flow | Case coupling | Epic milestone |
+| Type | Flow | Case coupling | Domain milestone |
 |---|---|---|---|
-| `feature` | Case → optional Analysis → CON(s) → optional EVA → optional SPEC → Implementation → Closure | Dedicated vault Case; one ticket with step-level acceptance criteria | Primary Epic when `dossiers/` is enabled and the Case links an Epic |
-| `enhancement` | Case → CON → optional SPEC → Implementation → Closure | Dedicated vault Case; one ticket with step-level acceptance criteria | Primary Epic when `dossiers/` is enabled and the Case links an Epic |
+| `feature` | Case → optional Analysis → CON(s) → optional EVA → optional SPEC → Implementation → Closure | Dedicated vault Case; one ticket with step-level acceptance criteria | Primary Domain when `domains/` is enabled and the Case links a Domain |
+| `enhancement` | Case → CON → optional SPEC → Implementation → Closure | Dedicated vault Case; one ticket with step-level acceptance criteria | Primary Domain when `domains/` is enabled and the Case links a Domain |
 | `chore` | Direct implementation, logged | Standing collection Case (for example `[[<PREFIX>-009 Chores and Maintenance]]`); scope lives in the ticket | Optional |
 | `bug` | Reproduce, fix, verify | Standing collection Case (for example `[[<PREFIX>-010 Bugs and Fixes]]`); repro lives in the ticket | Optional |
 | `task` | Standalone idea or reminder | No vault Case until promoted to `feature` or `enhancement` | None |
@@ -37,24 +39,23 @@ Every ticket carries exactly one type: `feature | enhancement | chore | bug | ta
 - An unconfirmed `task` idea is staged as a draft (§6). Create its Case first, then promote it and
   set the confirmed type.
 
-## 3. Epic Milestones (`dossiers/` enabled)
+## 3. Domain Milestones (`domains/` enabled)
 
-When `dossiers: enabled`, **1 Epic = 1 Milestone** and the milestone title equals the Epic filename
+When `domains: enabled`, **1 Domain = 1 Milestone** and the milestone title equals the Domain filename
 stem exactly.
 
-- Create the milestone together with the Epic, with a description that links the Epic hub.
-- Require an Epic milestone only when the parent Case actually links an Epic in `dossiers/`. During
-  partial adoption, a Case without an Epic remains unassigned; do not invent a Dossier or milestone
-  merely because `dossiers: enabled`.
-- Multi-Epic Cases: name the primary Epic as the milestone and link each further Epic as a
+- Create the milestone together with the Domain, with a description that links the Domain hub.
+- Require a Domain milestone only when the parent Case actually links a Domain in `domains/`. During
+  partial adoption, a Case without a Domain remains unassigned; do not invent a Domain or milestone
+  merely because `domains: enabled`.
+- Multi-Domain Cases: name the primary Domain as the milestone and link each further Domain as a
   reference.
-- `chore` and `bug` tickets may carry an Epic milestone or none. `task` tickets carry no milestone.
-  Dossier-less projects omit milestones entirely; the digest then lists every open ticket under
-  Maintenance / Unassigned.
+- `chore` and `bug` tickets may carry a Domain milestone or none. `task` tickets carry no milestone.
+  Domain-less projects omit milestones entirely.
 - Milestone IDs are auto-assigned and immutable. Never edit an `id:` in `backlog/milestones/`; the
   readable anchor is the title.
-- Rename an Epic only together with its milestone, in the same change.
-- Archive a milestone only when the Epic is `status: archived` and every ticket in it is `Done` or
+- Rename a Domain only together with its milestone, in the same change.
+- Archive a milestone only when the Domain is `status: archived` and every ticket in it is `Done` or
   re-linked.
 
 ## 4. Step Tracking, Review Gate & Labels
@@ -83,16 +84,16 @@ stem exactly.
 | Title | `<CASE-ID> <Topic>` for `feature` and `enhancement`; an action phrase for `chore`, `bug`, `task` | The Case ID is the title prefix only, never a label. |
 | Description | One to three readable sentences | No plans, no checklists, no solution design. |
 | Acceptance criteria | One line each, stating a verifiable outcome | The list decides completion; keep criteria independent and checkable on their own. |
-| References | Input context: the Case, the Epics, and sources | Vault notes as `[[Wikilinks]]`; file paths only for targets outside the vault. |
+| References | Input context: the Case, the Domains, and sources | Vault notes as `[[Wikilinks]]`; file paths only for targets outside the vault. |
 | Documentation | The governing artifact: CON, SPEC, or EVA in `cases/artifacts/` | Vault wikilink to one governing artifact. Optional unreviewed scratch goes to `backlog/docs/`. |
-| Modified files | Files this ticket changed | Strictly project-relative inside `projects/<x>/`; never absolute, `~`, or `..`. |
+| Modified files | Files this ticket changed | Strictly project-relative inside the project root (`<wiki_root_prefix>`); never absolute, `~`, or `..`. |
 | Plan | Implementation plan in the native Implementation Plan section | The sanctioned home for a plan — never comments, a free-text section, or a hand-written heading. Rewritten in place when the approach changes. |
 | Implementation notes | Dated progress log, one entry per line | Where the implementor records progress; never a hand-written section. |
 | Comments | A message between implementor and reviewer | Use only for something one side must tell the other; never a progress log. |
 | Final summary | Optional completion note | Use for substantive closures; not a gate for `Done`. |
 
 Reopen a closed criterion only when its scope or evidence changes. Substantive tickets link
-their Case through the milestone (Epic) or a reference, and link the Case body with
+their Case through the milestone (Domain) or a reference, and link the Case body with
 `[[<CASE-ID> <Title>]]` in the description.
 
 ## 6. Drafts for Unreviewed Proposals
@@ -111,8 +112,8 @@ Agent proposals and unconfirmed `task` ideas are staged as drafts, not created o
 
 | Operation | Owner | Rule |
 |---|---|---|
-| Create, edit, reprioritize, change status, add or check a criterion, rename, or archive anything in `projects/<x>/backlog/` | Backlog CLI only | Never call TurboVault `write_note`, `edit_note`, `update_frontmatter`, or `move_note` on a file inside `backlog/`. The CLI owns filenames and the section and criterion markers. |
-| Move or rename a vault note (`cases/`, `dossiers/`, `knowledge/`, `sources/`) | TurboVault `move_note` | Safe across `backlog/`: it rewrites only `[[Wikilink]]` spans in bodies and leaves Backlog YAML and filenames intact. |
+| Create, edit, reprioritize, change status, add or check a criterion, rename, or archive anything in `<wiki_root_prefix>backlog/` | Backlog CLI only | Never call TurboVault `write_note`, `edit_note`, `update_frontmatter`, or `move_note` on a file inside `backlog/`. The CLI owns filenames and the section and criterion markers. |
+| Move or rename a vault note (`cases/`, `domains/`, `knowledge/`, `sources/`) | TurboVault `move_note` | Safe across `backlog/`: it rewrites only `[[Wikilink]]` spans in bodies and leaves Backlog YAML and filenames intact. |
 | A moved note referenced by a path field | Backlog CLI follow-up | Repair the affected tickets through the CLI; `backlog-use` covers the reference, documentation, and modified-file fields, including their list replacement. |
 
 ## 8. Decisions & Docs → Readiness & Compile
@@ -125,13 +126,33 @@ Agent proposals and unconfirmed `task` ideas are staged as drafts, not created o
 - When a decision is later `superseded`, `rejected`, or `deprecated`, Check 2b in
   `verify-and-lint.md` hands the hit path to `project-wiki`'s External Supersession Hook.
 
-## 9. Read-Only Digest: `Tasks <X>.md` / `Aufgaben <X>.md`
+## 9. Live Task Surface: `Tasks <X>.base` (Default)
 
-Render with the bundled script from the skill directory:
+`Tasks <X>.base` (from `assets/template-tasks.base`) replaces `Tasks <X>.md` as the default task
+surface in Obsidian and TurboVault (`query_base`), querying `<wiki_root_prefix>backlog/tasks/*.md`
+YAML frontmatter directly (`id`, `title`, `status`, `priority`, `type`, `labels`, `assignee`,
+`due_date`, `milestone`, `ordinal`, `updated_date`) with zero manual re-rendering.
+
+- **Views:** `Open` (all non-`Done` tasks sorted by `ordinal`), `Human / My Tasks` (`status != "Done"`
+  and `assignee.length > 0`; projects may narrow this to a specific handle such as
+  `assignee.contains("@<handle>")`), `Review` (`status == "Review"`), and `Done` (`status == "Done"`).
+- **`milestone: m-N` display trade-off:** `Backlog.md` stores opaque `milestone: m-N` IDs in task
+  frontmatter (while human-readable titles live in `backlog/milestones/`). `Tasks <X>.base`
+  therefore filters and groups primarily by `status`, `priority`, `assignee`, `due_date`, `labels`
+  (`step:*`), and `title` prefix (`<CASE-ID>`), displaying `milestone` as a secondary column.
+  Resolve human-readable milestone titles via `backlog milestone list` or `backlog browser`.
+- Link `[[Tasks <X>.base]]` (alongside `[[Cases <X>.base]]`, `[[Sources <X>.base]]`, and
+  `[[Knowledge <X>.base]]`) under `## Views` in `+<X>.md`.
+
+## 10. Opt-In Read-Only Markdown Digest: `Tasks <X>.md` / `Aufgaben <X>.md` (Deprecated)
+
+`render_tasks_digest.py` and `Tasks <X>.md` are **deprecated as the default** and retained strictly
+as an **opt-in** for non-Obsidian Git-only viewers (do not invest further in extending the script).
+When opted in, render with the bundled script from the skill directory:
 
 ```bash
 python3 "<skill_dir>/scripts/render_tasks_digest.py" \
-  --backlog-dir "<vault_root>/projects/<x>" \
+  --backlog-dir "<vault_root>/<wiki_root_prefix>" \
   --project-name "<X>" \
   --project-slug "<x>" \
   --moc "+<X>" \

@@ -1,13 +1,10 @@
 ---
-description: "Utility note for {{Projekt}} — chronology"
+description: "{{Concise one-sentence summary of project-wide milestones covered}}"
 type: utility
 status: active
 created: {{YYYY-MM-DD}}
 updated: {{YYYY-MM-DD}}
-tags:
-  - project/{{x}}
-topics:
-  - "[[+{{Projekt}}]]"
+tags: []   # project-defined semantic tags per AGENTS.md
 ---
 
 # Chronology {{Projekt}}

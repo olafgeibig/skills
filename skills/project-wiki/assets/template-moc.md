@@ -4,10 +4,7 @@ type: moc
 status: active
 created: {{YYYY-MM-DD}}
 updated: {{YYYY-MM-DD}}
-tags:
-  - project/{{x}}
-topics:
-  - "[[{{parent_index}}]]"
+tags: []   # project-defined tags per AGENTS.md (legacy shared vaults add project/{{x}} and topics: ["[[{{parent_index}}]]"])
 ---
 
 # {{Project}}
@@ -17,10 +14,15 @@ topics:
      - Host-owned sections (cases, dossiers, tasks, chronology) are added by the host skill, not here.
      - Quote every YAML scalar that contains ": ". -->
 
+## Views
+
+- [[Knowledge {{Project}}.base]] — review queue, claims, weak claims, facts, and master data views
+- [[Sources {{Project}}.base]] — raw sources by type (documents, communication, online, braindumps, incomplete)
+- {{Host-owned Base views, e.g. [[Cases {{Project}}.base]] and [[Tasks {{Project}}.base]]}}
+
 ## Orientation
 
-- [[Knowledge {{Project}}.base]] — review queue, claims, facts, and master data views
-- {{Host-owned entry links, if any}}
+- {{Host-owned entry links, e.g. [[Chronology {{Project}}]], plus direct links to dossiers/ or domains/ hubs}}
 
 ## Knowledge
 

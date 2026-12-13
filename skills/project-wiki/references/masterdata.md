@@ -24,14 +24,25 @@ A master data note is what an agent looks up before it acts: the address before 
 
 The sharp edge: **a number that an event produced is not master data.** A reference assigned to one application or an amount billed once belongs to the event. A number that stays the handle of the party itself, such as a tax number, a customer number, or an ongoing account, is master data.
 
-## The Five Classes
+## The Five Classes, OKF Lifecycle & Tag Grouping
 
-`type: masterdata` is the only type in `knowledge/masterdata/`. Omit `status:`. A second property narrows it:
+`type: masterdata` is the only type in `knowledge/masterdata/`. Keep `class:` as the structural facet, use project-defined `tags:` (per `Project AGENTS.md`) for domain collections (such as `behoerden`, `finanzen`, `gesundheit`, `haus`), and adopt OKF lifecycle/review fields **without** `evidence_quality:` or `grounded` (master data are user-owned lookup data, not source-grounded claims):
 
 ```yaml
 type: masterdata
-class: contact   # contact | asset | system | schedule | glossary
+class: contact                # contact | asset | system | schedule | glossary
+status: stable                # draft | stable | deprecated
+review_state: reviewed        # unverified | reviewed | stale (never grounded)
+reviewed_on: 2026-12-13       # YYYY-MM-DD when reviewed; "" when unverified
+tags:
+  - behoerden                 # project-defined domain tags per AGENTS.md
 ```
+
+- **Entry & review rules:**
+  - **User-entered values** enter as `status: stable`, `review_state: reviewed`, `reviewed_on: YYYY-MM-DD` (optional `verified[]` entry with `by: "human:<id>"`).
+  - **Agent-proposed values** (e.g., extracted from correspondence signatures) enter as `status: draft`, `review_state: unverified`, `reviewed_on: ""` and surface in `Knowledge <X>.base` `Review Queue` until explicit human approval.
+  - **Active coupling (`status != "deprecated"`):** `review_state: unverified` ↔ `status: draft`; `review_state: reviewed | stale` ↔ `status: stable`. Retired/replaced entries set `status: deprecated` (plus `superseded_by:` if replaced).
+  - **Zero `evidence_quality:` and zero `grounded`:** never add `evidence_quality:` or set `review_state: grounded` on `type: masterdata`.
 
 | `class:` | Answers | Holds | Test |
 |---|---|---|---|
@@ -53,11 +64,12 @@ One entity, one note. Decide in this order and stop at the first match:
 
 **Counterpart rule:** a party that works on an object is not part of the object's note. Tradespeople, brokers, and caretakers live in a `contact` note; the `asset` note keeps what carries a number and a payment. Mirror image: a contract block (an insurer's customer number) belongs in the `asset` note, and the `contact` note links to it.
 
-## Structure
+## Structure — Atomic 1-Entity-per-File Default & Compact-Register Carve-Out
 
-- `##` groups by the **role of the party** (authority, court, insurer, utility, money, health, trade) or by the **part of the object**.
-- `###` is the entry: one party or one asset, named the way one would address it.
-- Lead every contact entry with **the accepted channel** (*post only*, *e-mail for enquiries only*, *electronic legal traffic opened*), not in a footnote.
+- **Default (atomic 1-entity-per-file):** Create one note per entity (`knowledge/masterdata/<Entity>.md`) across `contact`, `asset`, `system`, `schedule`, and `glossary`. Every citation uses a stable file-level `[[<Entity>]]` wikilink with zero fragile `#Heading` anchor coupling.
+- **Compact-register carve-out:** A compact `class: system` or `class: glossary` overview table (up to ~15 rows, e.g., `Target Skills and Tools.md`) may remain a single lookup note when splitting would produce thin 2-line stubs.
+- **Tag-based grouping & Base navigation:** Do **not** group unrelated entities into mega-files by domain (`Behoerden.md`, `Finanzen.md`). Keep `class:` for structural filtering and put domain collections (`behoerden`, `finanzen`, `gesundheit`, `haus`, …) into project-defined `tags:` (per `AGENTS.md`). Browse and filter master data via the `Masterdata` view in `Knowledge <X>.base` (`file.name`, `class`, `tags`, `review_state`, `updated`).
+- Lead every `contact` note with **the accepted channel** (*post only*, *e-mail for enquiries only*, *electronic legal traffic opened*), not in a footnote.
 - Replace values in place and bump `updated:`. Never accumulate inline history, dates of change, or "previously".
 - Quote any YAML scalar containing `: `.
 
@@ -81,28 +93,34 @@ Contact details for one institution are often scattered. Harvest all of them bef
 
 ## Project Ownership and Validation
 
-Which masterdata notes exist is the project's business, declared in `Project AGENTS.md` or `conventions.md`. The vault-wide constant is the routing order and one entity in one note. Agents read and cite masterdata by `[[Wikilink]]` (with a heading anchor when the note is long) and create or change values only on explicit user instruction.
+Which masterdata notes and domain tags exist is the project's business, declared in `Project AGENTS.md` or `conventions.md`. The vault-wide constant is the routing order and atomic 1-entity-per-file notes (with the compact-register carve-out for small `system`/`glossary` tables). Agents read and cite masterdata by file-level `[[Wikilink]]`, propose new/changed values as `status: draft` + `review_state: unverified`, and set `reviewed` only on explicit human approval.
 
 Validate with this query. It must return zero rows:
 
 ```sql
-SELECT path, class, status, case_id, dossier_id FROM files
+SELECT path, class, status, review_state, reviewed_on, evidence_quality, case_id, dossier_id FROM files
 WHERE path LIKE '<wiki_root_prefix>knowledge/masterdata/%'
   AND path NOT LIKE '<wiki_root_prefix>archive/%'
   AND path NOT LIKE '<wiki_root_prefix><subpath>%'
   AND (COALESCE(class, '') NOT IN ('contact', 'asset', 'system', 'schedule', 'glossary')
-    OR status IS NOT NULL
+    OR COALESCE(status, '') NOT IN ('draft', 'stable', 'deprecated')
+    OR COALESCE(review_state, '') NOT IN ('unverified', 'reviewed', 'stale')
+    OR (COALESCE(status, '') != 'deprecated' AND (
+          (COALESCE(review_state, '') = 'unverified' AND COALESCE(status, '') != 'draft')
+       OR (COALESCE(review_state, '') IN ('reviewed', 'stale') AND COALESCE(status, '') != 'stable')))
+    OR (COALESCE(review_state, '') = 'reviewed' AND COALESCE(reviewed_on, '') = '')
+    OR evidence_quality IS NOT NULL
     OR case_id IS NOT NULL
     OR dossier_id IS NOT NULL)
 ```
 
-Then confirm zero checkboxes in `knowledge/masterdata/` through the Check 8 sweep in `references/verify-and-lint.md`.
+Then confirm zero checkboxes in `knowledge/masterdata/` through the Check 8 sweep in `references/verify-and-lint.md`, and verify `query_base(path="<wiki_root_prefix>Knowledge <X>.base", view="Masterdata")` and `"Review Queue"` evaluate cleanly.
 
 ## Pitfalls
 
 - Recording a one-off notice's fee or reference number as master data. Event figures belong in the host record.
-- Copying a lookup value into prose instead of linking `[[Masterdata Note]]` (and its heading).
-- Letting one note grow past a dozen `##` groups instead of splitting into a second note of the same class.
+- Copying a lookup value into prose instead of linking `[[<Entity>]]`.
+- Grouping unrelated entities into domain mega-files (`Behoerden.md`, `Finanzen.md`) or letting a compact `system`/`glossary` register grow past ~15 rows instead of splitting into atomic `knowledge/masterdata/<Entity>.md` notes.
 - Treating `class:` as a `type:` (`type: contact` is invalid).
 - Writing phone numbers, e-mail addresses, or URL handles as `[[…]]` wikilinks. A wikilink registers as a link target and shows up as a broken link in `graph_report`. Write handles as plain text or `[text](url)`.
 - Recording names or handles as they appear in OCR or contract text. First-party signature blocks and live correspondence are authoritative. Keep the confirmed form in masterdata and note the variant in the note that analyzes the document.

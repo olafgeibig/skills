@@ -144,7 +144,7 @@ WHERE path LIKE '<wiki_root_prefix>%'
   AND COALESCE(type, '') = ''
 ```
 
-Expect 0 rows. Inbox must carry no frontmatter:
+Expect 0 rows. Inbox notes carry no classification or lifecycle frontmatter (`type`, `status`, `updated`); unclassified drops carry zero frontmatter, while a capture-skill note (`document-intake`) carries the source fields only — see *The Inbox Handover* in `references/ingest-and-compile.md` §2:
 
 ```sql
 SELECT path, type, status, updated FROM files
@@ -177,7 +177,7 @@ Compare in context against the matrix in `SKILL.md` (`sources IS NULL` across **
 - Any active note matching `%/sources/raw/%` or `%/sources/derived/%` is a **failure** (unless exempted by an active host Legacy `v3.0.x` Guard).
 - `knowledge/facts/` → `type = 'fact'` (optional `utility` for an opted-in `KB Log <X>.md`; `type: moc` is invalid here); OKF `status IN ('draft', 'stable', 'deprecated')`, `review_state IN ('unverified', 'grounded', 'reviewed', 'stale', 'disputed')`, `sources IS NULL`.
 - `knowledge/claims/` → `type = 'claim'`, `status IN ('draft', 'stable', 'deprecated')`, `review_state IN ('unverified', 'grounded', 'reviewed', 'stale', 'disputed')`, `evidence_quality IN ('high', 'medium', 'low')`, `fact` non-empty, unique `claim_id`, `sources IS NULL`.
-- `knowledge/masterdata/` → `type = 'masterdata'`; `status IS NULL`, `review_state IS NULL`, `sources IS NULL`.
+- `knowledge/masterdata/` → `type = 'masterdata'`; `class IN ('contact', 'asset', 'system', 'schedule', 'glossary')`; OKF `status IN ('draft', 'stable', 'deprecated')`, `review_state IN ('unverified', 'reviewed', 'stale')`, `evidence_quality IS NULL`, `sources IS NULL`.
 - Root hubs → `moc` (entry hub) and `bookmarks` (`Bookmarks <X>.md`). Host-owned root utilities rendered by a workflow skill (`Tasks <X>.md` / `Aufgaben <X>.md`, `Chronology <X>.md` / `Chronologie <X>.md`, both `type: utility`) are legitimate: report them to the host rather than flagging them as a wiki defect. Their content rules belong to the workflow skill's lint.
 
 **Check 3 — Identifier isolation.** Wiki notes carry no `case_id` and no `dossier_id`, unconditionally (covering `sources/communication/` too, except on Legacy `v3.0.x` Guard projects):
@@ -194,13 +194,13 @@ Expect 0 rows. An empty `case_id: ""` also counts as a violation: delete the lin
 
 **Check 4 — Filename, Claim ID & description conventions.** Using the Check 2 inventory (plus `archive/` claim IDs to prevent ID reuse):
 
-- `sources/` notes match `YYYY-MM-DD <Title>.md` without any `<CASE-ID>` prefix.
+- `sources/{documents,communication,braindumps}/` notes match `YYYYMMDD <Title>.md` and `sources/online/` notes match `<Title> YYYYMMDD.md` (legacy `YYYY-MM-DD <Title>.md` filenames remain tolerated across all `sources/` subfolders), without any `<CASE-ID>` prefix.
 - No `Draft`, `Entwurf`, `WIP`, or `Final` token appears in any filename under `knowledge/facts/` or `knowledge/claims/`.
 - Every `knowledge/claims/` note matches `<CLM-ID> <Short Claim Title>.md` (`CLM-001`, `CLM-002`, …, 3-digit zero-padded, comma-free, no `<Short Fact Stem> - ` prefix), its `claim_id:` equals the filename's `<CLM-ID>` prefix, `claim_id` is unique across the project, and `description:` does **not** start with `"Atomic claim — "`.
 
 **Check 5 — Completeness & backlinks.**
 
-- **Entry-hub indexing:** `<entry_hub>.md` (or a host hub) links every `knowledge/facts/` Synthesis Hub and `knowledge/masterdata/` note — **never** individual `knowledge/claims/` notes (preventing hub bloat). Fetch `<entry_hub>.md` outgoing links and compare against parent `fact` and `masterdata` basenames:
+- **Entry-hub indexing:** `<entry_hub>.md` (or a host hub) links every `knowledge/facts/` Synthesis Hub — **never** individual `knowledge/claims/` notes (preventing hub bloat). `.base`-navigated folders (`sources/` via `Sources <X>.base`, `knowledge/masterdata/` via `Knowledge <X>.base` `Masterdata` view) do **not** require `topics: ["[[<entry_hub>]]"]` or direct links from `<entry_hub>.md` in standalone/embedded vaults, though curated masterdata links remain allowed. Fetch `<entry_hub>.md` outgoing links and compare against parent `fact` basenames:
 
   ```sql
   SELECT source, target FROM links
@@ -228,6 +228,8 @@ Expect 0 rows. An empty `case_id: ""` also counts as a violation: delete the lin
   ```
 
 **Check 6 — Gates, enums, `(status, review_state)` coupling, required fields & retired keys (`COALESCE`-safe).**
+
+Two fields carry no SQL predicate here because their shape is a list, so read them by eye when a raw note is suspected: `suggested_cases:` must be gone after ingest (it is a stage-1 proposal, not a source property) and `scan_issues:` must never be an empty list — a capture either has something to say or leaves the field out.
 
 ```sql
 SELECT path, type, raw_type, conversion_status, status, review_state, claim_id, evidence_quality, source_count, fact, stale_after, created, published, source_date, source, document_type, retrieved, reviewed_on, superseded_by, class, scope FROM files
@@ -258,8 +260,15 @@ WHERE path LIKE '<wiki_root_prefix>%'
        OR source_count IS NOT NULL))
     OR (COALESCE(type, '') IN ('fact', 'claim') AND COALESCE(review_state, '') = 'reviewed' AND COALESCE(reviewed_on, '') = '')
     OR (COALESCE(type, '') IN ('fact', 'claim') AND COALESCE(status, '') = 'deprecated' AND COALESCE(superseded_by, '') = '')
-    OR (COALESCE(type, '') = 'masterdata' AND COALESCE(class, '') NOT IN ('contact', 'asset', 'system', 'schedule', 'glossary'))
-    OR (COALESCE(type, '') = 'masterdata' AND (status IS NOT NULL OR review_state IS NOT NULL))
+    OR (COALESCE(type, '') = 'masterdata' AND (
+          COALESCE(class, '') NOT IN ('contact', 'asset', 'system', 'schedule', 'glossary')
+       OR COALESCE(status, '') NOT IN ('draft', 'stable', 'deprecated')
+       OR COALESCE(review_state, '') NOT IN ('unverified', 'reviewed', 'stale')
+       OR (COALESCE(status, '') != 'deprecated' AND (
+             (COALESCE(review_state, '') = 'unverified' AND COALESCE(status, '') != 'draft')
+          OR (COALESCE(review_state, '') IN ('reviewed', 'stale') AND COALESCE(status, '') != 'stable')))
+       OR (COALESCE(review_state, '') = 'reviewed' AND COALESCE(reviewed_on, '') = '')
+       OR evidence_quality IS NOT NULL))
     OR (COALESCE(type, '') IN ('fact', 'claim') AND scope IS NOT NULL))
 ```
 
@@ -297,33 +306,36 @@ Expect 0 rows. Also verify in context from the Check 2 / Check 6 results that `s
    Keep active rows from the first query, resolve any cited target outside `sources/` and `knowledge/` (such as `cases/activities/` or decision notes regardless of `evidence_quality`), and verify its `status` is not `superseded`, `rejected`, or `deprecated`.
 3. **Cascade (`claims` + affected `facts`):** For each returned `deprecated` or external `superseded` path, call `get_links(path, direction="incoming")`. Set every dependent active `knowledge/claims/` and `knowledge/facts/` note to `review_state: stale` (keeping `status: stable` and `reviewed_on:` unchanged until human re-review per Hard Rule 1). Whenever a `knowledge/claims/` note becomes `stale`, also inspect its parent `fact:` Synthesis Hub (`Option A`): if the Fact's `## Summary` or comparison table relies on that stale claim, set the parent Fact to `review_state: stale` (keeping `status: stable` and `reviewed_on:`). Complement in standalone vaults with `validate_vault(checks=["lifecycle", "stale"])`.
 
-**Check 8 — Zero checkboxes & masterdata status hygiene.**
+**Check 8 — Zero checkboxes & masterdata OKF hygiene.**
 
 ```sql
-SELECT path, status, review_state FROM files
+SELECT path, status, review_state, evidence_quality FROM files
 WHERE path LIKE '<wiki_root_prefix>knowledge/masterdata/%'
   AND path NOT LIKE '<wiki_root_prefix>archive/%'
   AND path NOT LIKE '<wiki_root_prefix><subpath>%'
-  AND (status IS NOT NULL OR review_state IS NOT NULL)
+  AND (evidence_quality IS NOT NULL
+    OR COALESCE(review_state, '') NOT IN ('unverified', 'reviewed', 'stale'))
 ```
 
 Expect 0 rows. Then run `query_tasks(path="<wiki_root>")` (use the vault root when `wiki_root` is `.`). Filter the returned task paths in context: keep those that start with `<wiki_root_prefix>` and are not under `archive/` or any `exclude_subpaths` entry. Expect zero. A hit inside `sources/` is reported but not edited.
 
 **Check 9 — Open epistemic queue, Knowledge base & agent-executed housekeeping.**
 
-1. Open queue query across both `knowledge/facts/` and `knowledge/claims/` (substitute `<TODAY>` with literal `YYYY-MM-DD`):
+1. Open queue query across `knowledge/facts/`, `knowledge/claims/`, and `knowledge/masterdata/` (substitute `<TODAY>` with literal `YYYY-MM-DD`):
 
 ```sql
 SELECT path, type, evidence_quality, status, review_state, open_contradictions, as_of, stale_after, updated FROM files
 WHERE (path LIKE '<wiki_root_prefix>knowledge/facts/%'
-    OR path LIKE '<wiki_root_prefix>knowledge/claims/%')
+    OR path LIKE '<wiki_root_prefix>knowledge/claims/%'
+    OR path LIKE '<wiki_root_prefix>knowledge/masterdata/%')
   AND path NOT LIKE '<wiki_root_prefix>archive/%'
   AND path NOT LIKE '<wiki_root_prefix><subpath>%'
-  AND type IN ('fact', 'claim')
   AND COALESCE(status, '') != 'deprecated'
-  AND (review_state IN ('unverified', 'grounded', 'stale', 'disputed')
-    OR COALESCE(open_contradictions, 0) > 0
-    OR (COALESCE(stale_after, '') != '' AND COALESCE(stale_after, '9999-12-31') <= '<TODAY>'))
+  AND ((type IN ('fact', 'claim') AND (
+          review_state IN ('unverified', 'grounded', 'stale', 'disputed')
+       OR COALESCE(open_contradictions, 0) > 0
+       OR (COALESCE(stale_after, '') != '' AND COALESCE(stale_after, '9999-12-31') <= '<TODAY>')))
+    OR (type = 'masterdata' AND review_state IN ('unverified', 'stale')))
 ORDER BY type, path
 ```
 
@@ -377,7 +389,7 @@ Compare the two sets: every archived path must carry the tag. For each archived 
 - sources under this wiki (not excluded) → must be repointed; this is a failure until fixed;
 - sources under an `exclude_subpaths` entry → host-owned; list them as the fan-out list for the host (Reverse Fan-Out Procedure, Step 4).
 
-**Check 12 — Graph health (wiki root, no `exclude_subpaths` filter).** Consume **all pages** of `graph_report(kind="broken_links")` and `graph_report(kind="isolated_clusters")`. Keep entries whose path starts with `<wiki_root_prefix>` and does not start with `<wiki_root_prefix>archive/`. Do not filter out `exclude_subpaths`: broken links in host-owned notes under the wiki root are reported too, to the host. `find_stale_notes` is an advisory age signal over the same scope.
+**Check 12 — Graph health (wiki root, no `exclude_subpaths` filter).** Consume **all pages** of `graph_report(kind="broken_links")` and `graph_report(kind="isolated_clusters")`. Keep entries whose path starts with `<wiki_root_prefix>` and does not start with `<wiki_root_prefix>archive/`. Do not filter out `exclude_subpaths`: broken links in host-owned notes under the wiki root are reported too, to the host. When evaluating `isolated_clusters` / orphans in standalone or embedded vaults, do **not** flag `.base`-navigated folders (`sources/`, `knowledge/masterdata/`) as orphans merely for lacking `topics: ["[[<entry_hub>]]"]` — active graph integrity relies on `claims → fact`, `facts ← <entry_hub>.md`, `cases ↔ domains/dossiers`, and `sources ← citations`. `find_stale_notes` is an advisory age signal over the same scope.
 
 **Check 13 — `HeadingRef` integrity, section-anchor policy & basename clashes (wiki root, no `exclude_subpaths` filter).**
 
@@ -393,7 +405,7 @@ Compare the two sets: every archived path must carry the tag. For each archived 
    Flag every row with `is_valid = false`, whose `target` contains a newline or an unclosed `[[`, or whose `#Heading` anchor still carries inline Markdown backticks. Atomic claims are targeted directly as `[[CLM-xxx ...]]` (never via `[[Fact#CLM-xx]]` heading refs).
 2. Detect basename clashes vault-wide (`SELECT path FROM files WHERE path NOT LIKE '<wiki_root_prefix>archive/%' AND (path LIKE '%/<stem>.md' OR path = '<stem>.md')` for each distinct unqualified stem). More than one row means a clash.
 3. Verify each resolved `(target_path, anchor)` with `read_note(path=target_path, heading_equals=anchor)` (exact, case-sensitive, expecting `sections_matched == 1`). Because TurboVault strips inline Markdown backticks when indexing `heading_equals`, write `#Heading` anchors as plain text without inline backticks (1:1 parity).
-4. **Section-anchor coverage vs. single-section exemption:** For every active claim citation in `## Citations` (using bulk `links` / `read_note`), require `[[<Target>#<Plain Heading>]] — "<quote>"` whenever the cited `sources/` or `cases/activities/` note contains `##` (H2+) subsections. Exempt short single-section raw notes (`sources/online/` or `sources/braindumps/` lacking `##` subsections), which may cite `[[Source]] — "<verbatim quote>"` without forcing synthetic `#H1` anchors (preserving `immutable:` on `sources/`). Flag any `L<start>–L<end>` citation anchor that lacks a `sha256:`-pinned immutable local target (never sole anchor on mutable `sources/online/`).
+4. **Section-anchor coverage vs. single-section exemption:** For every active claim citation in `## Citations` (using bulk `links` / `read_note`), require `[[<Target>#<Plain Heading>]] — "<quote>"` whenever the cited `sources/` or `cases/activities/` note contains `##` (H2+) subsections. Exempt short single-section raw notes (`sources/online/` or `sources/braindumps/` lacking `##` subsections), which may cite `[[Source]] — "<verbatim quote>"` without forcing synthetic `#H1` anchors (preserving `immutable:` on `sources/`). Flag any `L<start>–L<end>` citation anchor that lacks a `sha256:`-pinned immutable local target (never sole anchor on unpinned `sources/online/` captures lacking `sha256:`).
 5. Same-document `[[#Heading]]` anchors are not in the `links` table. Verify them with `read_note` during grounding.
 
 **Check 14 — Claim-Hub & OKF Integrity.**
@@ -406,7 +418,7 @@ Compare the two sets: every archived path must carry the tag. For each archived 
 
 Report each check (1–14) as **passed**, **failed**, **not run**, or **not applicable**, with the exact tested scope. A partial predicate is not the full cycle. Schema integrity does not prove grounding, source authority, or human approval. Zero checkboxes are reported as "zero outside the excluded subpaths", never as "zero in the vault". Treat unverified configuration as an outstanding check.
 
-**Legacy `v3.0.x` Guard pass-through:** When a host workflow declares an active Legacy `v3.0.x` Guard (unmigrated project prior to the combined `EKB-012 + EKB-007` migration, or unmigrated `akademeia`-hosted project prior to Option B standalone migration), unmigrated `sources/raw/`, `sources/derived/`, `type: document | transcript`, and legacy `status`-only `fact` notes report under Checks 2, 4, 5, 6, 9, and 14 as `not applicable (legacy guard)` / `known legacy exceptions`, not `failed`.
+**Legacy `v3.0.x` Guard pass-through:** When a host workflow declares an active Legacy `v3.0.x` Guard (unmigrated legacy `v3.0.x` project, or unmigrated shared-vault project prior to Option B standalone migration), unmigrated `sources/raw/`, `sources/derived/`, `type: document | transcript`, and legacy `status`-only `fact` notes report under Checks 2, 4, 5, 6, 9, and 14 as `not applicable (legacy guard)` / `known legacy exceptions`, not `failed`.
 
 ---
 

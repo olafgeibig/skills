@@ -8,17 +8,17 @@ All SQL below uses the Core scope predicate from `SKILL.md` (Binding Contract), 
 
 ### Intake Discipline (Inbox-First vs. Ad-Hoc)
 
-- **Default route:** `inbox/` drops (zero frontmatter) enter Triage, which classifies inputs and routes them across the three sink layers below.
+- **Default route:** `inbox/` drops (zero frontmatter) enter Triage, which classifies inputs and routes them across the three sink layers below. A note written by a capture skill (`document-intake`) is the exception: it already carries the source fields (`description`, `source`, `sha256`, `source_date`, optional `source_kind`/`scan_issues`, plus the stage-1-only `suggested_cases`), because that schema is owned here — see §2 (*The Inbox Handover*) below.
 - **Ad-hoc direct creation:** allowed **only** when the user explicitly specifies the target sink/path. If the user asks to store something ad hoc without naming a target, ask whether to run Triage or which sink to target rather than guessing.
 - **Raw preservation & multi-sink fan-out:** substantive external inputs, communications, and braindumps are preserved immutably in `sources/` first and can feed **multiple sinks** in one triage pass (for example, one invoice → `sources/documents/` + a project accounting delta sink + `knowledge/claims/`/`facts/` or `backlog/`). Purely operational reminders with zero evidentiary value may route directly to `backlog/` without creating a `sources/braindumps/` stub.
-- If unsure, leave the item in `inbox/`. `inbox/` items carry no frontmatter.
+- If unsure, leave the item in `inbox/`. An unclassified `inbox/` item carries no frontmatter; a capture-skill note carries the source fields and nothing else.
 
 ### Composed Sink Registry
 
 | Layer | Owner | Sinks | Governance |
 |---|---|---|---|
 | **1. Base Sinks** | `project-wiki` | `sources/{documents,communication,online,braindumps}/`, `knowledge/{facts,claims,masterdata}/`, `Bookmarks <X>.md` | Always active wherever `project-wiki` is bound; zero `cases/` or `backlog/` assumptions |
-| **2. Workflow Sinks** | Host `Projektskill` (`dossier-project`, `product-project`, `cs-project`) via Inbox Delegation Hook | Case hubs, `cases/activities/`, `cases/artifacts/`, `dossiers/`, `backlog/` (or host-specific KB sinks) | Selected by the host skill when `inbox/` or `sources/` yields case-, deliverable-, or task-bound material |
+| **2. Workflow Sinks** | Host `Projektskill` (`dossier-project`, `product-project`, `cs-project`) via Inbox Delegation Hook | Case hubs, `cases/activities/`, `cases/artifacts/`, `dossiers/`, `domains/`, `backlog/` (or host-specific KB sinks) | Selected by the host skill when `inbox/` or `sources/` yields case-, deliverable-, or task-bound material |
 | **3. Project Delta Sinks** | `Project AGENTS.md` (overflow → `conventions.md`) | Project-local structured targets (for example invoice/bank reconciliation ledgers or registers) | Declared concisely as `Input → Zielablage → Regel/Skript`; originals stay immutable in `sources/` |
 
 ### Layer-1 Base Sink Routing
@@ -26,11 +26,11 @@ All SQL below uses the Core scope predicate from `SKILL.md` (Binding Contract), 
 | Input kind | Destination | Rule |
 |---|---|---|
 | Pure external pointer or bookmark | `Bookmarks <X>.md` | Append the link; remove the inbox item |
-| Stable lookup data (contact, asset, system, schedule, glossary) | `knowledge/masterdata/` | `type: masterdata` with `class:`; no `status:` (`references/masterdata.md`); explicit user instruction only |
-| Record document (contract, notice, invoice, appraisal, report, deed) | `sources/documents/` | `type: raw`, `raw_type: document`, `YYYY-MM-DD <Title>.md` |
-| Correspondence, call/meeting transcript, chat, fax | `sources/communication/` | `type: raw`, `raw_type: communication`, `YYYY-MM-DD <Title>.md`; zero `case_id:` (host links immediately from Case) |
-| Web article, online doc, repo, paper, API output | `sources/online/` | `type: raw`, `raw_type: online`, `YYYY-MM-DD <Title>.md`; `retrieved:` required |
-| Verbatim user monologue, braindump, `grill-me` log | `sources/braindumps/` | `type: raw`, `raw_type: braindump`, `YYYY-MM-DD <Title>.md` |
+| Stable lookup data (contact, asset, system, schedule, glossary) | `knowledge/masterdata/` | `type: masterdata` with `class:`, OKF `status:` (`draft \| stable \| deprecated`), `review_state:` (`unverified \| reviewed \| stale`), `reviewed_on:` — zero `evidence_quality:` (`references/masterdata.md`); user-entered enters `stable`/`reviewed`, agent-proposed enters `draft`/`unverified` |
+| Record document (contract, notice, invoice, appraisal, report, deed) | `sources/documents/` | `type: raw`, `raw_type: document`, `YYYYMMDD <Title>.md` |
+| Correspondence, call/meeting transcript, chat, fax | `sources/communication/` | `type: raw`, `raw_type: communication`, `YYYYMMDD <Title>.md`; zero `case_id:` (host links immediately from Case) |
+| Web article, online doc, repo, paper, API output | `sources/online/` | `type: raw`, `raw_type: online`, `<Title> YYYYMMDD.md`; `retrieved:` required |
+| Verbatim user monologue, braindump, `grill-me` log | `sources/braindumps/` | `type: raw`, `raw_type: braindump`, `YYYYMMDD <Title>.md` |
 | Timeless finding, rule, or synthesis | `sources/` → `knowledge/facts/` + `knowledge/claims/` | Compile directly via Two-Stage Absorb Check; no intermediate derived folder |
 | Case events, deliverables, tasks, dossiers, backlog items | Inbox Delegation Hook (Layer 2) | Hand to host workflow routing rules |
 
@@ -45,11 +45,19 @@ All SQL below uses the Core scope predicate from `SKILL.md` (Binding Contract), 
 
 ### Reclassifying a Note
 
-1. Update `type:`, `raw_type:`/`status:`/`review_state:`, `fact:` (for claims), headings, and `topics:` in the same visit. Quote any YAML scalar containing `: `.
-2. Move with TurboVault `move_note`, renaming if the target folder's naming rule differs (`YYYY-MM-DD <Title>.md` for `sources/`, `<CLM-ID> <Short Claim Title>.md` for `knowledge/claims/`).
+1. Update `type:`, `raw_type:`/`status:`/`review_state:`, `fact:` (for claims), headings, and `tags:` (plus `topics:` in legacy shared vaults) in the same visit. Quote any YAML scalar containing `: `.
+2. Move with TurboVault `move_note`, renaming if the target folder's naming rule differs (`YYYYMMDD <Title>.md` for `sources/{documents,communication,braindumps}/`, `<Title> YYYYMMDD.md` for `sources/online/`, `<CLM-ID> <Short Claim Title>.md` for `knowledge/claims/`).
 3. Repair `HeadingRef` links and raw-text references to the old basename. Notify the host through the Reverse Fan-Out Hook if host notes link to it. Then run Core Wiki Lint (Checks 1–14) and `graph_report(kind="broken_links")`.
 
 ## 2. Step 1 — Ingest Raw (`sources/`)
+
+### The Inbox Handover (Capture Skill → `sources/documents/`)
+
+The source schema is owned by `project-wiki` and nowhere else. A project skill may define its own note classes (`case`, `dossier`, `domain`, `activity`), but the frontmatter of anything under `sources/` — and of the inbox note that becomes a source — comes from `SKILL.md`'s Folder Matrix; a capture skill (`document-intake`) fills those fields and never invents new ones.
+
+What a capture note carries in `inbox/`: `description`, `source`, `sha256`, `source_date` (the document's own date, never the scan date), optional `source_kind` (free lowercase genre hint: `letter`, `invoice`, `certificate`, `bescheid`), optional `scan_issues` (short strings describing capture defects — never empty; absence asserts a clean capture), and stage-1-only `suggested_cases` (a proposal, dropped at ingest). No `created:`, no `document_type:`.
+
+At ingest, `project-wiki` owns the transformation: `type: raw`, `raw_type:` by sink, `conversion_status:`, `source_date:` kept, `scan_issues:` carried over verbatim, `suggested_cases:` dropped, and the body left exactly as captured (no scan provenance or capture narrative). A `case_id:`/`cases:` binding is never written onto the raw note — the host Case cites it from its own `## Log` / `## Stand`.
 
 All four `sources/` subfolders (`documents/`, `communication/`, `online/`, `braindumps/`) are **lazy** (created only with their first note) and share one uniform schema:
 
@@ -60,11 +68,11 @@ All four `sources/` subfolders (`documents/`, `communication/`, `online/`, `brai
   - `updated: YYYY-MM-DD` — standard note modification timestamp.
   - `source: "..."` — quoted relative original path (`document`, `.eml`), URL (`online`), or mailbox/recorder ref (`communication`, `braindump`). Never store an absolute path.
   - `sha256: "..."` — required when backed by a local file or `.eml` export (`cp -n` into the project's original store, run `shasum -a 256`); omit for pasted text, live URLs, or oral braindumps.
-  - Optional: `source_kind:` (free-form lowercase hint such as `contract`, `invoice`, `email`, `transcript`, `article`, `docs`, `repo`, `paper`, `api`, `monologue`, `grill-me`), and on `communication` only: `messages:` (thread identity/dedup list) and `attachment:` (wikilinks to `sources/documents/` notes once `sha256` matches).
-  - **Forbidden on `type: raw`:** zero `status:`, zero `review_state:`, zero `created:`, zero `published:`, zero `case_id:`, zero `dossier_id:`, zero `sources:` array, zero processing flags.
-- **Name:** `YYYY-MM-DD <Short Title>.md` (using `source_date`, or `retrieved` on `online` when `source_date` is absent; never a `<CASE-ID>` prefix).
+  - Optional: `source_kind:` (free-form lowercase hint such as `contract`, `invoice`, `letter`, `bescheid`, `email`, `transcript`, `article`, `docs`, `repo`, `paper`, `api`, `monologue`, `grill-me`), `scan_issues:` (list of short strings naming what is doubtful about the capture — never empty; absence asserts a clean capture whose page image was read without finding), and on `communication` only: `messages:` (thread identity/dedup list) and `attachment:` (wikilinks to `sources/documents/` notes once `sha256` matches).
+  - **Forbidden on `type: raw`:** zero `status:`, zero `review_state:`, zero `created:`, zero `published:`, zero `case_id:`, zero `dossier_id:`, zero `document_type:`, zero `suggested_cases:`, zero `sources:` array, zero processing flags. The genre lives in `source_kind`, not in a second field.
+- **Name:** `YYYYMMDD <Short Title>.md` for `sources/{documents,communication,braindumps}/` (compact dashless `source_date`), and `<Short Title> YYYYMMDD.md` for `sources/online/` (compact dashless date suffix using `retrieved`, or `source_date` when appropriate, grouping multiple immutable snapshots of the same online resource alphabetically without overwriting prior citations). Never use a `<CASE-ID>` prefix; existing legacy `YYYY-MM-DD <Title>.md` filenames remain tolerated.
 - **Normalise the surface only:** keep the body verbatim. Check seals and signatures on the image, not only the OCR text. Render form checkboxes as `☐`/`☑`/`☒` glyphs, never as Markdown `- [ ]` task syntax.
-- **Immutable:** never edit a `sources/` note after ingest, and never archive one. Sole scoped exception (Hard Rule 5): a growing email thread under `sources/communication/` may be regenerated in place from a complete newer `.eml` export via `eml_to_md.py` (never deleting earlier messages). Find unprocessed sources through `get_links(raw_path, direction="incoming")`.
+- **Immutable:** never edit a `sources/` note after ingest, and never archive one. Sole scoped exception (Hard Rule 5): a growing communication thread under `sources/communication/` may be regenerated in place from a complete newer `.eml` export via `scripts/eml_to_md.py` (`references/communication-ingest.md`, never deleting earlier messages). Find unprocessed sources through `get_links(raw_path, direction="incoming")`.
 - **Incomplete guard:** never compile claims or facts from incomplete scans, paywalled captures, or truncated extracts. Set `conversion_status: incomplete`, add a warning directly under H1, request the complete original, and include the path in the Review-Escalation Hook payload if unresolved at batch end.
 
 ## 3. Step 2 — Readiness Filter, Empirical Trigger, Two-Stage Absorb Check, and 4-Way Delta-Compile
@@ -90,7 +98,7 @@ Verbose CLI smoke logs, benchmark tables, and local code inspections stay in `ca
 
 1. **Admissibility criteria (all 3 required for an empirical citation):**
    - **Reproducible method / locator:** Exact command, script, or local repository file + line range (for example `colab --logtostderr new -s smoke-t4 --gpu T4` or `colab_cli/client.py:L120-L155`).
-   - **Execution timestamp & environment context:** Date/time, tool version, and relevant host/account context (for example `2026-12-04 11:27 CET`, `google-colab-cli 0.8.0`, `olaf.geibig@gmail.com`).
+   - **Execution timestamp & environment context:** Date/time, tool version, and relevant host/account context (for example `2026-12-04 11:27 CET`, `google-colab-cli 0.8.0`, `<user@example.com>`).
    - **Verbatim observed output:** Exact measured values, HTTP status codes, or exit codes (for example `Usage rate: 1.32/hr`, `POST 503 Service Unavailable`).
    - **Boundary:** Interpretations, hypotheses, and design recommendations inside the same activity do **not** qualify as empirical citations.
 2. **Immediate `State-Delta` trigger:** When a Case activity yields an admissible empirical observation or code inspection that (a) resolves an explicit gap in an existing claim/fact, (b) supersedes an older estimate, or (c) contradicts an existing `reviewed` claim, invoke Stage (a)–(c) 4-Way Delta-Compile **immediately** without waiting for Case close (observed behavior is already realized ground truth, not an unimplemented plan). Cite `- **Empirical:** [[<Activity>#<Plain Heading>]] — "<1–2 line verbatim quote>"` in `## Citations` (eligible for Expedited Tier-2 Grounding), plus any independent supplementary sources; derive `evidence_quality:` (`medium` if an uncorroborated empirical measurement alone, `high` if combined with independent confirmation).

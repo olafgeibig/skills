@@ -921,6 +921,53 @@ class ConverterTests(unittest.TestCase):
         self.assertEqual(report["status"], "warning")
         self.assertEqual(report["output"], str(self.out))
 
+    def test_detask_default_renders_checkbox_glyphs(self):
+        self.body = (
+            "# Application Form\n\n"
+            "- [ ] Unchecked item\n"
+            "- [x] Checked lower\n"
+            "* [X] Checked upper\n"
+        )
+        code, report = self.cli()
+        self.assertEqual(code, 0)
+        published = self.out.read_text(encoding="utf-8")
+        self.assertIn("- \u2610 Unchecked item", published)
+        self.assertIn("- \u2612 Checked lower", published)
+        self.assertIn("* \u2612 Checked upper", published)
+        self.assertNotIn("[ ]", published)
+        self.assertNotIn("[x]", published)
+        self.assertNotIn("[X]", published)
+
+    def test_keep_task_checkboxes_preserves_markdown_tasks(self):
+        self.body = (
+            "# Checklist Form\n\n"
+            "- [ ] Keep unchecked\n"
+            "- [x] Keep checked\n"
+        )
+        code, report = self.cli("--keep-task-checkboxes")
+        self.assertEqual(code, 0)
+        published = self.out.read_text(encoding="utf-8")
+        self.assertIn("- [ ] Keep unchecked", published)
+        self.assertIn("- [x] Keep checked", published)
+        self.assertNotIn("\u2610", published)
+        self.assertNotIn("\u2612", published)
+
+    def test_prepare_markdown_detask_toggle_and_log(self):
+        md = self.root / "form.md"
+        md.write_text("# Form\n\n- [ ] Option A\n- [x] Option B\n", encoding="utf-8")
+        logs = []
+        m.prepare_markdown(md, 1, detask=True, log=logs.append)
+        self.assertEqual(
+            md.read_text(encoding="utf-8"),
+            "# Form\n\n- \u2610 Option A\n- \u2612 Option B\n",
+        )
+        self.assertTrue(any("2 task checkbox(es) rendered" in line for line in logs))
+
+        md2 = self.root / "form_keep.md"
+        md2.write_text("# Form\n\n- [ ] Option A\n", encoding="utf-8")
+        m.prepare_markdown(md2, 1, detask=False)
+        self.assertIn("- [ ] Option A", md2.read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()

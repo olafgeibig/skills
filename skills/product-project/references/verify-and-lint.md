@@ -1,6 +1,6 @@
 # Product Workflow Lint & Verification
 
-This file covers the **Product Workflow Lint**: Case, Epic, artifact, communication link-on-ingest, and backlog checks owned by `product-project`. Core Wiki Lint, Tier-1 and Tier-2 grounding (`mode: grounding`), and Checks 12–14 belong to `project-wiki/references/verify-and-lint.md`. Run that file first; this one only adds the product-specific checks.
+This file covers the **Product Workflow Lint**: Case, Domain, artifact, communication link-on-ingest, and backlog checks owned by `product-project`. Core Wiki Lint, Tier-1 and Tier-2 grounding (`mode: grounding`), and Checks 12–14 belong to `project-wiki/references/verify-and-lint.md`. Run that file first; this one only adds the product-specific checks.
 
 ## 1. Modes & Triggers
 
@@ -10,23 +10,23 @@ This file covers the **Product Workflow Lint**: Case, Epic, artifact, communicat
 
 ## 2. SQL Rules
 
-- Scope standard queries with `WHERE path LIKE 'projects/<x>/%' AND path NOT LIKE 'projects/<x>/archive/%' AND path NOT LIKE 'projects/<x>/backlog/%'`. Check P10 is the one exception: it reads `backlog/decisions/`.
+- Scope standard queries with `WHERE path LIKE '<wiki_root_prefix>%' AND path NOT LIKE '<wiki_root_prefix>archive/%' AND path NOT LIKE '<wiki_root_prefix>backlog/%'`, where `<wiki_root_prefix>` is empty at a `standalone` or `embedded` vault root (`projects/<x>/` only in legacy shared vaults). Check P10 is the one exception: it reads `backlog/decisions/`.
 - Flat single-table SQL only. Never nest `NOT IN (SELECT … FROM files)`. Fetch small flat sets and compare them in context.
 - Wrap optional columns in `COALESCE(<col>, '') = ''` or `COALESCE(<col>, 0) > 0`. Do not use bare `OR <col> > 0` or `IS NULL OR = ''`.
-- For link checks, use the `links` table in one paged query (`SELECT source, target, link_type, is_valid FROM links WHERE source LIKE 'projects/<x>/%' ORDER BY source, target`, paged with `LIMIT`/`OFFSET`). Compare `target` against note basenames after stripping any `#heading`. Keep per-note `get_links` for a single chain.
-- Paginated `graph_report` results are vault-wide. Consume every page before filtering to `projects/<x>/`. An empty project slice on one page proves nothing.
+- For link checks, use the `links` table in one paged query (`SELECT source, target, link_type, is_valid FROM links WHERE source LIKE '<wiki_root_prefix>%' ORDER BY source, target`, paged with `LIMIT`/`OFFSET`). Compare `target` against note basenames after stripping any `#heading`. Keep per-note `get_links` for a single chain.
+- Paginated `graph_report` results are vault-wide. Consume every page before filtering to `<wiki_root_prefix>`. An empty project slice on one page proves nothing.
 
 ## 3. Product Workflow Lint (deterministic)
 
-Run only the sections that match the enabled modules. `dossiers/` checks are skipped when disabled.
+Run only the sections that match the enabled modules. `domains/` checks are skipped when disabled.
 
-**P1 — Strict YAML guard (parse failures).** Any active note under `cases/` or `dossiers/` (if enabled) with a missing type is a parse failure, usually an unquoted `: ` in a scalar. Expect zero rows.
+**P1 — Strict YAML guard (parse failures).** Any active note under `cases/` or `domains/` (if enabled) with a missing type is a parse failure, usually an unquoted `: ` in a scalar. Expect zero rows.
 
 ```sql
 SELECT path, type FROM files
-WHERE (path LIKE 'projects/<x>/cases/%'
-       OR path LIKE 'projects/<x>/dossiers/%')
-  AND path NOT LIKE 'projects/<x>/archive/%'
+WHERE (path LIKE '<wiki_root_prefix>cases/%'
+       OR path LIKE '<wiki_root_prefix>domains/%')
+  AND path NOT LIKE '<wiki_root_prefix>archive/%'
   AND COALESCE(type, '') = ''
 ```
 
@@ -34,25 +34,25 @@ WHERE (path LIKE 'projects/<x>/cases/%'
 
 ```sql
 SELECT path, type, status, case_id, sources FROM files
-WHERE (path LIKE 'projects/<x>/cases/%'
-       OR path LIKE 'projects/<x>/dossiers/%')
-  AND path NOT LIKE 'projects/<x>/archive/%'
+WHERE (path LIKE '<wiki_root_prefix>cases/%'
+       OR path LIKE '<wiki_root_prefix>domains/%')
+  AND path NOT LIKE '<wiki_root_prefix>archive/%'
 ORDER BY path
 ```
 
-- `cases/<CASE-ID> <Title>.md` → `type: case`. `cases/activities/` → `extract | research | analysis | note`. `cases/artifacts/` → `artifact`. `dossiers/` → `dossier`.
+- `cases/<CASE-ID> <Title>.md` → `type: case`. `cases/activities/` → `analysis | research | extract | digest | note`. `cases/artifacts/` → `artifact`. `domains/` → `domain`.
 - `sources IS NULL` for every row (`sources:` arrays are forbidden).
-- Filenames: no `Draft`, `Entwurf`, `WIP`, or `Final` in `cases/artifacts/`. `cases/activities/` files start with `<CASE-ID> YYYY-MM-DD`.
+- Filenames: no `Draft`, `Entwurf`, `WIP`, or `Final` in `cases/artifacts/`. `cases/activities/` files match `<CASE-ID> <Type> <Title>.md` (Title Case `<Type>`: `Analysis`, `Research`, `Extract`, `Note`); legacy `<CASE-ID> YYYY-MM-DD <Title>.md` filenames remain tolerated.
 
-**P3 — Dossier/workflow identifier isolation.** The wiki-side rule (no `case_id`/`dossier_id` in `sources/` — including `sources/communication/` — and `knowledge/`) belongs to `project-wiki` Core Check 3 and is not repeated here. This check covers only the workflow layer:
+**P3 — Domain/workflow identifier isolation.** The wiki-side rule (no `case_id`/`dossier_id` in `sources/` — including `sources/communication/` — and `knowledge/`) belongs to `project-wiki` Core Check 3 and is not repeated here. This check covers only the workflow layer:
 
 ```sql
 SELECT path, case_id, dossier_id FROM files
-WHERE path LIKE 'projects/<x>/%'
-  AND path NOT LIKE 'projects/<x>/archive/%'
-  AND path NOT LIKE 'projects/<x>/backlog/%'
+WHERE path LIKE '<wiki_root_prefix>%'
+  AND path NOT LIKE '<wiki_root_prefix>archive/%'
+  AND path NOT LIKE '<wiki_root_prefix>backlog/%'
   AND (dossier_id IS NOT NULL
-       OR (path LIKE 'projects/<x>/dossiers/%' AND case_id IS NOT NULL))
+       OR (path LIKE '<wiki_root_prefix>domains/%' AND case_id IS NOT NULL))
 ```
 
 Expect zero rows. In `cases/`, `COALESCE(case_id, '') = ''` is a defect. `case_id` must be unique on `type = 'case'` hubs (`GROUP BY case_id HAVING COUNT(*) > 1` with `AND type = 'case'`).
@@ -60,41 +60,41 @@ Expect zero rows. In `cases/`, `COALESCE(case_id, '') = ''` is a defect. `case_i
 **P4 — Case hub integrity, status enum & communication link-on-ingest.** Load every case hub:
 
 ```sql
-SELECT path, case_id, status, topics FROM files
-WHERE path LIKE 'projects/<x>/cases/%'
-  AND path NOT LIKE 'projects/<x>/archive/%'
+SELECT path, case_id, status, domains FROM files
+WHERE path LIKE '<wiki_root_prefix>cases/%'
+  AND path NOT LIKE '<wiki_root_prefix>archive/%'
   AND type = 'case'
 ORDER BY case_id
 ```
 
 - `status` ∈ `draft | open | active | blocked | closed | rejected`. `case_kind` must be absent.
-- **Case → Child** (`outgoing`): for each Case, the child set `SELECT path FROM files WHERE path LIKE 'projects/<x>/cases/%' AND path NOT LIKE 'projects/<x>/archive/%' AND case_id = '<ID>' AND type != 'case'` must be a subset of `get_links(case_path, direction="outgoing")`.
-- **Child → Case** (`incoming`): each child's `topics:` or body must link the Case; verify it through the bulk `links` rows or `get_links(child, direction="outgoing")` pointing to the Case. Report P4a (outgoing) and P4b (incoming) as separate results.
-- **Communication link-on-ingest:** query `SELECT path FROM files WHERE path LIKE 'projects/<x>/sources/communication/%' AND path NOT LIKE 'projects/<x>/archive/%'`. Whenever this returns ≥ 1 row (else `not applicable`), assert via `links` / `get_links(path, direction="incoming")` that each note has ≥ 1 active incoming link with `source LIKE 'projects/<x>/cases/%'` OR `source = 'projects/<x>/+<X>.md'`.
+- **Case → Child** (`outgoing`): for each Case, the child set `SELECT path FROM files WHERE path LIKE '<wiki_root_prefix>cases/%' AND path NOT LIKE '<wiki_root_prefix>archive/%' AND case_id = '<ID>' AND type != 'case'` must be a subset of `get_links(case_path, direction="outgoing")`.
+- **Child → Case** (`incoming`): each child's `Case:` link under H1 must link the Case; verify it through the bulk `links` rows or `get_links(child, direction="outgoing")` pointing to the Case. Report P4a (outgoing) and P4b (incoming) as separate results.
+- **Communication link-on-ingest:** query `SELECT path FROM files WHERE path LIKE '<wiki_root_prefix>sources/communication/%' AND path NOT LIKE '<wiki_root_prefix>archive/%'`. Whenever this returns ≥ 1 row (else `not applicable`), assert via `links` / `get_links(path, direction="incoming")` that each note has ≥ 1 active incoming link with `source LIKE '<wiki_root_prefix>cases/%'` OR `source = '<wiki_root_prefix>+<X>.md'`.
 - `blocked` Cases name the blocker and its date in the latest Log entry.
 
-**P5 — Artifact → Epic backlinks (when `dossiers` is enabled).** For each active artifact in `cases/artifacts/` (status not `superseded`), `topics:` must include every Epic link present in its parent Case's `topics:`. Cases without Epics pass automatically. CON, EVA, and SPEC files also carry the `Case: … · Dossier: …` line directly under H1; confirm it with a small `read_note` per file.
+**P5 — Artifact → Domain backlinks (when `domains` is enabled).** For each active artifact in `cases/artifacts/` (status not `superseded`), `domains:` must include every Domain link present in its parent Case's `domains:`. Cases without Domains pass automatically. CON, EVA, and SPEC files also carry the `Case: … · Domain: …` line directly under H1; confirm it with a small `read_note` per file.
 
-**P6 — Case ↔ Epic N:M symmetry (when `dossiers` is enabled).** For each Case, the Epic wikilinks in `topics:` must equal the set of Epics whose `## Cases` section lists it (`read_note` with `heading_equals` on `Cases`, then the case must sit under exactly one of `### Active`, `### Draft`, `### Closed`). `get_links` alone is not enough: a Case cited in Epic prose passes the link check while the section stays incomplete.
+**P6 — Case ↔ Domain N:M symmetry (when `domains` is enabled).** For each Case, the Domain wikilinks in `domains:` must equal the set of Domains whose `## Cases` section lists it (`read_note` with `heading_equals` on `Cases`, then the case must sit under exactly one of `### Active`, `### Draft`, `### Closed`). `get_links` alone is not enough: a Case cited in Domain prose passes the link check while the section stays incomplete. (Legacy unmigrated vaults still using `dossiers/` and `topics:` report as known legacy until migrated.)
 
 **P7 — Gates, enums & retired keys.** One query, then compare in context:
 
 ```sql
 SELECT path, type, status, reviewed_on, superseded_by FROM files
-WHERE path LIKE 'projects/<x>/cases/%'
-  AND path NOT LIKE 'projects/<x>/archive/%'
+WHERE path LIKE '<wiki_root_prefix>cases/%'
+  AND path NOT LIKE '<wiki_root_prefix>archive/%'
   AND ((COALESCE(status, '') = 'reviewed' AND COALESCE(reviewed_on, '') = '')
     OR (COALESCE(status, '') = 'superseded' AND COALESCE(superseded_by, '') = ''))
 ```
 
-- Enums: `artifact` ∈ `draft | reviewed | final | superseded`; `extract/research/analysis/note` ∈ `current | superseded`; `dossier` ∈ `active | archived`.
+- Enums: `artifact` ∈ `draft | reviewed | final | superseded`; `extract/research/analysis/note` ∈ `current | superseded`; `domain` ∈ `active | archived`.
 - Retired product-chain keys (`requirement`, `concept`, `evaluation`, `implementation_status`, `ticket`, `origin`, `case_kind`) must be absent from migrated notes. The P2 inventory columns do not include them; check them with their own flat query:
 
   ```sql
   SELECT path FROM files
-  WHERE path LIKE 'projects/<x>/%'
-    AND path NOT LIKE 'projects/<x>/archive/%'
-    AND path NOT LIKE 'projects/<x>/backlog/%'
+  WHERE path LIKE '<wiki_root_prefix>%'
+    AND path NOT LIKE '<wiki_root_prefix>archive/%'
+    AND path NOT LIKE '<wiki_root_prefix>backlog/%'
     AND (requirement IS NOT NULL OR concept IS NOT NULL OR evaluation IS NOT NULL
       OR implementation_status IS NOT NULL OR ticket IS NOT NULL
       OR origin IS NOT NULL OR case_kind IS NOT NULL)
@@ -102,42 +102,41 @@ WHERE path LIKE 'projects/<x>/cases/%'
 
   Expect zero rows. `IS NOT NULL` works on a column no note declares (verified against GlueSQL), so this query needs no schema guard.
 
-**P8 — Zero checkboxes outside `backlog/`.** Run `query_tasks(path="projects/<x>")` and assert that no returned task path sits outside `projects/<x>/backlog/%`. Confirm the rendered `Tasks <X>.md` has zero `- [ ]` and `- [x]`. Confirm the Obsidian Tasks Global Query contains `path does not include /backlog/`. Hits inside immutable `sources/` are reported but not edited.
+**P8 — Zero checkboxes outside `backlog/` & Base views.** Run `query_tasks(path="<wiki_root_prefix>")` (omit `path` at a vault root) and assert that no returned task path sits outside `<wiki_root_prefix>backlog/%`. Verify `query_base` evaluates `Tasks <X>.base` and `Cases <X>.base` cleanly. If the project opted into the deprecated `Tasks <X>.md` digest, confirm it has zero `- [ ]` and `- [x]`. Confirm the Obsidian Tasks Global Query contains `path does not include /backlog/`. Hits inside immutable `sources/` are reported but not edited.
 
-**P9 — Backlog integrity (CLI).** From `projects/<x>`, read the JSON task list through the Backlog CLI (`backlog-use`) and check every non-archived ticket:
+**P9 — Backlog integrity (CLI).** From the project root (`<vault_root>/<wiki_root_prefix>`), read the JSON task list through the Backlog CLI (`backlog-use`) and check every non-archived ticket:
 
 - `type` ∈ `feature | enhancement | chore | bug | task`; a missing type is a defect.
 - At most one `step:*` label. A ticket in `Review` carries exactly one (`fact-review` task tickets are exempt from `step:*` requirements and do not route through the `Review` column).
 - `feature` and `enhancement` tickets have a governing artifact in the Documentation field that exists, and their description links the Case.
-- With `dossiers` enabled, `feature` and `enhancement` tickets whose parent Case belongs to an Epic dossier (`case.topics ∩ dossiers/` non-empty) resolve to an Epic milestone whose title matches that file in `dossiers/`. A milestone titled `<CASE-ID> …` is a legacy Case milestone and is a defect. Pilot Cases without an Epic dossier and `task` tickets carry no milestone.
-- Modified-file entries are project-relative paths inside `projects/<x>/` (for example `cases/artifacts/...md` or `dossiers/...md`) and exist. No absolute, `~`, or `..` paths.
+- With `domains` enabled, `feature` and `enhancement` tickets whose parent Case belongs to a Domain (`case.domains ∩ domains/` non-empty) resolve to a Domain milestone whose title matches that file in `domains/`. A milestone titled `<CASE-ID> …` is a legacy Case milestone and is a defect. Cases without a Domain and `task` tickets carry no milestone.
+- Modified-file entries are project-relative paths inside the project root (for example `cases/artifacts/...md` or `domains/...md`) and exist. No absolute, `~`, or `..` paths.
 - Documentation and References entries resolve: vault notes as `[[Wikilinks]]`, file paths only for targets outside the vault.
 - Every `Done` ticket has checked acceptance criteria; a final summary is optional.
-- Archived milestones belong only to archived Epics whose tickets are all `Done`.
-- Report the Maintenance count from the digest; a rising count signals unassigned work.
+- Archived milestones belong only to archived Domains whose tickets are all `Done`.
 
-**P10 — Check 2b: `backlog/decisions/` & empirical `cases/activities/` supersession.** This is the one check that reads `backlog/decisions/` alongside `cases/activities/` (`<wiki_root_prefix>` empty in standalone vaults):
+**P10 — Check 2b: `backlog/decisions/` & empirical `cases/activities/` supersession.** This is the one check that reads `backlog/decisions/` alongside `cases/activities/`:
 
 ```sql
 SELECT path, status FROM files
-WHERE path LIKE 'projects/<x>/backlog/decisions/%'
+WHERE path LIKE '<wiki_root_prefix>backlog/decisions/%'
   AND LOWER(COALESCE(status, '')) IN ('superseded', 'rejected', 'deprecated')
 ```
 
 ```sql
 SELECT path, status, superseded_by FROM files
-WHERE path LIKE 'projects/<x>/cases/activities/%'
-  AND path NOT LIKE 'projects/<x>/archive/%'
+WHERE path LIKE '<wiki_root_prefix>cases/activities/%'
+  AND path NOT LIKE '<wiki_root_prefix>archive/%'
   AND LOWER(COALESCE(status, '')) = 'superseded'
 ```
 
 Hand each returned hit path directly to Check 7 / the External Supersession Hook in `project-wiki/references/verify-and-lint.md`, which resolves incoming wiki links and applies its dependent-note flags. This skill runs detection on excluded subpaths; `project-wiki` owns all state updates inside `knowledge/`. Optionally cross-check decisions through the Backlog CLI (`backlog-use`).
 
-**P11 — Epic archive & closed-Case safety (Rule 10).**
-- A `status: archived` Epic with zero incoming links may move to `archive/`. An archived Epic with incoming links from any Case stays in `dossiers/`.
+**P11 — Domain archive & closed-Case safety (Rule 10).**
+- A `status: archived` Domain with zero incoming links may move to `archive/`. An archived Domain with incoming links from any Case stays in `domains/`.
 - Any item under `archive/` whose `type` is `case` or whose `status` is `closed` or `rejected` is a defect. Closed and rejected Cases never move to `archive/`. Non-archival of `sources/` (including `sources/communication/`) is enforced by `project-wiki` Hard Rule 5 and Core Check 10.
 
-**P12 — Graph & anchors.** Consume all pages of `graph_report(kind="broken_links")` and filter to `projects/<x>/`. Expect zero broken links from touched notes. `graph_report(kind="isolated_clusters")` is advisory. Archive isolation for active notes (zero links into `archive/`) is checked by `project-wiki`.
+**P12 — Graph & anchors.** Consume all pages of `graph_report(kind="broken_links")` and filter to `<wiki_root_prefix>`. Expect zero broken links from touched notes. `graph_report(kind="isolated_clusters")` is advisory (and `.base`-navigated folders `sources/` and `knowledge/masterdata/` are not orphans). Archive isolation for active notes (zero links into `archive/`) is checked by `project-wiki`.
 
 ## 4. Completion Reporting
 
