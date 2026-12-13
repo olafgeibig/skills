@@ -21,7 +21,9 @@ Unify `assets/template-case.md` across `product-project` and `dossier-project` i
   - Body starts with H1, `Domain:` / `Dossier:` backlink, and the Goal Statement (matching `description:`).
   - Core prose sections: `## Context` (scope, boundary, role in Domain/Dossier), `## Foundations` (`knowledge/` and `sources/` links including communication threads), and numbered `## Acceptance Criteria`.
   - **`## Timeline`:** Single embedded `.base` block over `cases/` (`type != "case"`, matching `file.hasLink(this.file)` or `case_id == this.case_id`) showing Artifacts & Activities sorted by `updated` DESC — replacing hand-maintained `## Log`.
-  - **`## Tasks`:** Single embedded 4-tab `.base` block over `backlog/tasks/` (matching `file.hasLink(this.file)` or `title.startsWith(this.case_id)`) with `In Progress`, `Blocked`, `To Do` (priority-ranked via `formula.prio_rank` + `ordinal`), and `Done` (sorted by `updated_date` DESC) — replacing hand-maintained `## Status` / `## Stand` and manual task lists.
+  - **`## Blocked By`:** Dedicated embedded `.base` block over `backlog/tasks/` surfacing blocked or dependency-gated tasks (`dependencies` + `file.links` Case/Links column).
+  - **`## Tasks`:** Single embedded 2-tab `.base` block over `backlog/tasks/` (matching `file.hasLink(this.file)` or `title.startsWith(this.case_id)`) with `In Progress` (`In Progress`/`Review`) and `To Do` (priority-ranked via `formula.prio_rank` + `ordinal`) — replacing hand-maintained `## Status` / `## Stand` and manual task lists without `Done` noise.
+  - **`## Completed Tasks`:** Dedicated bottom `.base` block showing only `status == "Done"` sorted by `updated_date` DESC.
   - Optional 2-line `## Outcome` added only on `closed | rejected`.
 - **5th activity type `digest` (`analysis | research | extract | digest | note`):** Added across `SKILL.md`, `assets/template-activity.md`, workflow references, and `P2`/`W2` lint checks so ongoing email threads or small activity series consolidate in one file whose `updated:` date surfaces at the top of `## Timeline`.
 
