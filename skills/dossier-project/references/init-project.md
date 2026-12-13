@@ -13,7 +13,7 @@ For these projects, until the approved combined `EKB-012 + EKB-007` migration ru
 3. **No rollout on the side:** Do **not** initialize `backlog/`, do **not** rewrite `AGENTS.md`, and do **not** render a Backlog digest over the legacy `Aufgaben <X>.md`, until the approved combined migration runs (§4.1).
 4. Dossier and case work otherwise follows `SKILL.md` and `references/case-and-dossier-workflow.md`. Read-only assessments are always allowed.
 
-## 2. Set Up a New `dossier-project` (v4.3.1)
+## 2. Set Up a New `dossier-project` (v4.6.0)
 
 Preconditions: `Containertyp: standalone` (`Projektform: vault`) or `Containertyp: embedded` (`Projektform: hybrid`, vault in a subdirectory of the workdir). **Git is required:** the standalone vault or the enclosing workdir must be an initialized Git repository with a baseline commit, and the vault must be registered in TurboVault (for `standalone`, with `.turbovault.yaml` and `write_backend: git`).
 
@@ -21,11 +21,12 @@ Preconditions: `Containertyp: standalone` (`Projektform: vault`) or `Containerty
 2. Choose a `case_prefix`: 2–5 ASCII letters, unique across the project/vault (e.g. `ERBDI`, `WHV`, `JOB`). Backlog appends `T`. Confirm the documentation language (YAML schema keys and values stay English).
 3. Create the root files at `<wiki_root_prefix>` (vault root for `standalone`/`embedded`):
    - `AGENTS.md` from `assets/project-AGENTS.md`. Declare `Projektform: vault | hybrid`, `Containertyp: standalone | embedded`, `Projekttyp: dossier-project`, `case_prefix`, `wiki_root: .`, `entry_hub: +<X>`, `exclude_subpaths: [backlog/, cases/, dossiers/]`, `dossiers: enabled`, `backlog: enabled`, the correspondence and document-review opt-ins, language, original storage per machine (if any), and the Mandatory skills `hermes-projects`, `dossier-project`, `project-wiki`, `vault-ops`, `turbovault-use`. (For `embedded`, keep the enclosing workdir's `AGENTS.md` as the workdir manual and link to the vault's `AGENTS.md` per `hermes-projects`.)
-   - `+<X>.md`: entry hub with `type: moc`. Start from the `project-wiki` MoC template and add `## Dossiers`, `## Cases` (Active, Draft, Closed), and `## Knowledge` sections.
+   - `+<X>.md`: entry hub with `type: moc`. Start from the `project-wiki` MoC template (including `## Views` linking all `.base` files) and add direct links under `## Dossiers`, `## Cases` (Active, Draft, Closed), and `## Knowledge`.
    - `Chronology <X>.md` (DE: `Chronologie <X>.md`) from `assets/template-utility.md`. Leave it hand-written and newest first; do not pre-fill it with a setup line.
-   - `Knowledge <X>.base` and `.turbovault.yaml` via `project-wiki` using the project's `wiki_root_prefix` binding (which keeps `sources/communication` out of `immutable:` for growing-thread regeneration).
+   - `Tasks <X>.base` (DE: `Aufgaben <X>.base`) and `Cases <X>.base` from `assets/template-tasks.base` and `assets/template-cases.base`.
+   - `Knowledge <X>.base`, `Sources <X>.base`, and `.turbovault.yaml` via `project-wiki` using the project's `wiki_root_prefix` binding (which keeps `sources/communication` out of `immutable:` for growing-thread regeneration).
    - `Bookmarks <X>.md` (optional) is owned by `project-wiki`.
-4. Initialize `<wiki_root_prefix>backlog/` as in `references/backlog.md` §1 (`--no-git --defaults --task-prefix <CASE_PREFIX>T --zero-padded-ids 3 --integration-mode none`). Render `Tasks <X>.md` (DE: `Aufgaben <X>.md`) with `scripts/render_tasks_digest.py` and write it with TurboVault `write_note`.
+4. Initialize `<wiki_root_prefix>backlog/` as in `references/backlog.md` §1 (`--no-git --defaults --task-prefix <CASE_PREFIX>T --zero-padded-ids 3 --integration-mode none`). `Tasks <X>.base` is the default task surface; render `Tasks <X>.md` / `Aufgaben <X>.md` via `scripts/render_tasks_digest.py` (`references/backlog.md` §6a) only if the project explicitly opts in for non-Obsidian Git-only viewers.
 5. **No empty class folders:** Do not pre-create `sources/`, `knowledge/`, `dossiers/`, `cases/`, or `archive/`. Each folder appears with its first note.
 6. Read back `AGENTS.md` and `+<X>.md`. Verify with `references/verify-and-lint.md` (Workflow Lint) and the `project-wiki` Core Wiki Lint, plus `query_base` once `knowledge/` has notes.
 
@@ -54,7 +55,7 @@ Before proposing a conversion from another project type:
 ### 4.1 `dossier-project v3.0.x → v4.1.x` (legacy projects, e.g. `whv`)
 
 1. **AGENTS.md:** Keep `Projekttyp: dossier-project`. Add `project-wiki` to `Mandatory skills`. Add `wiki_root`, `entry_hub`, `exclude_subpaths: [backlog/, cases/, dossiers/]`, and `backlog: enabled`. Keep the `hermes-projects` five-section shape; inventories nest as `###` under `## Setup`.
-2. **Backlog:** Initialize `backlog/` (§2 step 4). Create one milestone per active, open, or blocked case. Migrate open in-vault `- [ ]` tasks from `cases/*.md` into `backlog/` with `-m "<CASE-ID> <Title>"` and `--doc`, and link each task once to exactly one case. Remove the migrated checkboxes from `cases/*.md`. Replace `Aufgaben <X>.md` with the rendered digest.
+2. **Backlog:** Initialize `backlog/` (§2 step 4). Create one milestone per active, open, or blocked case. Migrate open in-vault `- [ ]` tasks from `cases/*.md` into `backlog/` with `-m "<CASE-ID> <Title>"` and `--doc`, and link each task once to exactly one case. Remove the migrated checkboxes from `cases/*.md`. Replace `Aufgaben <X>.md` with `Tasks <X>.base` / `Aufgaben <X>.base` (or opt-in rendered digest only for non-Obsidian viewers).
 3. **Sources and knowledge:** Apply `project-wiki`'s migration across `sources/`, `knowledge/`, and `Knowledge <X>.base` in the same approved change, under `project-wiki`'s rules (without duplicating wiki migration rules here).
 4. **Conformity:** Quote every YAML scalar containing `: `. Remove `dossier_id:` everywhere. Replace list-valued `cases:`, `dossier:`, and `sources:` frontmatter with scalar `case_id:` and `topics:` dossier wikilinks. Convert trailing `Quellen:` footers to `## Quellen` / `## Citations`.
 5. **Verification:** Run the Workflow Lint and the Core Wiki Lint, confirm zero newly broken links across all `graph_report` pages, and hand over for an inspection round.
@@ -77,7 +78,7 @@ Before proposing a conversion from another project type:
 | `reviewed_on:` | Kept exactly | If missing, use only a documented review event. Never use `updated:`, the migration date, or `decided_on:` in its place. |
 | Artifact `status: final` | Kept | Only when recorded acceptance supports that maturity. Otherwise list it for approval. |
 | `case_kind:`, `dossier_id:` | Removed | Retired schema fields. |
-| `Aufgaben <X>.md` (task hub) | Rendered digest | Regenerate with `scripts/render_tasks_digest.py`. |
+| `Aufgaben <X>.md` (task hub) | `Tasks <X>.base` / `Aufgaben <X>.base` | Create from `assets/template-tasks.base` (opt-in `render_tasks_digest.py` only for non-Obsidian viewers). |
 | Ambiguous mapping | Approval list | Never invent approval history. |
 
 ## 5. Knowledge Onboarding (`grill-me`)

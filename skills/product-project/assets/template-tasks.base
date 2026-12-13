@@ -1,0 +1,91 @@
+filters:
+  and:
+    - file.inFolder("{{wiki_root_prefix}}backlog/tasks")
+    - not:
+        - file.inFolder("{{wiki_root_prefix}}archive")
+properties:
+  id:
+    displayName: ID
+  title:
+    displayName: Title
+  status:
+    displayName: Status
+  priority:
+    displayName: Priority
+  type:
+    displayName: Type
+  labels:
+    displayName: Labels
+  assignee:
+    displayName: Assignee
+  due_date:
+    displayName: Due
+  milestone:
+    displayName: Milestone ID
+  ordinal:
+    displayName: Order
+  updated_date:
+    displayName: Updated
+views:
+  - type: table
+    name: "Open"
+    filters: 'status != "Done"'
+    order:
+      - id
+      - title
+      - status
+      - priority
+      - type
+      - labels
+      - assignee
+      - due_date
+      - milestone
+    sort:
+      - property: ordinal
+        direction: ASC
+  - type: table
+    name: "Human / My Tasks"
+    filters:
+      and:
+        - 'status != "Done"'
+        - 'assignee.length > 0'
+    order:
+      - id
+      - title
+      - assignee
+      - status
+      - priority
+      - due_date
+      - labels
+      - milestone
+    sort:
+      - property: due_date
+        direction: ASC
+      - property: ordinal
+        direction: ASC
+  - type: table
+    name: "Review"
+    filters: 'status == "Review"'
+    order:
+      - id
+      - title
+      - type
+      - labels
+      - priority
+      - assignee
+      - milestone
+    sort:
+      - property: ordinal
+        direction: ASC
+  - type: table
+    name: "Done"
+    filters: 'status == "Done"'
+    order:
+      - id
+      - title
+      - type
+      - milestone
+      - updated_date
+    sort:
+      - property: updated_date
+        direction: DESC

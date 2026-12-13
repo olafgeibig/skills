@@ -102,7 +102,7 @@ WHERE path LIKE 'projects/<x>/cases/%'
 
   Expect zero rows. `IS NOT NULL` works on a column no note declares (verified against GlueSQL), so this query needs no schema guard.
 
-**P8 — Zero checkboxes outside `backlog/`.** Run `query_tasks(path="projects/<x>")` and assert that no returned task path sits outside `projects/<x>/backlog/%`. Confirm the rendered `Tasks <X>.md` has zero `- [ ]` and `- [x]`. Confirm the Obsidian Tasks Global Query contains `path does not include /backlog/`. Hits inside immutable `sources/` are reported but not edited.
+**P8 — Zero checkboxes outside `backlog/` & Base views.** Run `query_tasks(path="projects/<x>")` and assert that no returned task path sits outside `projects/<x>/backlog/%`. Verify `query_base` evaluates `Tasks <X>.base` and `Cases <X>.base` cleanly. If the project opted into the deprecated `Tasks <X>.md` digest, confirm it has zero `- [ ]` and `- [x]`. Confirm the Obsidian Tasks Global Query contains `path does not include /backlog/`. Hits inside immutable `sources/` are reported but not edited.
 
 **P9 — Backlog integrity (CLI).** From `projects/<x>`, read the JSON task list through the Backlog CLI (`backlog-use`) and check every non-archived ticket:
 

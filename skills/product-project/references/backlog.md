@@ -125,9 +125,29 @@ Agent proposals and unconfirmed `task` ideas are staged as drafts, not created o
 - When a decision is later `superseded`, `rejected`, or `deprecated`, Check 2b in
   `verify-and-lint.md` hands the hit path to `project-wiki`'s External Supersession Hook.
 
-## 9. Read-Only Digest: `Tasks <X>.md` / `Aufgaben <X>.md`
+## 9. Live Task Surface: `Tasks <X>.base` (Default)
 
-Render with the bundled script from the skill directory:
+`Tasks <X>.base` (from `assets/template-tasks.base`) replaces `Tasks <X>.md` as the default task
+surface in Obsidian and TurboVault (`query_base`), querying `<wiki_root_prefix>backlog/tasks/*.md`
+YAML frontmatter directly (`id`, `title`, `status`, `priority`, `type`, `labels`, `assignee`,
+`due_date`, `milestone`, `ordinal`, `updated_date`) with zero manual re-rendering.
+
+- **Views:** `Open` (all non-`Done` tasks sorted by `ordinal`), `Human / My Tasks` (`status != "Done"`
+  and `assignee.length > 0`; projects may narrow this to a specific handle such as
+  `assignee.contains("@olaf")`), `Review` (`status == "Review"`), and `Done` (`status == "Done"`).
+- **`milestone: m-N` display trade-off:** `Backlog.md` stores opaque `milestone: m-N` IDs in task
+  frontmatter (while human-readable titles live in `backlog/milestones/`). `Tasks <X>.base`
+  therefore filters and groups primarily by `status`, `priority`, `assignee`, `due_date`, `labels`
+  (`step:*`), and `title` prefix (`<CASE-ID>`), displaying `milestone` as a secondary column.
+  Resolve human-readable milestone titles via `backlog milestone list` or `backlog browser`.
+- Link `[[Tasks <X>.base]]` (alongside `[[Cases <X>.base]]`, `[[Sources <X>.base]]`, and
+  `[[Knowledge <X>.base]]`) under `## Views` in `+<X>.md`.
+
+## 10. Opt-In Read-Only Markdown Digest: `Tasks <X>.md` / `Aufgaben <X>.md` (Deprecated)
+
+`render_tasks_digest.py` and `Tasks <X>.md` are **deprecated as the default** and retained strictly
+as an **opt-in** for non-Obsidian Git-only viewers (do not invest further in extending the script).
+When opted in, render with the bundled script from the skill directory:
 
 ```bash
 python3 "<skill_dir>/scripts/render_tasks_digest.py" \

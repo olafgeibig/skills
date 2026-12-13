@@ -1,7 +1,7 @@
 ---
 name: product-project
 description: "Use when running a product project on Cases and Backlog."
-version: "2.7.0"
+version: "2.8.0"
 author: Olaf Geibig
 license: MIT
 metadata:
@@ -32,7 +32,7 @@ Project setup and Projektform belong to `hermes-projects`; generic note mechanic
 
 - Initialize, adopt, or migrate a product project (`product-project v1.0.x` or `knowledge-project`), or onboard sparse Knowledge: `references/init-project.md`
 - Open, shape, log, block, or close a Case (`<CASE-ID>`), or author its CON, EVA, SPEC, or general artifacts: `references/case-and-product-workflow.md`
-- Shape or move tickets, Epic milestones, drafts, or decisions in `backlog/`, or refresh the `Tasks <X>.md` digest: `references/backlog.md`; run every Backlog CLI write through `backlog-use`
+- Shape or move tickets, Epic milestones, drafts, or decisions in `backlog/`, or browse via `Tasks <X>.base` (opt-in `Tasks <X>.md` digest for non-Obsidian viewers): `references/backlog.md`; run every Backlog CLI write through `backlog-use`
 - Run the Product Workflow Lint, Check 2b, or a constraint check against a Case: `references/verify-and-lint.md`
 - Source, fact, masterdata, grounding, and archive questions belong to `project-wiki`; this skill delegates them.
 
@@ -44,8 +44,8 @@ Mandatory skills in `AGENTS.md`: `hermes-projects`, `product-project`, `project-
 
 | Owner | Scope |
 |---|---|
-| `project-wiki` | `sources/` (immutable raw schema, zero `case_id:`), `knowledge/` and `Knowledge <X>.base`, 3-layer Triage → Sinks base routing, grounding, human review gate, retrieval trust grading, Core Wiki Lint, archive isolation |
-| `product-project` | `cases/` (hubs, `activities/`, `artifacts/`), `backlog/`, `Tasks <X>.md`, `Chronology <X>.md`, opt-in `dossiers/` (Epic hubs), Case link-on-ingest for `sources/communication/`, Product readiness triggers, Product Workflow Lint |
+| `project-wiki` | `sources/` (immutable raw schema, zero `case_id:`) and `Sources <X>.base`, `knowledge/` and `Knowledge <X>.base`, 3-layer Triage → Sinks base routing, grounding, human review gate, retrieval trust grading, Core Wiki Lint, archive isolation |
+| `product-project` | `cases/` (hubs, `activities/`, `artifacts/`) and `Cases <X>.base`, `backlog/` and `Tasks <X>.base` (opt-in `Tasks <X>.md`), `Chronology <X>.md`, opt-in `dossiers/` (Epic hubs), Case link-on-ingest for `sources/communication/`, Product readiness triggers, Product Workflow Lint |
 
 - `inbox/` drops follow `project-wiki`'s 3-layer **Triage → Sinks** contract: Layer-1 wiki targets are routed by `project-wiki`, Layer-2 workflow sinks (`cases/`, `dossiers/`, `backlog/`) by this skill, and Layer-3 Delta Sinks per `Project AGENTS.md`.
 - `exclude_subpaths` in `AGENTS.md` lists `backlog/` and `cases/`, plus `dossiers/` when enabled (`sources/communication/` is owned by `project-wiki` and is never excluded). Core Wiki Lint then skips those workflow paths.
@@ -55,11 +55,13 @@ Mandatory skills in `AGENTS.md`: `hermes-projects`, `product-project`, `project-
 
 ```text
 projects/<x>/
-├── +<X>.md                 entry hub (project-wiki entry_hub)
+├── +<X>.md                 entry hub (project-wiki entry_hub; ## Views links .base files; Epics linked directly)
 ├── AGENTS.md               project manual
-├── Tasks <X>.md            read-only digest rendered from backlog/ (DE: Aufgaben <X>.md)
-├── Chronology <X>.md       project milestones (DE: Chronologie <X>.md)
+├── Tasks <X>.base          live Obsidian Base over backlog/tasks/ (Open, Human / My Tasks, Review, Done)
+├── Cases <X>.base          live Obsidian Base over cases/ (Active Cases, All Cases, Artifacts, Activities)
+├── Sources <X>.base        live Obsidian Base over sources/ (project-wiki)
 ├── Knowledge <X>.base      knowledge & review views (project-wiki)
+├── Chronology <X>.md       project milestones (DE: Chronologie <X>.md)
 ├── inbox/ sources/ knowledge/ archive/        project-wiki
 ├── backlog/                Backlog.md, CLI-owned writes, prefix <CASE_PREFIX>T
 ├── dossiers/               opt-in Epic hubs (1 Epic = 1 milestone)
@@ -111,9 +113,9 @@ Rules 1–6 and 11 (epistemic review gate, citation and evidence rules, primary-
 | Ticket types, Epic milestones, step labels, `fact-review`, drafts, decisions, digest | `references/backlog.md`; commands and flags: `backlog-use` |
 | Product Workflow Lint, Check 2b, constraint checks | `references/verify-and-lint.md` |
 
-Templates live in `assets/`: `project-AGENTS.md`, `template-dossier.md` (Epic), `template-case.md`, `template-artifact.md`, `template-concept.md`, `template-evaluation.md`, `template-spec.md`, `template-activity.md`, `template-utility.md`. Communication notes live in `sources/communication/` through `project-wiki`'s raw ingest flow. Read the matching template before creating a note.
+Templates live in `assets/`: `project-AGENTS.md`, `template-dossier.md` (Epic), `template-case.md` (with per-Case `this.file` embedded Base), `template-artifact.md`, `template-concept.md`, `template-evaluation.md`, `template-spec.md`, `template-activity.md`, `template-utility.md`, `template-tasks.base`, `template-cases.base`. Communication notes live in `sources/communication/` through `project-wiki`'s raw ingest flow. Read the matching template before creating a note.
 
-Scripts live in `scripts/`: `render_tasks_digest.py` renders the digest (Epic groups, Type and Step columns). Run `python3 scripts/test_render_tasks_digest.py` after changing it.
+Scripts live in `scripts/`: `render_tasks_digest.py` is **deprecated / opt-in only** for non-Obsidian Git-only viewers (`Tasks <X>.base` is the default task surface; do not invest further in extending the script). Run `python3 scripts/test_render_tasks_digest.py` if touched.
 
 ## Validation (TurboVault First)
 
@@ -133,11 +135,12 @@ Scripts live in `scripts/`: `render_tasks_digest.py` renders the digest (Epic gr
 - Rendering the digest from `--input-json` for Epic grouping. That path has no milestone map, so every ticket lands in Maintenance; use `--backlog-dir`.
 - Storing the implementation plan in comments or a free-text section. The plan belongs in the ticket's native Implementation Plan section; progress goes into implementation notes, and comments are messages between implementor and reviewer.
 - Building a plan on unverified claims. Reproduce the ticket's symptom against the real artifacts and classify it — content defect, tool false positive, or misread output — before writing the plan; a bug description's proposed fix is a hypothesis, and rewriting valid content to silence a warning is itself a defect. Let the ACs lock the verifiable outcome, not the proposed mechanism. When the fix is an upstream upgrade, run the failing call against the staged candidate before the plan claims the ticket closes — release notes describe intent, not this vault's behavior — and keep a doc-mitigation step only when the verified fix leaves the limitation standing.
-- Leaving `Tasks <X>.md` stale after a ticket change: it never auto-refreshes. Re-render in the same change whenever a rendered column or the ticket set changed, and match the note's existing table shape — a re-render without `--include-done` silently drops an existing Completed table (`references/backlog.md` §9).
+- Leaving an opt-in `Tasks <X>.md` stale after a ticket change (only when the project opted into the deprecated Markdown digest instead of `Tasks <X>.base`): re-render in the same change and pass `--include-done` to preserve an existing Completed section (`references/backlog.md` §10).
 
 ## Verification
 
 - `AGENTS.md` read: `Projekttyp: product-project`, `Containertyp: vault`, `project-wiki` binding, `exclude_subpaths`, and the `dossiers` flag.
-- Renderer tests pass: `python3 scripts/test_render_tasks_digest.py`.
+- `query_base` evaluates `Tasks <X>.base` and `Cases <X>.base` cleanly.
+- Renderer tests pass (when opt-in script touched): `python3 scripts/test_render_tasks_digest.py`.
 - Product Workflow Lint results reported per check, with the rows returned.
-- Digest rendered with zero `- [ ]` or `- [x]`.
+- If opt-in `Tasks <X>.md` is used, digest rendered with zero `- [ ]` or `- [x]`.

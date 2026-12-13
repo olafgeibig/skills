@@ -12,11 +12,12 @@ Preconditions: `Projektform: vault`, `Containertyp: vault`, the vault is registe
 4. Bind `project-wiki` in `AGENTS.md` `## Setup`: `wiki_root: projects/<x>/`, `entry_hub: +<X>` (without `.md`), and `exclude_subpaths` (§2).
 5. Create the root files:
    - `projects/<x>/AGENTS.md` from `assets/project-AGENTS.md`.
-   - `projects/<x>/+<X>.md` from `project-wiki`'s MoC template (`type: moc`, Knowledge and Cases sections).
+   - `projects/<x>/+<X>.md` from `project-wiki`'s MoC template (`type: moc`, `## Views` linking all `.base` files, Knowledge, Cases, and direct links to Epics when enabled).
    - `projects/<x>/Chronology <X>.md` (DE: `Chronologie <X>.md`) from `assets/template-utility.md`, variant A.
-   - `projects/<x>/Knowledge <X>.base` and (for standalone Git-backed project vaults) `.turbovault.yaml` via `project-wiki` using the project's `wiki_root_prefix` binding.
+   - `projects/<x>/Tasks <X>.base` and `projects/<x>/Cases <X>.base` from `assets/template-tasks.base` and `assets/template-cases.base`.
+   - `projects/<x>/Knowledge <X>.base`, `projects/<x>/Sources <X>.base`, and (for standalone Git-backed project vaults) `.turbovault.yaml` via `project-wiki` using the project's `wiki_root_prefix` binding.
    - `projects/<x>/Bookmarks <X>.md` (optional) via `project-wiki`.
-6. Initialize `projects/<x>/backlog/` per `backlog.md` §1, then render `Tasks <X>.md` with `scripts/render_tasks_digest.py` (`backlog.md` §9) and TurboVault `write_note`.
+6. Initialize `projects/<x>/backlog/` per `backlog.md` §1. `Tasks <X>.base` is the default live task surface; render `Tasks <X>.md` via `scripts/render_tasks_digest.py` (`backlog.md` §10) only if the project explicitly opts in for non-Obsidian Git-only viewers.
 7. Create Epic hubs only when `dossiers: enabled`, from `assets/template-dossier.md`, with one milestone per Epic (`backlog.md` §3).
 8. Register the project in `projects/INDEX.md` with a routing abstract and a bumped `updated:` date, and add the reciprocal pointer in the area sub-index. An entry without a directory, or a directory without an entry, is a defect.
 9. **No empty folders.** Create `sources/`, `knowledge/`, `cases/`, `cases/activities/`, `cases/artifacts/`, `dossiers/`, and `archive/` only with their first note.
@@ -63,7 +64,7 @@ Read-only assessment first. Use a single flat inventory, then read every suspect
 5. **Migrate checkboxes to tickets.** Each open `- [ ]` in a Case or artifact becomes one ticket (`backlog.md` §2 for ticket types; the Epic milestone when `dossiers` is enabled) with the governing artifact in the Documentation field, then the checkbox line is removed and replaced by a `## Tasks` wikilink. Completed `- [x]` lines are not imported as history; confirm that the Case Log records them, and add a missing Log line only.
 6. **Create Epic hubs and milestones** when `dossiers` is enabled (§1, step 7). Map each Case to its Epic(s) through `topics:` and the Epic's `## Cases` section.
 7. **Backlog board.** Set `statuses` to `["To Do", "In Progress", "Review", "Done"]` in `backlog/config.yml`, and remove labels the project no longer uses.
-8. **Digest.** Replace `Tasks <X>.md` with the renderer output (`backlog.md` §9).
+8. **Task surface & Bases.** Create `Tasks <X>.base`, `Cases <X>.base`, and `Sources <X>.base` (linking them under `## Views` in `+<X>.md`). Replace `Tasks <X>.md` with `Tasks <X>.base`, or re-render it only when opting into the deprecated Markdown digest (`backlog.md` §10).
 9. **Knowledge-side mappings** (`sources/`, `knowledge/`, and `Knowledge <X>.base` updates) belong to `project-wiki`. Apply them in the same approved batch; do not duplicate wiki migration rules here.
 10. **Rewrite `AGENTS.md`** to the `## Setup` shape in §2, keeping the `hermes-projects` five-section layout.
 11. Show the complete approval list: ambiguous mappings, date gaps, status decisions, and removed tickets. Apply only after approval, via TurboVault `move_note` and targeted frontmatter edits. Read back every migrated target to check status, dates, provenance, and links. Remove `cases/product/` only when it is empty.
@@ -80,7 +81,7 @@ Read-only assessment first. Use a single flat inventory, then read every suspect
 5. **Labels.** The Product Flow uses only `step:*` labels, the skill-owned `fact-review` label, and the project's registered workstream labels. Dossier-specific context labels (`@waiting`, `@check`, `@phone`, location tags) are not part of this flow. Keep one only when the project declares it in `AGENTS.md`, and put the rest on the approval list.
 6. **Modules.** `correspondence` and `document-review` belong to `dossier-project`. Any legacy communication notes move into `sources/communication/` through `project-wiki` (zero `case_id:`) with immediate Case link-on-ingest.
 7. **Case status.** `done` → `closed` (if still present); `case_kind:` removed.
-8. **Digest and Chronology.** Replace `Tasks <X>.md` with the product renderer output; keep `Chronology <X>.md` as is.
+8. **Task surface, Bases & Chronology.** Create `Tasks <X>.base`, `Cases <X>.base`, and `Sources <X>.base` (linked under `## Views` in `+<X>.md`); retire `Tasks <X>.md` unless opted in for non-Obsidian viewers; keep `Chronology <X>.md` as is.
 9. Run the Product Workflow Lint and `project-wiki` Core Wiki Lint, then compare broken-link pairs against the baseline and hand over for inspection.
 
 ## 6. Knowledge Onboarding (`grill-me`)

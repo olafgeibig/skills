@@ -45,7 +45,39 @@ topics:
 
 ## Deliverables
 
-<!-- Links to cases/artifacts/ (CON, EVA, SPEC, general artifacts) and to knowledge/facts/ promoted from this Case. -->
+<!-- Links to cases/artifacts/ (CON, EVA, SPEC, general artifacts) and to knowledge/facts/ promoted from this Case.
+     The embedded Base block dynamically lists child artifacts and activities linked to this Case via `this.file`. -->
+
+```base
+filters:
+  and:
+    - file.inFolder("{{wiki_root_prefix}}cases")
+    - file.hasLink(this.file)
+    - 'type != "case"'
+properties:
+  type:
+    displayName: Type
+  status:
+    displayName: Status
+  description:
+    displayName: Description
+  updated:
+    displayName: Updated
+views:
+  - type: table
+    name: "Case Files"
+    order:
+      - file.name
+      - type
+      - status
+      - description
+      - updated
+    sort:
+      - property: type
+        direction: ASC
+      - property: updated
+        direction: DESC
+```
 
 ## Tasks
 

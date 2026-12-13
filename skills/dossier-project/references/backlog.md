@@ -71,9 +71,17 @@ Run `backlog` from the project root (`<vault_root>/<wiki_root_prefix>` — the v
 5. **Review-Escalation Hook reception:** When `project-wiki` emits a Review-Escalation Hook payload, bundle the flagged paths into **one** open unmilestoned ticket without `--type` using `-l fact-review` and `--ref` (reusing an existing open `fact-review` ticket).
 6. **Dossier boundary:** Source-critical analyses and external deliverables (legal or financial checks, authority letters, contract reviews) stay in `cases/activities/` and `cases/artifacts/`, not in `backlog/docs/`.
 
-## 6. Read-Only Digest: `Tasks <X>.md` / `Aufgaben <X>.md`
+## 6. Live Task Surface: `Tasks <X>.base` (Default)
 
-The digest is a Case-grouped, read-only table in the project root, so open work is visible in Obsidian and on mobile.
+`Tasks <X>.base` (DE: `Aufgaben <X>.base`, from `assets/template-tasks.base`) replaces `Tasks <X>.md` as the default task surface in Obsidian and TurboVault (`query_base`), querying `<wiki_root_prefix>backlog/tasks/*.md` YAML frontmatter directly (`id`, `title`, `status`, `priority`, `labels`, `assignee`, `due_date`, `milestone`, `ordinal`, `updated_date`) with zero manual re-rendering.
+
+- **Views:** `Priority / Due Soon` (`status != "Done"` and `priority == "high"` or `due_date != ""`, sorted by `due_date ASC`, `priority ASC`, `ordinal ASC`), `All Open` (`status != "Done"`), and `Done` (`status == "Done"`).
+- **`milestone: m-N` display trade-off:** `Backlog.md` stores opaque `milestone: m-N` IDs in task frontmatter (while human-readable `<CASE-ID> <Title>` strings live in `backlog/milestones/`). `Tasks <X>.base` therefore sorts and filters primarily by `priority`, `due_date`, `status`, `labels`, `assignee`, and `title`, displaying `milestone` as a secondary column. Resolve human-readable milestone titles via `backlog milestone list` or `backlog browser`.
+- Link `[[Tasks <X>.base]]` (alongside `[[Cases <X>.base]]`, `[[Sources <X>.base]]`, and `[[Knowledge <X>.base]]`) under `## Views` in `+<X>.md`.
+
+### 6a. Opt-In Read-Only Markdown Digest: `Tasks <X>.md` / `Aufgaben <X>.md` (Deprecated)
+
+`render_tasks_digest.py` and `Tasks <X>.md` are **deprecated as the default** and retained strictly as an **opt-in** for non-Obsidian Git-only viewers. When opted in:
 
 1. Render with the bundled deterministic script (`scripts/render_tasks_digest.py`, relative to this skill directory):
    ```bash

@@ -48,7 +48,39 @@ Dossier: [[{{Dossier}}]]
 
 ## Deliverables
 
-<!-- Links to cases/artifacts/ and to knowledge/facts/ notes produced by this case. -->
+<!-- Links to cases/artifacts/ and to knowledge/facts/ notes produced by this case.
+     The embedded Base block dynamically lists child artifacts and activities linked to this Case via `this.file`. -->
+
+```base
+filters:
+  and:
+    - file.inFolder("{{wiki_root_prefix}}cases")
+    - file.hasLink(this.file)
+    - 'type != "case"'
+properties:
+  type:
+    displayName: Type
+  status:
+    displayName: Status
+  description:
+    displayName: Description
+  updated:
+    displayName: Updated
+views:
+  - type: table
+    name: "Case Files"
+    order:
+      - file.name
+      - type
+      - status
+      - description
+      - updated
+    sort:
+      - property: type
+        direction: ASC
+      - property: updated
+        direction: DESC
+```
 
 ## Goal & Acceptance Criteria
 
@@ -63,4 +95,4 @@ Dossier: [[{{Dossier}}]]
 
 ## Tasks
 
-<!-- Link the case milestone or the rendered digest, e.g. [[Aufgaben {{Projekt}}]]. No task copies, no checkboxes. -->
+<!-- Link the case milestone or the Tasks Base, e.g. [[Tasks {{Project}}.base]] (DE: [[Aufgaben {{Projekt}}.base]]). No task copies, no checkboxes. -->

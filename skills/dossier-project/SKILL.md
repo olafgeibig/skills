@@ -1,7 +1,7 @@
 ---
 name: dossier-project
 description: "Use when running a dossier-project on dossiers and cases."
-version: "4.5.0"
+version: "4.6.0"
 author: Olaf Geibig
 license: MIT
 metadata:
@@ -32,7 +32,7 @@ Project setup and Projektform belong to `hermes-projects`; generic note mechanic
 - Set up a dossier-project, adopt a `flat` project, assess a migration, or onboard Knowledge via `grill-me`
 - Maintain dossiers, or open, log, promote mid-case, block, close, or reopen a case (`<CASE-ID>`)
 - File `.eml` or letter correspondence, draft letters, or review a counterparty document
-- Open, update, or close backlog work for a case, or refresh the `Tasks <X>.md` digest
+- Open, update, or close backlog work for a case, or browse via `Tasks <X>.base` (opt-in `Tasks <X>.md` digest for non-Obsidian viewers)
 - Run the Dossier Workflow Lint; Core Wiki Lint and grounding belong to `project-wiki`
 - Work in a legacy `v3.0.x` project (see the Legacy v3.0.x Guard)
 
@@ -40,7 +40,7 @@ Not for software delivery (`product-project`), standalone deliverables (`authori
 
 ## Companion Skill: project-wiki
 
-`project-wiki` is required under `Mandatory skills`. It owns `inbox/` wiki targets, `sources/` (immutable raw schema, zero `case_id:`), `knowledge/` (and `Knowledge <X>.base`), archive isolation, grounding and review gating, retrieval trust grading, and Core Wiki Lint. This skill never applies its own rules to those folders.
+`project-wiki` is required under `Mandatory skills`. It owns `inbox/` wiki targets, `sources/` (immutable raw schema, zero `case_id:`, and `Sources <X>.base`), `knowledge/` (and `Knowledge <X>.base`), archive isolation, grounding and review gating, retrieval trust grading, and Core Wiki Lint. This skill never applies its own rules to those folders.
 
 `AGENTS.md` binds the companion under `## Setup`:
 
@@ -55,11 +55,13 @@ Use the vault root for `standalone` and `embedded`; `projects/<x>/` is a legacy 
 
 ```text
 <vault_root>/
-├── +<X>.md                 # type: moc — entry hub (Dossiers, Knowledge, Cases)
+├── +<X>.md                 # type: moc — entry hub (## Views links .base files; Dossiers, Knowledge, Cases)
 ├── AGENTS.md               # project manual (Projekttyp, bindings, Mandatory skills)
-├── Tasks <X>.md            # type: utility — rendered digest, zero checkboxes (DE: Aufgaben <X>.md)
-├── Chronology <X>.md       # type: utility — project milestones (DE: Chronologie <X>.md)
+├── Tasks <X>.base          # live Obsidian Base over backlog/tasks/ (Priority / Due Soon, All Open, Done)
+├── Cases <X>.base          # live Obsidian Base over cases/ (Active Cases, All Cases, Artifacts, Activities)
+├── Sources <X>.base        # project-wiki — raw source views
 ├── Knowledge <X>.base      # project-wiki — knowledge & review views
+├── Chronology <X>.md       # type: utility — project milestones (DE: Chronologie <X>.md)
 ├── inbox/                  # unclassified drops (3-layer Triage -> Sinks)
 ├── sources/                # project-wiki (immutable raw notes, zero case_id)
 ├── knowledge/              # project-wiki (facts, claims, masterdata)
@@ -85,7 +87,7 @@ All managed notes carry `description`, `type`, `updated`, `tags` (`project/<x>`)
 - `case_id:` is the only identifier of a case. `dossier_id:` never exists. `case_id:` is absent in `dossiers/` and `sources/` (including `sources/communication/`).
 - Case ↔ Dossier is N:M: `topics:` on the case ↔ `## Cases` / `## Fälle` on the dossier.
 - Never embed `Draft`, `Entwurf`, `WIP`, or `Final` in `cases/artifacts/` filenames.
-- Templates live in `assets/`: `template-dossier`, `template-case`, `template-activity`, `template-artifact`, `template-utility`. Communication notes are ingested into `sources/communication/` through `project-wiki`, with immediate Case link-on-ingest.
+- Templates live in `assets/`: `template-dossier`, `template-case` (with per-Case `this.file` embedded Base), `template-activity`, `template-artifact`, `template-utility`, `template-tasks.base`, `template-cases.base`. `scripts/render_tasks_digest.py` is deprecated / opt-in only for non-Obsidian Git-only viewers (`Tasks <X>.base` is the default). Communication notes are ingested into `sources/communication/` through `project-wiki`, with immediate Case link-on-ingest.
 
 ## Hard Rules
 
@@ -114,7 +116,7 @@ Applies to any project whose `AGENTS.md` declares `dossier-project (v3.0.0)` (or
 |---|---|
 | Set up, adopt, legacy guard, migrations, `grill-me` onboarding | `references/init-project.md` |
 | Maintain dossiers and cases, log activities, `Promote to KB`, close or reopen | `references/case-and-dossier-workflow.md` |
-| Initialize and operate `backlog/`, milestones, labels, `backlog/decisions/`, digest | `references/backlog.md` |
+| Initialize and operate `backlog/`, milestones, labels, `backlog/decisions/`, `Tasks <X>.base` (opt-in digest) | `references/backlog.md` |
 | Draft letters, verify authority channels, Case link-on-ingest & thread distillation (generic `.eml` ingest belongs to `project-wiki`) | `references/correspondence.md` |
 | Review a counterparty document and produce a clarification list | `references/document-review.md` |
 | Dossier Workflow Lint, Check 2b, constraint checks | `references/verify-and-lint.md` |
@@ -148,4 +150,5 @@ Applies to any project whose `AGENTS.md` declares `dossier-project (v3.0.0)` (or
 - `AGENTS.md` read: `Projekttyp: dossier-project`, `Containertyp: standalone | embedded`, Git repository verified, the `project-wiki` bindings (without `sources/communication/` in `exclude_subpaths`), `case_prefix`, language, and opt-ins.
 - `dossiers/` and `sources/` (including `sources/communication/`) carry zero `case_id:`. Zero `dossier_id:` anywhere. Every active `sources/communication/` note has ≥1 active incoming link from `cases/` or `+<X>.md` (`W4`).
 - Dossier Workflow Lint passes, or each failure is named with its scope. Legacy exceptions are listed separately.
-- Script tests pass: `python3 scripts/test_render_tasks_digest.py` (and `project-wiki`'s `test_eml_to_md.py` when `.eml` ingest is touched).
+- `query_base` evaluates `Tasks <X>.base` and `Cases <X>.base` cleanly.
+- Script tests pass (when opt-in digest script touched): `python3 scripts/test_render_tasks_digest.py` (and `project-wiki`'s `test_eml_to_md.py` when `.eml` ingest is touched).

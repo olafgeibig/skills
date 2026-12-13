@@ -84,10 +84,10 @@ Report the outgoing check, the incoming check, the N:M check, and the communicat
   ```
   Hand each hit path from either query directly to `project-wiki`'s Check 7 / External Supersession Hook, which resolves incoming wiki links and applies its dependent-note flags. This skill runs detection on excluded subpaths; `project-wiki` owns all state updates inside `knowledge/`.
 
-### W6 — Checkbox sweep & backlog boundary
+### W6 — Checkbox sweep, Base views & backlog boundary
 1. Run `query_tasks(path="<wiki_root_prefix>")` (omit `path` at a vault root) and page through all results. Every returned task path must sit under `<wiki_root_prefix>backlog/`. Any hit elsewhere is a **failure**, except a legacy exception (below).
 2. Confirm that the Obsidian Tasks Global Query includes `path does not include /backlog/`. This is a configuration check, reported as **not run** unless verified.
-3. Confirm that `Tasks <X>.md` (or `Aufgaben <X>.md`) is a rendered digest with zero `- [ ]` and that `Chronologie <X>.md` holds no tasks.
+3. Verify `query_base` evaluates `Tasks <X>.base` (DE: `Aufgaben <X>.base`) and `Cases <X>.base` cleanly, and confirm `Chronologie <X>.md` holds no tasks. If the project opted into the deprecated `Tasks <X>.md` / `Aufgaben <X>.md` digest, confirm it has zero `- [ ]`.
 
 ### W7 — Archive boundary for the workflow layer
 - `closed` and `rejected` cases are **not** under `archive/`: `SELECT path FROM files WHERE path LIKE '<wiki_root_prefix>archive/%' AND type = 'case'` → 0 rows.

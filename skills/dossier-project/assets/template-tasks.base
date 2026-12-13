@@ -1,0 +1,81 @@
+filters:
+  and:
+    - file.inFolder("{{wiki_root_prefix}}backlog/tasks")
+    - not:
+        - file.inFolder("{{wiki_root_prefix}}archive")
+properties:
+  id:
+    displayName: ID
+  title:
+    displayName: Title
+  status:
+    displayName: Status
+  priority:
+    displayName: Priority
+  labels:
+    displayName: Labels
+  assignee:
+    displayName: Assignee
+  due_date:
+    displayName: Due
+  milestone:
+    displayName: Milestone ID
+  ordinal:
+    displayName: Order
+  updated_date:
+    displayName: Updated
+views:
+  - type: table
+    name: "Priority / Due Soon"
+    filters:
+      and:
+        - 'status != "Done"'
+        - or:
+            - 'priority == "high"'
+            - 'due_date != ""'
+    order:
+      - id
+      - title
+      - priority
+      - due_date
+      - status
+      - labels
+      - assignee
+      - milestone
+    sort:
+      - property: due_date
+        direction: ASC
+      - property: priority
+        direction: ASC
+      - property: ordinal
+        direction: ASC
+  - type: table
+    name: "All Open"
+    filters: 'status != "Done"'
+    order:
+      - id
+      - title
+      - status
+      - priority
+      - due_date
+      - labels
+      - assignee
+      - milestone
+    sort:
+      - property: priority
+        direction: ASC
+      - property: due_date
+        direction: ASC
+      - property: ordinal
+        direction: ASC
+  - type: table
+    name: "Done"
+    filters: 'status == "Done"'
+    order:
+      - id
+      - title
+      - milestone
+      - updated_date
+    sort:
+      - property: updated_date
+        direction: DESC

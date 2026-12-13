@@ -1,7 +1,7 @@
 ---
 name: project-wiki
 description: "Use when curating vault sources, claims, and facts."
-version: "3.2.0"
+version: "3.3.0"
 author: Olaf Geibig
 license: MIT
 metadata:
@@ -75,7 +75,7 @@ Rules:
   With an empty prefix this renders as `LIKE '%'` and `NOT LIKE 'archive/%'`. Narrower queries whose first `LIKE` already starts with `<wiki_root_prefix>` keep the `archive/` and `<subpath>` lines.
 - **Exception:** Check 12 (`graph_report`) and Check 13 (`HeadingRef`, basename clashes) use `<wiki_root_prefix>%` minus `<wiki_root_prefix>archive/%` **without** the `exclude_subpaths` lines.
 - **Vault-root caveat:** with an empty prefix the scope covers the entire vault. Put `wiki/` (owned by `vault-wiki`) and every other non-wiki area into `exclude_subpaths`.
-- **Obsidian Base:** `template-knowledge.base` renders `file.inFolder("<wiki_root_prefix>knowledge")` and `not file.inFolder("<wiki_root_prefix>archive")`, and `template-fact.md` renders `file.inFolder("<wiki_root_prefix>knowledge/claims")`. With an empty prefix: `file.inFolder("knowledge")` / `file.inFolder("knowledge/claims")`, no leading slash.
+- **Obsidian Bases:** `template-knowledge.base` renders `file.inFolder("<wiki_root_prefix>knowledge")` and `not file.inFolder("<wiki_root_prefix>archive")`, `template-sources.base` renders `file.inFolder("<wiki_root_prefix>sources")` and `not file.inFolder("<wiki_root_prefix>archive")`, and `template-fact.md` renders `file.inFolder("<wiki_root_prefix>knowledge/claims")`. With an empty prefix: `file.inFolder("knowledge")` / `file.inFolder("sources")` / `file.inFolder("knowledge/claims")`, no leading slash.
 - `LIKE` treats `_` as a wildcard. Avoid underscores in `wiki_root`, or the prefix matches neighbouring folders.
 
 ## Folder, Type, and Status Matrix
@@ -94,8 +94,9 @@ Paths are relative to `<wiki_root_prefix>`. All four `sources/` subfolders and `
 | `knowledge/masterdata/` | `masterdata` | none | `class:` = `contact \| asset \| system \| schedule \| glossary`; zero `sources:` |
 | root `Bookmarks <X>.md` | `bookmarks` | none | Curated external links |
 | root `Knowledge <X>.base` | Obsidian Base | — | Review Queue, Claims, Weak Claims, Facts, Masterdata views |
+| root `Sources <X>.base` | Obsidian Base | — | All Sources, Documents, Communication, Online, Braindumps, Incomplete views |
 | `archive/` | as retired | as retired | Tag `archived`; excluded from normal retrieval |
-| root `<entry_hub>` | `moc` | — | Entry hub linking parent `facts/` and `masterdata/` (never individual `claims/`) |
+| root `<entry_hub>` | `moc` | — | Entry hub with `## Views` (linking `.base` files) plus parent `facts/` and `masterdata/` (never individual `claims/`) |
 
 Common to all wiki notes: `description`, `type`, `updated`, `tags: [project/<x>]`, and `topics: ["[[<entry_hub>]]"]`. `topics:` links MoCs, never tags.
 
@@ -163,7 +164,7 @@ These four hooks are the only exchange points between `project-wiki` and the hos
 | Transition phase (`status: deprecated`), archive retired notes, reverse fan-out | `references/archive-and-revise.md` |
 | Grounding (`mode: grounding`), Spot-Check Briefing, Core Wiki Lint (Checks 1–14), `validate_vault` / `okf_validate`, retrieval trust | `references/verify-and-lint.md` |
 
-Templates live in `assets/`: `template-claim.md`, `template-fact.md`, `template-knowledge.base`, `template-masterdata.md`, `template-moc.md`, `template-raw.md`, `template-turbovault.yaml`. Placeholders: `{{entry_hub}}`, `{{wiki_root_prefix}}`, `{{parent_index}}`, `{{Project}}`, `{{x}}`, `{{YYYY-MM-DD}}`.
+Templates live in `assets/`: `template-claim.md`, `template-fact.md`, `template-knowledge.base`, `template-sources.base`, `template-masterdata.md`, `template-moc.md`, `template-raw.md`, `template-turbovault.yaml`. Placeholders: `{{entry_hub}}`, `{{wiki_root_prefix}}`, `{{parent_index}}`, `{{Project}}`, `{{x}}`, `{{YYYY-MM-DD}}`.
 
 Scripts live in `scripts/`: `eml_to_md.py` (`python3 scripts/test_eml_to_md.py`).
 

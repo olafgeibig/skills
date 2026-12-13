@@ -1,0 +1,101 @@
+filters:
+  and:
+    - file.inFolder("{{wiki_root_prefix}}sources")
+    - not:
+        - file.inFolder("{{wiki_root_prefix}}archive")
+    - 'type == "raw"'
+properties:
+  raw_type:
+    displayName: Type
+  source_kind:
+    displayName: Kind
+  source_date:
+    displayName: Source Date
+  retrieved:
+    displayName: Retrieved
+  conversion_status:
+    displayName: Conversion
+  description:
+    displayName: Description
+  updated:
+    displayName: Updated
+views:
+  - type: table
+    name: "All Sources"
+    order:
+      - file.name
+      - raw_type
+      - source_kind
+      - source_date
+      - retrieved
+      - conversion_status
+      - description
+      - updated
+    sort:
+      - property: updated
+        direction: DESC
+  - type: table
+    name: "Documents"
+    filters: 'raw_type == "document"'
+    order:
+      - file.name
+      - source_kind
+      - source_date
+      - conversion_status
+      - description
+      - updated
+    sort:
+      - property: source_date
+        direction: DESC
+  - type: table
+    name: "Communication"
+    filters: 'raw_type == "communication"'
+    order:
+      - file.name
+      - source_kind
+      - source_date
+      - conversion_status
+      - description
+      - updated
+    sort:
+      - property: source_date
+        direction: DESC
+  - type: table
+    name: "Online"
+    filters: 'raw_type == "online"'
+    order:
+      - file.name
+      - source_kind
+      - retrieved
+      - source_date
+      - conversion_status
+      - description
+    sort:
+      - property: retrieved
+        direction: DESC
+  - type: table
+    name: "Braindumps"
+    filters: 'raw_type == "braindump"'
+    order:
+      - file.name
+      - source_kind
+      - source_date
+      - conversion_status
+      - description
+      - updated
+    sort:
+      - property: source_date
+        direction: DESC
+  - type: table
+    name: "Incomplete"
+    filters: 'conversion_status == "incomplete"'
+    order:
+      - file.name
+      - raw_type
+      - source_date
+      - retrieved
+      - description
+      - updated
+    sort:
+      - property: updated
+        direction: DESC
