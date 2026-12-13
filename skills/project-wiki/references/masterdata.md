@@ -119,8 +119,8 @@ Then confirm zero checkboxes in `knowledge/masterdata/` through the Check 8 swee
 ## Pitfalls
 
 - Recording a one-off notice's fee or reference number as master data. Event figures belong in the host record.
-- Copying a lookup value into prose instead of linking `[[Masterdata Note]]` (and its heading).
-- Letting one note grow past a dozen `##` groups instead of splitting into a second note of the same class.
+- Copying a lookup value into prose instead of linking `[[<Entity>]]`.
+- Grouping unrelated entities into domain mega-files (`Behoerden.md`, `Finanzen.md`) or letting a compact `system`/`glossary` register grow past ~15 rows instead of splitting into atomic `knowledge/masterdata/<Entity>.md` notes.
 - Treating `class:` as a `type:` (`type: contact` is invalid).
 - Writing phone numbers, e-mail addresses, or URL handles as `[[…]]` wikilinks. A wikilink registers as a link target and shows up as a broken link in `graph_report`. Write handles as plain text or `[text](url)`.
 - Recording names or handles as they appear in OCR or contract text. First-party signature blocks and live correspondence are authoritative. Keep the confirmed form in masterdata and note the variant in the note that analyzes the document.

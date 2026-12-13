@@ -1,6 +1,6 @@
 # Vault-Hosted `Backlog.md` Workflow — Dossier Flow (`<wiki_root_prefix>backlog/`)
 
-Use this reference whenever initializing, querying, editing, linking, or rendering operative tasks, docs, or decisions in `<wiki_root_prefix>backlog/`. Milestones here are **Case** milestones (1 Case = 1 milestone). Product Flow (`--type`, Dossier milestones, `step:*` labels) belongs to `product-project`; do not mix the two models.
+Use this reference whenever initializing, querying, editing, linking, or rendering operative tasks, docs, or decisions in `<wiki_root_prefix>backlog/`. Milestones here are **Case** milestones (1 Case = 1 milestone). Product Flow (`--type`, Domain milestones, `step:*` labels) belongs to `product-project`; do not mix the two models.
 
 ## 1. Placement & Initialization
 

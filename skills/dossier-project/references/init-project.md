@@ -4,7 +4,7 @@ Use this reference to set up a new `dossier-project` at a standalone or embedded
 
 ## 1. Legacy v3.0.x Guard (normative, SPEC F-01)
 
-**Scope:** Any project whose `AGENTS.md` declares `dossier-project (v3.0.0)` (or another `v3.0.x`) **without** `backlog: enabled` and **without** `project-wiki` under `Mandatory skills`. Today this is the standalone Git vault `whv` (`~/vaults/whv`, `Containertyp: standalone`, formerly `akademeia/projects/whv/`).
+**Scope:** Any project whose `AGENTS.md` declares `dossier-project (v3.0.0)` (or another `v3.0.x`) **without** `backlog: enabled` and **without** `project-wiki` under `Mandatory skills`.
 
 For these projects, until the approved combined `EKB-012 + EKB-007` migration runs:
 

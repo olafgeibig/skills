@@ -18,7 +18,7 @@ All SQL below uses the Core scope predicate from `SKILL.md` (Binding Contract), 
 | Layer | Owner | Sinks | Governance |
 |---|---|---|---|
 | **1. Base Sinks** | `project-wiki` | `sources/{documents,communication,online,braindumps}/`, `knowledge/{facts,claims,masterdata}/`, `Bookmarks <X>.md` | Always active wherever `project-wiki` is bound; zero `cases/` or `backlog/` assumptions |
-| **2. Workflow Sinks** | Host `Projektskill` (`dossier-project`, `product-project`, `cs-project`) via Inbox Delegation Hook | Case hubs, `cases/activities/`, `cases/artifacts/`, `dossiers/`, `backlog/` (or host-specific KB sinks) | Selected by the host skill when `inbox/` or `sources/` yields case-, deliverable-, or task-bound material |
+| **2. Workflow Sinks** | Host `Projektskill` (`dossier-project`, `product-project`, `cs-project`) via Inbox Delegation Hook | Case hubs, `cases/activities/`, `cases/artifacts/`, `dossiers/`, `domains/`, `backlog/` (or host-specific KB sinks) | Selected by the host skill when `inbox/` or `sources/` yields case-, deliverable-, or task-bound material |
 | **3. Project Delta Sinks** | `Project AGENTS.md` (overflow → `conventions.md`) | Project-local structured targets (for example invoice/bank reconciliation ledgers or registers) | Declared concisely as `Input → Zielablage → Regel/Skript`; originals stay immutable in `sources/` |
 
 ### Layer-1 Base Sink Routing
@@ -26,7 +26,7 @@ All SQL below uses the Core scope predicate from `SKILL.md` (Binding Contract), 
 | Input kind | Destination | Rule |
 |---|---|---|
 | Pure external pointer or bookmark | `Bookmarks <X>.md` | Append the link; remove the inbox item |
-| Stable lookup data (contact, asset, system, schedule, glossary) | `knowledge/masterdata/` | `type: masterdata` with `class:`; no `status:` (`references/masterdata.md`); explicit user instruction only |
+| Stable lookup data (contact, asset, system, schedule, glossary) | `knowledge/masterdata/` | `type: masterdata` with `class:`, OKF `status:` (`draft \| stable \| deprecated`), `review_state:` (`unverified \| reviewed \| stale`), `reviewed_on:` — zero `evidence_quality:` (`references/masterdata.md`); user-entered enters `stable`/`reviewed`, agent-proposed enters `draft`/`unverified` |
 | Record document (contract, notice, invoice, appraisal, report, deed) | `sources/documents/` | `type: raw`, `raw_type: document`, `YYYYMMDD <Title>.md` |
 | Correspondence, call/meeting transcript, chat, fax | `sources/communication/` | `type: raw`, `raw_type: communication`, `YYYYMMDD <Title>.md`; zero `case_id:` (host links immediately from Case) |
 | Web article, online doc, repo, paper, API output | `sources/online/` | `type: raw`, `raw_type: online`, `<Title> YYYYMMDD.md`; `retrieved:` required |
@@ -45,11 +45,19 @@ All SQL below uses the Core scope predicate from `SKILL.md` (Binding Contract), 
 
 ### Reclassifying a Note
 
-1. Update `type:`, `raw_type:`/`status:`/`review_state:`, `fact:` (for claims), headings, and `topics:` in the same visit. Quote any YAML scalar containing `: `.
+1. Update `type:`, `raw_type:`/`status:`/`review_state:`, `fact:` (for claims), headings, and `tags:` (plus `topics:` in legacy shared vaults) in the same visit. Quote any YAML scalar containing `: `.
 2. Move with TurboVault `move_note`, renaming if the target folder's naming rule differs (`YYYYMMDD <Title>.md` for `sources/{documents,communication,braindumps}/`, `<Title> YYYYMMDD.md` for `sources/online/`, `<CLM-ID> <Short Claim Title>.md` for `knowledge/claims/`).
 3. Repair `HeadingRef` links and raw-text references to the old basename. Notify the host through the Reverse Fan-Out Hook if host notes link to it. Then run Core Wiki Lint (Checks 1–14) and `graph_report(kind="broken_links")`.
 
 ## 2. Step 1 — Ingest Raw (`sources/`)
+
+### The Inbox Handover (Capture Skill → `sources/documents/`)
+
+The source schema is owned by `project-wiki` and nowhere else. A project skill may define its own note classes (`case`, `dossier`, `domain`, `activity`), but the frontmatter of anything under `sources/` — and of the inbox note that becomes a source — comes from `SKILL.md`'s Folder Matrix; a capture skill (`document-intake`) fills those fields and never invents new ones.
+
+What a capture note carries in `inbox/`: `description`, `source`, `sha256`, `source_date` (the document's own date, never the scan date), optional `source_kind` (free lowercase genre hint: `letter`, `invoice`, `certificate`, `bescheid`), optional `scan_issues` (short strings describing capture defects — never empty; absence asserts a clean capture), and stage-1-only `suggested_cases` (a proposal, dropped at ingest). No `created:`, no `document_type:`.
+
+At ingest, `project-wiki` owns the transformation: `type: raw`, `raw_type:` by sink, `conversion_status:`, `source_date:` kept, `scan_issues:` carried over verbatim, `suggested_cases:` dropped, and the body left exactly as captured (no scan provenance or capture narrative). A `case_id:`/`cases:` binding is never written onto the raw note — the host Case cites it from its own `## Log` / `## Stand`.
 
 All four `sources/` subfolders (`documents/`, `communication/`, `online/`, `braindumps/`) are **lazy** (created only with their first note) and share one uniform schema:
 

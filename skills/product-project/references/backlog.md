@@ -93,7 +93,7 @@ stem exactly.
 | Final summary | Optional completion note | Use for substantive closures; not a gate for `Done`. |
 
 Reopen a closed criterion only when its scope or evidence changes. Substantive tickets link
-their Case through the milestone (Epic) or a reference, and link the Case body with
+their Case through the milestone (Domain) or a reference, and link the Case body with
 `[[<CASE-ID> <Title>]]` in the description.
 
 ## 6. Drafts for Unreviewed Proposals
@@ -135,7 +135,7 @@ YAML frontmatter directly (`id`, `title`, `status`, `priority`, `type`, `labels`
 
 - **Views:** `Open` (all non-`Done` tasks sorted by `ordinal`), `Human / My Tasks` (`status != "Done"`
   and `assignee.length > 0`; projects may narrow this to a specific handle such as
-  `assignee.contains("@olaf")`), `Review` (`status == "Review"`), and `Done` (`status == "Done"`).
+  `assignee.contains("@<handle>")`), `Review` (`status == "Review"`), and `Done` (`status == "Done"`).
 - **`milestone: m-N` display trade-off:** `Backlog.md` stores opaque `milestone: m-N` IDs in task
   frontmatter (while human-readable titles live in `backlog/milestones/`). `Tasks <X>.base`
   therefore filters and groups primarily by `status`, `priority`, `assignee`, `due_date`, `labels`

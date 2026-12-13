@@ -103,7 +103,7 @@ Rules 1–6 and 11 (calibrated review gate, topic-first current state, citations
 
 ## Legacy v3.0.x Guard (normative)
 
-Applies to any project whose `AGENTS.md` declares `dossier-project (v3.0.0)` (or another `v3.0.x`) **without** `backlog: enabled` and **without** `project-wiki` under `Mandatory skills`. Today this is the standalone Git vault `whv` (`~/vaults/whv`, `Containertyp: standalone`, formerly `akademeia/projects/whv/`). For such a project, until the approved combined `EKB-012 + EKB-007` migration runs:
+Applies to any project whose `AGENTS.md` declares `dossier-project (v3.0.0)` (or another `v3.0.x`) **without** `backlog: enabled` and **without** `project-wiki` under `Mandatory skills`. For such a project, until an approved migration to the current standalone/embedded + `project-wiki` baseline runs:
 
 1. Load `project-wiki` implicitly for `sources/` and `knowledge/`, using the default bindings in `references/init-project.md` §1 (keeping `sources/raw/communication/` inside the implicit `exclude_subpaths`).
 2. Leave in-vault `- [ ]` tasks inside `cases/`, the `Aufgaben <X>.md` task hub (`template-task-hub` behaviour), and legacy `sources/raw/` / `sources/derived/` notes untouched. Report them as known legacy exceptions in Host and Core Wiki Lint, not as failures.

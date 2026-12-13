@@ -1,7 +1,7 @@
 ---
 name: turbovault-use
 description: "Use when operating Obsidian/OKF vaults via TurboVault."
-version: "0.24.0"
+version: "0.24.1"
 author: Olaf Geibig
 license: Apache-2.0
 metadata:
