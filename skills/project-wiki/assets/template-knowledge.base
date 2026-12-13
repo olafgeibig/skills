@@ -24,6 +24,8 @@ properties:
     displayName: Open Contradictions
   class:
     displayName: Class
+  tags:
+    displayName: Tags
   updated:
     displayName: Updated
 views:
@@ -31,19 +33,26 @@ views:
     name: "Review Queue"
     filters:
       and:
-        - or:
-            - 'type == "fact"'
-            - 'type == "claim"'
         - 'status != "deprecated"'
         - or:
-            - 'review_state == "unverified"'
-            - 'review_state == "grounded"'
-            - 'review_state == "stale"'
-            - 'review_state == "disputed"'
-            - 'open_contradictions > 0'
             - and:
-                - 'stale_after != ""'
-                - 'stale_after <= today()'
+                - or:
+                    - 'type == "fact"'
+                    - 'type == "claim"'
+                - or:
+                    - 'review_state == "unverified"'
+                    - 'review_state == "grounded"'
+                    - 'review_state == "stale"'
+                    - 'review_state == "disputed"'
+                    - 'open_contradictions > 0'
+                    - and:
+                        - 'stale_after != ""'
+                        - 'stale_after <= today()'
+            - and:
+                - 'type == "masterdata"'
+                - or:
+                    - 'review_state == "unverified"'
+                    - 'review_state == "stale"'
     order:
       - file.name
       - type
@@ -119,6 +128,8 @@ views:
     order:
       - file.name
       - class
+      - tags
+      - review_state
       - updated
     sort:
       - property: file.name

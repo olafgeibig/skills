@@ -177,7 +177,7 @@ Compare in context against the matrix in `SKILL.md` (`sources IS NULL` across **
 - Any active note matching `%/sources/raw/%` or `%/sources/derived/%` is a **failure** (unless exempted by an active host Legacy `v3.0.x` Guard).
 - `knowledge/facts/` → `type = 'fact'` (optional `utility` for an opted-in `KB Log <X>.md`; `type: moc` is invalid here); OKF `status IN ('draft', 'stable', 'deprecated')`, `review_state IN ('unverified', 'grounded', 'reviewed', 'stale', 'disputed')`, `sources IS NULL`.
 - `knowledge/claims/` → `type = 'claim'`, `status IN ('draft', 'stable', 'deprecated')`, `review_state IN ('unverified', 'grounded', 'reviewed', 'stale', 'disputed')`, `evidence_quality IN ('high', 'medium', 'low')`, `fact` non-empty, unique `claim_id`, `sources IS NULL`.
-- `knowledge/masterdata/` → `type = 'masterdata'`; `status IS NULL`, `review_state IS NULL`, `sources IS NULL`.
+- `knowledge/masterdata/` → `type = 'masterdata'`; `class IN ('contact', 'asset', 'system', 'schedule', 'glossary')`; OKF `status IN ('draft', 'stable', 'deprecated')`, `review_state IN ('unverified', 'reviewed', 'stale')`, `evidence_quality IS NULL`, `sources IS NULL`.
 - Root hubs → `moc` (entry hub) and `bookmarks` (`Bookmarks <X>.md`). Host-owned root utilities rendered by a workflow skill (`Tasks <X>.md` / `Aufgaben <X>.md`, `Chronology <X>.md` / `Chronologie <X>.md`, both `type: utility`) are legitimate: report them to the host rather than flagging them as a wiki defect. Their content rules belong to the workflow skill's lint.
 
 **Check 3 — Identifier isolation.** Wiki notes carry no `case_id` and no `dossier_id`, unconditionally (covering `sources/communication/` too, except on Legacy `v3.0.x` Guard projects):
@@ -260,8 +260,15 @@ WHERE path LIKE '<wiki_root_prefix>%'
        OR source_count IS NOT NULL))
     OR (COALESCE(type, '') IN ('fact', 'claim') AND COALESCE(review_state, '') = 'reviewed' AND COALESCE(reviewed_on, '') = '')
     OR (COALESCE(type, '') IN ('fact', 'claim') AND COALESCE(status, '') = 'deprecated' AND COALESCE(superseded_by, '') = '')
-    OR (COALESCE(type, '') = 'masterdata' AND COALESCE(class, '') NOT IN ('contact', 'asset', 'system', 'schedule', 'glossary'))
-    OR (COALESCE(type, '') = 'masterdata' AND (status IS NOT NULL OR review_state IS NOT NULL))
+    OR (COALESCE(type, '') = 'masterdata' AND (
+          COALESCE(class, '') NOT IN ('contact', 'asset', 'system', 'schedule', 'glossary')
+       OR COALESCE(status, '') NOT IN ('draft', 'stable', 'deprecated')
+       OR COALESCE(review_state, '') NOT IN ('unverified', 'reviewed', 'stale')
+       OR (COALESCE(status, '') != 'deprecated' AND (
+             (COALESCE(review_state, '') = 'unverified' AND COALESCE(status, '') != 'draft')
+          OR (COALESCE(review_state, '') IN ('reviewed', 'stale') AND COALESCE(status, '') != 'stable')))
+       OR (COALESCE(review_state, '') = 'reviewed' AND COALESCE(reviewed_on, '') = '')
+       OR evidence_quality IS NOT NULL))
     OR (COALESCE(type, '') IN ('fact', 'claim') AND scope IS NOT NULL))
 ```
 
@@ -299,33 +306,36 @@ Expect 0 rows. Also verify in context from the Check 2 / Check 6 results that `s
    Keep active rows from the first query, resolve any cited target outside `sources/` and `knowledge/` (such as `cases/activities/` or decision notes regardless of `evidence_quality`), and verify its `status` is not `superseded`, `rejected`, or `deprecated`.
 3. **Cascade (`claims` + affected `facts`):** For each returned `deprecated` or external `superseded` path, call `get_links(path, direction="incoming")`. Set every dependent active `knowledge/claims/` and `knowledge/facts/` note to `review_state: stale` (keeping `status: stable` and `reviewed_on:` unchanged until human re-review per Hard Rule 1). Whenever a `knowledge/claims/` note becomes `stale`, also inspect its parent `fact:` Synthesis Hub (`Option A`): if the Fact's `## Summary` or comparison table relies on that stale claim, set the parent Fact to `review_state: stale` (keeping `status: stable` and `reviewed_on:`). Complement in standalone vaults with `validate_vault(checks=["lifecycle", "stale"])`.
 
-**Check 8 — Zero checkboxes & masterdata status hygiene.**
+**Check 8 — Zero checkboxes & masterdata OKF hygiene.**
 
 ```sql
-SELECT path, status, review_state FROM files
+SELECT path, status, review_state, evidence_quality FROM files
 WHERE path LIKE '<wiki_root_prefix>knowledge/masterdata/%'
   AND path NOT LIKE '<wiki_root_prefix>archive/%'
   AND path NOT LIKE '<wiki_root_prefix><subpath>%'
-  AND (status IS NOT NULL OR review_state IS NOT NULL)
+  AND (evidence_quality IS NOT NULL
+    OR COALESCE(review_state, '') NOT IN ('unverified', 'reviewed', 'stale'))
 ```
 
 Expect 0 rows. Then run `query_tasks(path="<wiki_root>")` (use the vault root when `wiki_root` is `.`). Filter the returned task paths in context: keep those that start with `<wiki_root_prefix>` and are not under `archive/` or any `exclude_subpaths` entry. Expect zero. A hit inside `sources/` is reported but not edited.
 
 **Check 9 — Open epistemic queue, Knowledge base & agent-executed housekeeping.**
 
-1. Open queue query across both `knowledge/facts/` and `knowledge/claims/` (substitute `<TODAY>` with literal `YYYY-MM-DD`):
+1. Open queue query across `knowledge/facts/`, `knowledge/claims/`, and `knowledge/masterdata/` (substitute `<TODAY>` with literal `YYYY-MM-DD`):
 
 ```sql
 SELECT path, type, evidence_quality, status, review_state, open_contradictions, as_of, stale_after, updated FROM files
 WHERE (path LIKE '<wiki_root_prefix>knowledge/facts/%'
-    OR path LIKE '<wiki_root_prefix>knowledge/claims/%')
+    OR path LIKE '<wiki_root_prefix>knowledge/claims/%'
+    OR path LIKE '<wiki_root_prefix>knowledge/masterdata/%')
   AND path NOT LIKE '<wiki_root_prefix>archive/%'
   AND path NOT LIKE '<wiki_root_prefix><subpath>%'
-  AND type IN ('fact', 'claim')
   AND COALESCE(status, '') != 'deprecated'
-  AND (review_state IN ('unverified', 'grounded', 'stale', 'disputed')
-    OR COALESCE(open_contradictions, 0) > 0
-    OR (COALESCE(stale_after, '') != '' AND COALESCE(stale_after, '9999-12-31') <= '<TODAY>'))
+  AND ((type IN ('fact', 'claim') AND (
+          review_state IN ('unverified', 'grounded', 'stale', 'disputed')
+       OR COALESCE(open_contradictions, 0) > 0
+       OR (COALESCE(stale_after, '') != '' AND COALESCE(stale_after, '9999-12-31') <= '<TODAY>')))
+    OR (type = 'masterdata' AND review_state IN ('unverified', 'stale')))
 ORDER BY type, path
 ```
 

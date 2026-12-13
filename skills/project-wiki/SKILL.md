@@ -1,7 +1,7 @@
 ---
 name: project-wiki
 description: "Use when curating vault sources, claims, and facts."
-version: "3.4.0"
+version: "3.5.0"
 author: Olaf Geibig
 license: MIT
 metadata:
@@ -91,7 +91,7 @@ Paths are relative to `<wiki_root_prefix>`. All four `sources/` subfolders and `
 | `sources/braindumps/` | `raw` | no `status:`; `raw_type: braindump`, `conversion_status: complete \| incomplete`, `source_date:`, optional `sha256:`, `source_kind:` | Immutable; `YYYYMMDD <Title>.md` (legacy `YYYY-MM-DD` tolerated); zero `created:`, `published:`, `case_id:`, `sources:` |
 | `knowledge/facts/` | `fact` | OKF `status: draft \| stable \| deprecated`; `review_state: unverified \| grounded \| reviewed \| stale \| disputed` | Option 2a Synthesis Hub (`## Summary`, optional comparison table, embedded ```` ```base ```` under `## Claims`); `as_of:`, `created:`, `reviewed_on:`, `superseded_by:`, optional `stale_after:`, `open_contradictions:`, `generated`, `verified[]`; zero `sources:` |
 | `knowledge/claims/` | `claim` | OKF `status: draft \| stable \| deprecated`; `review_state: unverified \| grounded \| reviewed \| stale \| disputed`; `evidence_quality: high \| medium \| low` | `<CLM-ID> <Short Claim Title>.md` (`CLM-001`, …); `fact:`, `claim_id:`, `as_of:`, `created:`, `reviewed_on:`, `superseded_by:`, optional `stale_after:`, `open_contradictions:`, `generated`, `verified[]`; zero `sources:`, zero `source_count:` |
-| `knowledge/masterdata/` | `masterdata` | none | `class:` = `contact \| asset \| system \| schedule \| glossary`; zero `sources:` |
+| `knowledge/masterdata/` | `masterdata` | OKF `status: draft \| stable \| deprecated`; `review_state: unverified \| reviewed \| stale`; `reviewed_on:`; `class:` = `contact \| asset \| system \| schedule \| glossary`; zero `evidence_quality:`, zero `grounded`, zero `sources:` | Atomic 1-entity-per-file (`<Entity>.md`) with compact-register carve-out for small `system`/`glossary` tables (≤ ~15 rows); tag-based grouping per `AGENTS.md` |
 | root `Bookmarks <X>.md` | `bookmarks` | none | Curated external links |
 | root `Knowledge <X>.base` | Obsidian Base | — | Review Queue, Claims, Weak Claims, Facts, Masterdata views |
 | root `Sources <X>.base` | Obsidian Base | — | All Sources, Documents, Communication, Online, Braindumps, Incomplete views |
@@ -139,7 +139,7 @@ Numbering follows the `knowledge-project` baseline. Rules 7, 8, and 10 belong to
 
 **Hard Rule 5 — Raw originals stay put.** Never edit a `sources/` (`type: raw`) note after ingest, and never move or archive one. Never add processing flags to raw frontmatter; find unprocessed sources through incoming links. **`scan_issues:` is not such a flag:** an optional list of short strings describing the original's capture (a page that stayed rotated, a missing sheet, an unreadable stamp, an identifier that reads two ways, handwriting to be read on the paper), set once at ingest and never used to track workflow state. An absent `scan_issues:` asserts the capture was clean and the page-image check found nothing — so the body needs neither scan provenance nor a verification clause, and a doubtful document is never silent. Render form checkboxes as `☐`/`☑`/`☒` glyphs, never as Markdown task syntax. **Scoped exception (growing communication threads):** a thread under `sources/communication/` may be regenerated in place from a complete newer `.eml` export via `scripts/eml_to_md.py` (`references/communication-ingest.md`, updating `source:`, `sha256:`, `retrieved:`, `updated:`, `messages:`, `attachment:`, never deleting earlier messages).
 
-**Hard Rule 6 — Master data belong to the user.** Cite `knowledge/masterdata/` by `[[Wikilink]]`; never copy lookup values into prose. Create or change a value only on explicit user instruction. Keep zero `status:` and zero checkboxes in masterdata.
+**Hard Rule 6 — Master data belong to the user.** Default to atomic 1-entity-per-file notes (`knowledge/masterdata/<Entity>.md`) with stable file-level `[[Wikilinks]]` (compact-register carve-out for small `system`/`glossary` lookup tables up to ~15 rows); never copy lookup values into prose. Keep `class:` as the structural facet and use project-defined `tags:` (per `AGENTS.md`) for domain grouping. Master data adopt OKF `status: draft | stable | deprecated`, `review_state: unverified | reviewed | stale`, and `reviewed_on:` (optional `verified[]` with `human:<id>`) without `evidence_quality:` or `grounded`: user-entered values enter as `status: stable`, `review_state: reviewed`; agent-proposed values (e.g., extracted from correspondence) enter as `status: draft`, `review_state: unverified` until explicit human approval. Keep zero checkboxes in masterdata.
 
 **Hard Rule 9 — Migration preserves epistemic state (generic part).** A structural migration is a schema or path change, not a new review or approval. Preserve documented approval dates and artifact maturity. Never infer `reviewed` or `final` from age, from a closed host case, or from migration approval; list uncertain mappings for user review.
 
