@@ -69,6 +69,55 @@ views:
         direction: DESC
 ```
 
+## Blocked By
+
+```base
+filters:
+  and:
+    - file.inFolder("{{wiki_root_prefix}}backlog/tasks")
+    - or:
+        - file.hasLink(this.file)
+        - title.startsWith(this.case_id)
+    - or:
+        - status == "Blocked"
+        - and:
+            - status != "Done"
+            - dependencies.length > 0
+formulas:
+  prio_rank: 'if(priority == "high", 1, if(priority == "medium", 2, if(priority == "low", 3, 4)))'
+properties:
+  id:
+    displayName: ID
+  title:
+    displayName: Task
+  status:
+    displayName: Status
+  dependencies:
+    displayName: Blocked By
+  file.links:
+    displayName: Case / Links
+  priority:
+    displayName: Priority
+  updated_date:
+    displayName: Updated
+views:
+  - type: table
+    name: "Blocked Tasks"
+    order:
+      - id
+      - title
+      - status
+      - dependencies
+      - file.links
+      - priority
+      - updated_date
+    sort:
+      - property: formula.prio_rank
+        direction: ASC
+      - property: updated_date
+        direction: DESC
+```
+
 ## Tasks
 
 ```base
@@ -107,17 +156,6 @@ views:
     sort:
       - property: updated_date
         direction: DESC
-  - type: table
-    name: "Blocked"
-    filters: status == "Blocked"
-    order:
-      - id
-      - title
-      - priority
-      - updated_date
-    sort:
-      - property: formula.prio_rank
-        direction: ASC
   - type: table
     name: "To Do"
     filters: status == "To Do"

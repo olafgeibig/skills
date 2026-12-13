@@ -51,7 +51,8 @@ Dossier: [[<Dossier>]]   (or Dossiers: [[<Dossier 1>]], [[<Dossier 2>]])
 ## Foundations / ## Grundlagen                 prose + links to knowledge/ and sources/ (incl. communication threads)
 ## Acceptance Criteria / ## Abschlusskriterien numbered list — NEVER checkboxes
 ## Timeline / ## Verlauf                       embedded Base over cases/ (Artifacts & Activities, sorted by updated DESC)
-## Tasks / ## Aufgaben                         embedded 4-tab Base over backlog/tasks/ (In Progress, Blocked, To Do, Done)
+## Blocked By / ## Blockiert durch             embedded Base over backlog/tasks/ (Blocked or dependency-gated tasks + Case links)
+## Tasks / ## Aufgaben                         embedded 3-tab Base over backlog/tasks/ (In Progress, To Do, Done)
 ## Outcome / ## Ergebnis                       optional 2-line result / successor Case, added only on closed | rejected
 ```
 

@@ -15,7 +15,8 @@ Domain: [[<Domain>]]                (only when domains: enabled; N:M → Domains
 ## Foundations                      prose + links to foundational knowledge/ and sources/ (incl. communication threads)
 ## Acceptance Criteria              numbered 1. 2. …; abstract completion criteria; never checkboxes
 ## Timeline                         embedded Base over cases/ (Artifacts & Activities, sorted by updated DESC)
-## Tasks                            embedded 4-tab Base over backlog/tasks/ (In Progress, Blocked, To Do, Done)
+## Blocked By                       embedded Base over backlog/tasks/ (Blocked or dependency-gated tasks + Case links)
+## Tasks                            embedded 3-tab Base over backlog/tasks/ (In Progress, To Do, Done)
 ## Outcome                          optional 2-line result / successor Case, added only on closed | rejected
 ```
 
