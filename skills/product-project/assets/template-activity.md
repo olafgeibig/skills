@@ -14,7 +14,7 @@ tags: []   # project-defined semantic tags per AGENTS.md
 Case: [[{{CASE-ID}} {{Case Title}}]]
 
 <!-- Scope: cases/activities/ ONLY. File: cases/activities/<CASE-ID> <Type> <Title>.md (Title Case <Type>: Analysis | Research | Extract | Note; disambiguate repeated topics via a title suffix such as "Smoke Test 2" or "Smoke Test 20261212").
-     type: extract | research | analysis | note. status: current | superseded (set superseded_by when superseded).
+     type: analysis | research | extract | digest | note. status: current | superseded (set superseded_by when superseded). Use `digest` for an ongoing summary of small activities or a growing communication thread (bump `updated:` to the latest activity date).
      Routine one-line events earn a Log bullet in the Case hub, not a note.
      Run the Tier-2 grounding check (project-wiki verify-and-lint reference) when this feeds an artifact or a KB promotion.
      Timeless facts go to knowledge/facts/; case activities stay in cases/activities/. -->

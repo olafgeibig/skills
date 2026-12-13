@@ -1,6 +1,6 @@
 # {{Project}} — Project Context
 
-<!-- Template for a product-project (product-project v2.9.0). Fill it per project. The five sections
+<!-- Template for a product-project (product-project v2.10.0). Fill it per project. The five sections
      follow hermes-projects. Language follows the project's area; YAML schema keys and values stay English. -->
 
 ## Purpose

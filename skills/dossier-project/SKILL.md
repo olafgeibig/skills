@@ -1,7 +1,7 @@
 ---
 name: dossier-project
 description: "Use when running a dossier-project on dossiers and cases."
-version: "4.7.0"
+version: "4.8.0"
 author: Olaf Geibig
 license: MIT
 metadata:
@@ -67,7 +67,7 @@ Use the vault root for `standalone` and `embedded`; `projects/<x>/` is a legacy 
 ├── knowledge/              # project-wiki (facts, claims, masterdata)
 ├── dossiers/               # N:M subject hubs (<Title>.md; no case_id; zero checkboxes)
 ├── cases/                  # case hubs (<CASE-ID> <Title>.md, type: case)
-│   ├── activities/         # <CASE-ID> <Type> <Title>.md (Analysis | Research | Extract | Note)
+│   ├── activities/         # <CASE-ID> <Type> <Title>.md (Analysis | Research | Extract | Digest | Note)
 │   └── artifacts/          # <CASE-ID> <Title>.md (deliverables; draft-free filenames)
 ├── backlog/                # Backlog.md, CLI-owned (prefix <CASE_PREFIX>T): tasks, milestones, docs, decisions
 └── archive/                # project-wiki isolation; closed or rejected cases never go here
@@ -81,7 +81,7 @@ All managed notes carry `description`, `type`, `updated`, and `tags:` (project-d
 |---|---|---|---|
 | `dossiers/` | `dossier` | `active`, `archived` | No `case_id`, no `dossier_id`; linked directly from `+<X>.md`; stays here while closed cases link it |
 | `cases/` (root) | `case` | `draft`, `open`, `active`, `blocked`, `closed`, `rejected` | Scalar `case_id`; `dossiers:` lists ≥1 dossier |
-| `cases/activities/` | `extract`, `research`, `analysis`, `note` | `current`, `superseded` | `<CASE-ID> <Type> <Title>.md` (Title Case: `Analysis`, `Research`, `Extract`, `Note`); scalar `case_id`; body `Case: [[<CASE-ID> <Case Title>]]` |
+| `cases/activities/` | `analysis`, `research`, `extract`, `digest`, `note` | `current`, `superseded` | `<CASE-ID> <Type> <Title>.md` (Title Case: `Analysis`, `Research`, `Extract`, `Digest`, `Note`); scalar `case_id`; body `Case: [[<CASE-ID> <Case Title>]]` |
 | `cases/artifacts/` | `artifact` | `draft`, `reviewed`, `final`, `superseded` | `<CASE-ID> <Title>.md`; scalar `case_id`; `dossiers:` mirrors parent Case's dossiers (optional); `reviewed_on:` when reviewed |
 
 - `case_id:` is the only identifier of a case. `dossier_id:` never exists. `case_id:` is absent in `dossiers/` and `sources/` (including `sources/communication/`).

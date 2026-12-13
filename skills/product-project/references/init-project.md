@@ -1,8 +1,8 @@
 # Initialize, Adopt, Migrate, or Onboard a `product-project`
 
-Use this reference when creating a `product-project` at a standalone or embedded vault root, adopting a `flat` project, migrating a `product-project v1.0.x` or `knowledge-project` onto `v2.9.0`, or onboarding sparse Knowledge via `grill-me`. Every migration is **read-only first**: assess, present the approval list, then write only after explicit approval.
+Use this reference when creating a `product-project` at a standalone or embedded vault root, adopting a `flat` project, migrating a `product-project v1.0.x` or `knowledge-project` onto `v2.10.0`, or onboarding sparse Knowledge via `grill-me`. Every migration is **read-only first**: assess, present the approval list, then write only after explicit approval.
 
-## 1. Set Up a New `product-project` (v2.9.0)
+## 1. Set Up a New `product-project` (v2.10.0)
 
 Preconditions: `Containertyp: standalone` (`Projektform: vault`) or `Containertyp: embedded` (`Projektform: hybrid`, vault in a subdirectory of a Git workdir). **Git is required:** the standalone vault or the enclosing workdir must be an initialized Git repository with a baseline commit, and the vault must be registered in TurboVault (for `standalone`, with `.turbovault.yaml` and `write_backend: git`). Shared-vault `projects/<x>/` setups are legacy only.
 

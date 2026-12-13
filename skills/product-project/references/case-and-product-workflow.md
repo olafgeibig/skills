@@ -9,18 +9,18 @@ Each Case is a slim hub with `type: case`, scalar `case_id:`, a `status:`, and o
 ```text
 # <CASE-ID> <Title>
 Domain: [[<Domain>]]                (only when domains: enabled; N:M → Domains: [[A]], [[B]])
+<Goal statement — same concise sentence as description:>
 
-## Problem                          what is wrong or missing, 2–4 sentences, no solution
-## Motivation                       why now; who is affected; what triggered the Case
-## Acceptance Criteria              numbered 1. 2. …; never checkboxes
-## Log                              newest first: - YYYY-MM-DD HH:MM — **<Type>** [[Link]] — event/outcome (no ticket status)
-## Deliverables                     links to cases/artifacts/ and promoted knowledge/facts/ (plus per-Case embedded Base)
-## Tasks                            checkbox-free wikilinks only: - [[<prefix>t-001 - <slug>|<PREFIX>T-001]] (no status)
+## Context                          why this Case exists, its scope/boundary, and role in the Domain (no solution)
+## Foundations                      prose + links to foundational knowledge/ and sources/ (incl. communication threads)
+## Acceptance Criteria              numbered 1. 2. …; abstract completion criteria; never checkboxes
+## Timeline                         embedded Base over cases/ (Artifacts & Activities, sorted by updated DESC)
+## Tasks                            embedded 4-tab Base over backlog/tasks/ (In Progress, Blocked, To Do, Done)
+## Outcome                          optional 2-line result / successor Case, added only on closed | rejected
 ```
 
-- **Zero premature solution design.** The Case states problem, motivation, and criteria. Options, architecture, and component design belong to CON and EVA artifacts. A Case with a solution section is defective.
-- **Log timestamps** use local time, `YYYY-MM-DD HH:MM`, newest first. Types: Document, Transcript, Analysis, Concept, Evaluation, Spec, Artifact, Decision, Note. Log is hand-maintained; never auto-overwrite it.
-- **Status:** `draft` (parked idea, no deliverables), `open` (accepted), `active`, `blocked` (name the blocker and its date in the latest Log entry), `closed`, `rejected`. `closed` and `rejected` stay in `cases/`.
+- **Zero premature solution design, zero manual Status/Log.** The Case states goal, context, foundations, and criteria; operative status lives in `## Tasks` and chronology lives in `## Timeline` (legacy Cases with an existing `## Log` remain tolerated until migrated). Options, architecture, and component design belong to CON and EVA artifacts.
+- **Status:** `draft` (parked idea, no deliverables), `open` (accepted), `active`, `blocked` (tracked via a blocked task in `## Tasks`), `closed`, `rejected` (add concise `## Outcome`). `closed` and `rejected` stay in `cases/`.
 - **Standing collection Cases** (for example `[[<PREFIX>-009 Chores and Maintenance]]` and `[[<PREFIX>-010 Bugs and Fixes]]`) stay `active` for the life of the project. Chore and bug tickets link in through `## Tasks`. They skip the Case-close checklist because they are not single matters.
 - The Case file carries its Domain(s) through `domains:` (and the `Domain:` line) when `domains: enabled`. Omit `domains:` when disabled (or when a Case has no Domain yet). Standalone/embedded vaults do not use universal `topics: ["[[+<X>]]"]`.
 
@@ -46,7 +46,7 @@ All artifacts are `type: artifact`, carry scalar `case_id:`, and use `status: dr
 - **H1:** CON, EVA, and SPEC use `# <Title>` with no CASE-ID. Directly below H1 comes the line `Case: [[<CASE-ID> <Case Title>]] · Domain: [[<Domain>]]`. Drop the Domain part when `domains` is disabled.
 - **Artifact → Domain backlinks (when `domains` is enabled):** an artifact inherits its parent Case's Domains. Every Domain listed in the parent Case's `domains:` must also appear in the artifact's `domains:`. Cases without Domains pass automatically.
 - **Verification:** Tier-2 grounding (`project-wiki/references/verify-and-lint.md`) before `draft → reviewed` and before external dispatch. A CON is marked `reviewed` only after the user approves it.
-- **Activities** (`cases/activities/<CASE-ID> <Type> <Title>.md`, Title Case `<Type>`: `Analysis | Research | Extract | Note`, `type: extract | research | analysis | note`, `status: current | superseded`; disambiguate repeated topics via a title suffix such as `Smoke Test 2` or `Smoke Test 20261212`; legacy `<CASE-ID> YYYY-MM-DD <Title>.md` tolerated) hold derived case work. Routine one-line events earn a Log bullet instead of a note. Timeless syntheses compile into the wiki through `project-wiki`; case activities stay in `cases/activities/` (and admissible empirical sections serve as citations in `project-wiki` without duplicating verbose logs into `sources/`).
+- **Activities** (`cases/activities/<CASE-ID> <Type> <Title>.md`, Title Case `<Type>`: `Analysis | Research | Extract | Digest | Note`, `type: analysis | research | extract | digest | note`, `status: current | superseded`; disambiguate repeated topics via a title suffix such as `Smoke Test 2` or `Smoke Test 20261212`; legacy `<CASE-ID> YYYY-MM-DD <Title>.md` tolerated) hold derived case work. Use `digest` to consolidate several small activities or a growing communication thread in one file (bumping `updated:` to the latest activity date so it surfaces at the top of `## Timeline`). Timeless syntheses compile into the wiki through `project-wiki`; case activities stay in `cases/activities/` (and admissible empirical sections serve as citations in `project-wiki` without duplicating verbose logs into `sources/`).
 
 ### Prepare a shared concept across coupled tickets
 

@@ -45,14 +45,14 @@ Keep every case file concise: what the matter is, its current status, the accept
 ```text
 # <CASE-ID> <Title>
 Dossier: [[<Dossier>]]   (or Dossiers: [[<Dossier 1>]], [[<Dossier 2>]])
-<1–2 sentences: what this case is about>
+<Goal statement — same concise sentence as description:>
 
-## Status / ## Stand                           2–4 sentences: current state or blocker ONLY
-## Context & Foundations / ## Kontext & Grundlagen  why it exists; links to knowledge/ & sources/
-## Log                                         hand-maintained, newest first: - YYYY-MM-DD HH:MM — **<Type>** [[Link]] — outcome
-## Deliverables / ## Ergebnisse                links to cases/artifacts/ and promoted knowledge/ notes
-## Goal & Acceptance Criteria / ## Ziel & Abschlusskriterien   numbered list — NEVER checkboxes
-## Tasks / ## Aufgaben                         link to the case milestone or the rendered digest; no copies, no checkboxes
+## Context / ## Kontext                        why this Case exists, its scope/boundary, and role in the Dossier
+## Foundations / ## Grundlagen                 prose + links to knowledge/ and sources/ (incl. communication threads)
+## Acceptance Criteria / ## Abschlusskriterien numbered list — NEVER checkboxes
+## Timeline / ## Verlauf                       embedded Base over cases/ (Artifacts & Activities, sorted by updated DESC)
+## Tasks / ## Aufgaben                         embedded 4-tab Base over backlog/tasks/ (In Progress, Blocked, To Do, Done)
+## Outcome / ## Ergebnis                       optional 2-line result / successor Case, added only on closed | rejected
 ```
 
 ## 3. Working on a Case
@@ -62,7 +62,7 @@ Every file in `cases/` (root hubs, `activities/`, `artifacts/`) carries scalar `
 - **Starting work (`open` → `active`):** Set `status: active` and `updated:`, keep the entry under `### Active` / `### Aktiv` in each linked dossier, and refresh its inline status marker. The first substantive work earns a `## Log` line.
 - **Communication (`sources/communication/`):** Owned by `project-wiki` (raw ingest, zero `case_id:`, outside `.turbovault.yaml` `immutable:` so growing threads can regenerate in place). `.eml` threads (`project-wiki/references/communication-ingest.md`; case-level intake and distillation in `references/correspondence.md`), meeting or phone transcripts, chats, faxes. Named `YYYYMMDD <Title>.md` (legacy `YYYY-MM-DD <Title>.md` tolerated) with **no** `<CASE-ID>` prefix. **Mandatory Case link-on-ingest:** immediately link every ingested `sources/communication/` note from the target Case (`## Log` or `cases/activities/`), supporting 1:N Case relationships via `get_links(..., direction="incoming")`. Never move or archive them on close. Routine two-line emails stay in the mailbox and earn one `## Log` bullet.
 - **DMS documents obtained during a case:** Contracts, amendments, appraisals, deeds, and notices go to `sources/documents/` via `project-wiki`'s raw ingest (zero `case_id:`) and are linked from the case `## Log` or `## Context`. Their compilation belongs to `project-wiki` (`ingest-and-compile.md`).
-- **Derived case activities (`cases/activities/`):** Named `<CASE-ID> <Type> <Title>.md` (Title Case `<Type>`: `Analysis`, `Research`, `Extract`, `Note`; disambiguate repeated topics via a title suffix such as a sequence number or compact date `20261212`; legacy `<CASE-ID> YYYY-MM-DD <Title>.md` tolerated) (`type: extract | research | analysis | note`, `status: current | superseded`, optional `superseded_by`), with a `Case: [[<CASE-ID> <Case Title>]]` line under the H1 and `## Citations` / `## Quellen` when derived (`assets/template-activity.md`).
+- **Derived case activities (`cases/activities/`):** Named `<CASE-ID> <Type> <Title>.md` (Title Case `<Type>`: `Analysis`, `Research`, `Extract`, `Digest`, `Note`; disambiguate repeated topics via a title suffix such as a sequence number or compact date `20261212`; legacy `<CASE-ID> YYYY-MM-DD <Title>.md` tolerated) (`type: analysis | research | extract | digest | note`, `status: current | superseded`, optional `superseded_by`), with a `Case: [[<CASE-ID> <Case Title>]]` line under the H1 and `## Citations` / `## Quellen` when derived (`assets/template-activity.md`). Use `digest` to consolidate several small activities or a growing email thread in one file (bumping `updated:` to the latest activity date so it surfaces at the top of `## Timeline`).
   - **Brake on inflation:** Routine one-line happenings earn one `## Log` bullet, not a separate activity note.
   - **Grounding on decision-bearing notes:** `analysis` and `research` notes that feed an artifact or a KB promotion run the Tier-2 grounding check (`project-wiki`'s `verify-and-lint.md`, mode `grounding`).
 - **Case deliverables (`cases/artifacts/`):** Named `<CASE-ID> <Title>.md` (`type: artifact`, scalar `case_id`, `status: draft | reviewed | final | superseded`, `reviewed_on:` when reviewed). Examples: letter drafts, formal requests, memos.

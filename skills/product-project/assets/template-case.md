@@ -1,5 +1,5 @@
 ---
-description: "{{Concise one-sentence statement of the problem and scope}}"
+description: "{{Concise one-sentence goal statement — what this Case achieves and why}}"
 type: case
 case_id: "{{CASE-ID}}"
 status: open
@@ -12,48 +12,40 @@ domains:
 
 # {{CASE-ID}} {{Title}}
 
+Domain: [[{{Domain}}]]
+
+{{Goal statement — same concise sentence as description:, visible in the body.}}
+
 <!-- Product Case hub: cases/{{CASE-ID}} {{Title}}.md. Keep it slim and solution-free.
-     status: draft (parked idea) | open | active | blocked | closed | rejected. closed and rejected stay in cases/.
-     Domain line: include it only when domains: enabled, directly under H1, and mirror the Domain(s) in domains:
-     Domain: [[{{Domain}}]]   (N:M: Domains: [[A]], [[B]])
-     Omit domains: when domains: disabled (or for a Case not yet assigned to a Domain).
-     Solution options belong to CON and EVA artifacts, not to this hub.
-     Log lines use local time: YYYY-MM-DD HH:MM. Replace every {{placeholder}}. -->
+     - status: draft | open | active | blocked | closed | rejected. Closed and rejected stay in cases/.
+     - Domain line: include only when domains: enabled (N:M: Domains: [[A]], [[B]]); omit domains: when disabled.
+     - Zero manual ## Status and zero manual ## Log: operative status lives in ## Tasks, chronology in ## Timeline.
+     - On status: closed | rejected, add a concise 2-line `## Outcome` section (result, successor Case, or rejection reason).
+     - Zero `- [ ]` checkboxes anywhere in this file. Quote every YAML scalar containing `: `. -->
 
-## Problem
+## Context
 
-{{What is wrong, missing, or costly today — 2–4 sentences describing the situation, not a solution.}}
+{{Why this Case exists, its scope/boundary, and its role within the parent Domain — 2–4 sentences, zero solution design.}}
 
-## Motivation
+## Foundations
 
-{{Why this Case matters now: who is affected, what it costs or risks, and what triggered it.}}
+{{Concise prose and links to foundational `knowledge/` notes and relevant `sources/` (including ongoing `sources/communication/` threads for link-on-ingest).}}
 
 ## Acceptance Criteria
 
-1. {{Concrete, verifiable criterion}}
-2. {{Concrete, verifiable criterion}}
+1. {{Abstract, verifiable completion criterion}}
+2. {{Abstract, verifiable completion criterion}}
 
-<!-- Numbered list only. Never Markdown checkboxes (- [ ]) — the Tasks plugin would capture them. -->
-
-## Log
-
-<!-- Hand-maintained, newest first. Format: `- YYYY-MM-DD HH:MM — **<Type>** [[Link]] — event/outcome`.
-     Types: Document, Transcript, Analysis, Concept, Evaluation, Spec, Artifact, Decision, Note.
-     Record events and outcomes; never restate a ticket's current status. -->
-
-- {{YYYY-MM-DD HH:MM}} — **Note** — Case opened.
-
-## Deliverables
-
-<!-- Links to cases/artifacts/ (CON, EVA, SPEC, general artifacts) and to knowledge/facts/ promoted from this Case.
-     The embedded Base block dynamically lists child artifacts and activities linked to this Case via `this.file`. -->
+## Timeline
 
 ```base
 filters:
   and:
     - file.inFolder("{{wiki_root_prefix}}cases")
-    - file.hasLink(this.file)
     - 'type != "case"'
+    - or:
+        - file.hasLink(this.file)
+        - case_id == this.case_id
 properties:
   type:
     displayName: Type
@@ -62,10 +54,10 @@ properties:
   description:
     displayName: Description
   updated:
-    displayName: Updated
+    displayName: Date
 views:
   - type: table
-    name: "Case Files"
+    name: "Artifacts & Activities"
     order:
       - file.name
       - type
@@ -73,15 +65,79 @@ views:
       - description
       - updated
     sort:
-      - property: type
-        direction: ASC
       - property: updated
         direction: DESC
 ```
 
 ## Tasks
 
-<!-- Checkbox-free wikilinks to the Backlog tickets of this Case, one per line. Never `- [ ]`.
-     Links only; never carry ticket status here. -->
-
-- [[{{prefix}}t-001 - {{slug}}|{{PREFIX}}T-001]]
+```base
+filters:
+  and:
+    - file.inFolder("{{wiki_root_prefix}}backlog/tasks")
+    - or:
+        - file.hasLink(this.file)
+        - title.startsWith(this.case_id)
+formulas:
+  prio_rank: 'if(priority == "high", 1, if(priority == "medium", 2, if(priority == "low", 3, 4)))'
+properties:
+  id:
+    displayName: ID
+  title:
+    displayName: Task
+  status:
+    displayName: Status
+  priority:
+    displayName: Priority
+  updated_date:
+    displayName: Updated
+views:
+  - type: table
+    name: "In Progress"
+    filters:
+      or:
+        - status == "In Progress"
+        - status == "Review"
+    order:
+      - id
+      - title
+      - status
+      - priority
+      - updated_date
+    sort:
+      - property: updated_date
+        direction: DESC
+  - type: table
+    name: "Blocked"
+    filters: status == "Blocked"
+    order:
+      - id
+      - title
+      - priority
+      - updated_date
+    sort:
+      - property: formula.prio_rank
+        direction: ASC
+  - type: table
+    name: "To Do"
+    filters: status == "To Do"
+    order:
+      - id
+      - title
+      - priority
+    sort:
+      - property: formula.prio_rank
+        direction: ASC
+      - property: ordinal
+        direction: ASC
+  - type: table
+    name: "Done"
+    filters: status == "Done"
+    order:
+      - id
+      - title
+      - updated_date
+    sort:
+      - property: updated_date
+        direction: DESC
+```

@@ -40,7 +40,7 @@ WHERE (path LIKE '<wiki_root_prefix>cases/%'
 ORDER BY path
 ```
 
-- `cases/<CASE-ID> <Title>.md` → `type: case`. `cases/activities/` → `extract | research | analysis | note`. `cases/artifacts/` → `artifact`. `domains/` → `domain`.
+- `cases/<CASE-ID> <Title>.md` → `type: case`. `cases/activities/` → `analysis | research | extract | digest | note`. `cases/artifacts/` → `artifact`. `domains/` → `domain`.
 - `sources IS NULL` for every row (`sources:` arrays are forbidden).
 - Filenames: no `Draft`, `Entwurf`, `WIP`, or `Final` in `cases/artifacts/`. `cases/activities/` files match `<CASE-ID> <Type> <Title>.md` (Title Case `<Type>`: `Analysis`, `Research`, `Extract`, `Note`); legacy `<CASE-ID> YYYY-MM-DD <Title>.md` filenames remain tolerated.
 

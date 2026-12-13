@@ -1,7 +1,7 @@
 ---
 name: product-project
 description: "Use when running a product project on Cases and Backlog."
-version: "2.9.0"
+version: "2.10.0"
 author: Olaf Geibig
 license: MIT
 metadata:
@@ -69,7 +69,7 @@ Use the vault root for `standalone` and `embedded`; `projects/<x>/` is a legacy 
 ├── domains/                opt-in Domain hubs (type: domain; 1 Domain = 1 milestone)
 └── cases/
     ├── <CASE-ID> <Title>.md   Case hub (type: case)
-    ├── activities/            <CASE-ID> <Type> <Title>.md (Analysis, Research, Extract, Note)
+    ├── activities/            <CASE-ID> <Type> <Title>.md (Analysis, Research, Extract, Digest, Note)
     └── artifacts/             CON, EVA, SPEC, general (<CASE-ID> ...)
 ```
 
@@ -78,7 +78,7 @@ Standing collection Cases (for example `Chores and Maintenance`, `Bugs and Fixes
 ## Case, Ticket & Artifact Contract
 
 - **Frontmatter `tags:` & `description:` (Progressive Disclosure):** Standalone and embedded vaults drop mandatory `project/<x>` tags and universal `topics: ["[[+<X>]]"]`; define project-specific semantic tags in `AGENTS.md` (legacy shared-vault projects retain `project/<x>` and `topics:`). Apply `project-wiki`'s Progressive Disclosure `description:` rule at note creation — write one concise, self-contained sentence capturing the note's subject, scope, or outcome without repeating `type:`, `case_id:`, artifact kind, or folder prefixes (no `"Case <ID> — "`, `"Concept for <ID> — "`, `"Domain <Title> — "`, `"<ID> activity — "`).
-- **Case hub:** Problem, Motivation, numbered Acceptance Criteria (`1.`, `2.`), a `YYYY-MM-DD HH:MM` Log (newest first), Deliverables, and checkbox-free `## Tasks` wikilinks. Log entries record events and outcomes, and `## Tasks` carries links only; neither restates ticket status — status lives in the backlog and `Tasks <X>.base`. Solution design stays out of the hub.
+- **Case hub:** Body Goal Statement (matching `description:`), `Domain:` backlink (when `domains: enabled`), `## Context`, `## Foundations`, numbered `## Acceptance Criteria` (`1.`, `2.`), Base-driven `## Timeline` (Artifacts + Activities sorted by date), Base-driven `## Tasks` (4 tabs: `In Progress`, `Blocked`, `To Do`, `Done`), and optional 2-line `## Outcome` on `closed`/`rejected`. Zero manual `## Status`, zero manual `## Log`, zero checkboxes, and zero solution design.
 - **Scope discipline:** Keep architectural extraction separate from behavioural redesign. Preserve the existing source schema and processing rules during a skill split unless the user explicitly includes their redesign. If an absorbed Case turns out to be an independent prerequisite or follow-up, reopen it, restore its ticket and dependency, and reset only artifacts whose approval no longer covers the changed scope to `draft`; preserve unaffected review history. This prevents a bounded workflow change from expanding into an intake or knowledge-model redesign.
 - **Concept readiness and coupled tickets:** Treat a request to read or assess readiness as read-only; agreement on a design direction does not authorize ticket reformatting or implementation. When several tickets change one shared model, prefer one governing CON with clearly owned sections, linked as documentation on every participating ticket. Preserve existing Case and milestone coupling, and add dependencies only for actual completion prerequisites, not merely conceptual overlap. Separate accepted requirements, design hypotheses, and pending empirical checks in the readiness answer; do not claim a retrieval or rendering trade-off is proven before testing it. For an authorized live prototype, name the exact target notes and affected views, preserve untouched controls, and distinguish measured behavior from projected costs. Keep proposed schemas and automation explicitly provisional: a successful prototype neither changes the governing skill standard nor proves an unimplemented renderer works. Mark a ticket criterion complete only when its entire outcome is verified; leave human UX checks and concept approval open until performed. See `references/case-and-product-workflow.md` §3 for the preparation sequence.
 - **Ticket types:** `feature` and `enhancement` get a dedicated Case; `chore` and `bug` are logged in standing collection Cases; `task` has no Case until promoted; unconfirmed ideas are drafts.

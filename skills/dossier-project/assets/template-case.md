@@ -1,5 +1,5 @@
 ---
-description: "{{Concise one-sentence statement of the matter, scope, and goal}}"
+description: "{{Concise one-sentence goal statement — what this Case achieves and why}}"
 type: case
 case_id: "{{CASE-ID}}"
 status: open
@@ -14,48 +14,39 @@ dossiers:
 
 Dossier: [[{{Dossier}}]]
 
-<!-- Dossier Case hub (slim aggregation/MoC hub; deep detail lives in cases/activities/ or cases/artifacts/).
-     - dossiers: at least one dossier wikilink (N:M). Two or more dossiers: dossiers lists all of them and the
-       header reads `Dossiers: [[A]], [[B]]`. Mirror each dossier's `## Cases` / `## Fälle` entry.
-     - NO dossier_id, NO case_kind. Child files link back via `Case: [[{{CASE-ID}} {{Title}}]]`.
-     - status: draft | open | active | blocked | closed | rejected. Closed and rejected cases stay in cases/.
-     - ZERO `- [ ]` checkboxes in this file. Operative tasks live in backlog/ (milestone "{{CASE-ID}} {{Title}}").
-     - Strict YAML: quote every scalar containing `: `.
-     - German headings for DE projects: ## Stand, ## Kontext & Grundlagen, ## Log, ## Ergebnisse,
-       ## Ziel & Abschlusskriterien, ## Aufgaben. -->
+{{Goal statement — same concise sentence as description:, visible in the body.}}
 
-## Status
+<!-- Dossier Case hub: cases/{{CASE-ID}} {{Title}}.md. Keep it slim and solution-free.
+     - dossiers: at least one dossier wikilink (N:M: `Dossiers: [[A]], [[B]]`). NO `dossier_id`, NO `case_kind`.
+     - status: draft | open | active | blocked | closed | rejected. Closed and rejected stay in cases/.
+     - Zero manual ## Status/## Stand and zero manual ## Log: operative status lives in ## Tasks, chronology in ## Timeline.
+     - On status: closed | rejected, add a concise 2-line `## Outcome` / `## Ergebnis` section.
+     - Zero `- [ ]` checkboxes anywhere in this file. Quote every YAML scalar containing `: `.
+     - German headings for DE projects: ## Kontext, ## Grundlagen, ## Abschlusskriterien, ## Verlauf, ## Aufgaben. -->
 
-<!-- 2–4 sentences: where the case stands now. For `blocked`: name the blocker and since when.
-     No chronology (that is ## Log), no detailed knowledge (that is knowledge/ or cases/activities/). -->
+## Context
 
-{{Current state in 2–4 sentences.}}
+{{Why this Case exists, its scope/boundary, and its role within the parent Dossier — 2–4 sentences.}}
 
-## Context & Foundations
+## Foundations
 
-<!-- Why this case exists and what it depends on. Link knowledge/ and sources/ notes instead of copying them. -->
+{{Concise prose and links to foundational `knowledge/` notes and relevant `sources/` (including ongoing `sources/communication/` threads for link-on-ingest; substantive threads also get a `Digest` or `Extract` activity).}}
 
-{{Why this case is run and what it depends on.}}
+## Acceptance Criteria
 
-## Log
+1. {{Abstract, verifiable completion criterion}}
+2. {{Abstract, verifiable completion criterion}}
 
-<!-- Hand-maintained, NEWEST FIRST: `- YYYY-MM-DD HH:MM — **<Type>** [[Link]] — outcome`
-     Types: Document, Transcript, Extract, Research, Analysis, Note, Artifact, Decision.
-     One-line routine events without a separate note are allowed. -->
-
-- {{YYYY-MM-DD HH:MM}} — **Note** — Case opened.
-
-## Deliverables
-
-<!-- Links to cases/artifacts/ and to knowledge/facts/ notes produced by this case.
-     The embedded Base block dynamically lists child artifacts and activities linked to this Case via `this.file`. -->
+## Timeline
 
 ```base
 filters:
   and:
     - file.inFolder("{{wiki_root_prefix}}cases")
-    - file.hasLink(this.file)
     - 'type != "case"'
+    - or:
+        - file.hasLink(this.file)
+        - case_id == this.case_id
 properties:
   type:
     displayName: Type
@@ -64,10 +55,10 @@ properties:
   description:
     displayName: Description
   updated:
-    displayName: Updated
+    displayName: Date
 views:
   - type: table
-    name: "Case Files"
+    name: "Artifacts & Activities"
     order:
       - file.name
       - type
@@ -75,23 +66,79 @@ views:
       - description
       - updated
     sort:
-      - property: type
-        direction: ASC
       - property: updated
         direction: DESC
 ```
 
-## Goal & Acceptance Criteria
-
-<!-- Numbered list (`1.`, `2.`, …) ONLY — never Markdown checkboxes `- [ ]`, or the Tasks plugin captures them. -->
-
-1. {{Concrete, verifiable acceptance criterion}}
-
-<!-- Optional (on demand, or per AGENTS.md): ## Verification
-| Criterion | Verdict | Evidence |
-|---|---|---|
-| 1. ... | true / false / null | [[Source]] — "..." | -->
-
 ## Tasks
 
-<!-- Link the case milestone or the Tasks Base, e.g. [[Tasks {{Project}}.base]] (DE: [[Aufgaben {{Projekt}}.base]]). No task copies, no checkboxes. -->
+```base
+filters:
+  and:
+    - file.inFolder("{{wiki_root_prefix}}backlog/tasks")
+    - or:
+        - file.hasLink(this.file)
+        - title.startsWith(this.case_id)
+formulas:
+  prio_rank: 'if(priority == "high", 1, if(priority == "medium", 2, if(priority == "low", 3, 4)))'
+properties:
+  id:
+    displayName: ID
+  title:
+    displayName: Task
+  status:
+    displayName: Status
+  priority:
+    displayName: Priority
+  updated_date:
+    displayName: Updated
+views:
+  - type: table
+    name: "In Progress"
+    filters:
+      or:
+        - status == "In Progress"
+        - status == "Review"
+    order:
+      - id
+      - title
+      - status
+      - priority
+      - updated_date
+    sort:
+      - property: updated_date
+        direction: DESC
+  - type: table
+    name: "Blocked"
+    filters: status == "Blocked"
+    order:
+      - id
+      - title
+      - priority
+      - updated_date
+    sort:
+      - property: formula.prio_rank
+        direction: ASC
+  - type: table
+    name: "To Do"
+    filters: status == "To Do"
+    order:
+      - id
+      - title
+      - priority
+    sort:
+      - property: formula.prio_rank
+        direction: ASC
+      - property: ordinal
+        direction: ASC
+  - type: table
+    name: "Done"
+    filters: status == "Done"
+    order:
+      - id
+      - title
+      - updated_date
+    sort:
+      - property: updated_date
+        direction: DESC
+```
