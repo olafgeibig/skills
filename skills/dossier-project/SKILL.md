@@ -1,7 +1,7 @@
 ---
 name: dossier-project
 description: "Use when running a dossier-project on dossiers and cases."
-version: "4.6.0"
+version: "4.7.0"
 author: Olaf Geibig
 license: MIT
 metadata:
@@ -75,17 +75,17 @@ Use the vault root for `standalone` and `embedded`; `projects/<x>/` is a legacy 
 
 ## Folders, Types, and Status
 
-All managed notes carry `description`, `type`, `updated`, `tags` (`project/<x>`), and `topics:`. Apply `project-wiki`'s Progressive Disclosure `description:` rule at note creation: write one concise, self-contained sentence capturing subject, scope, or outcome without repeating `type:`, `case_id:`, or folder prefixes (no `"Case <ID> — "`, `"Case activity <ID> — "`, `"Artefakt zu <ID> — "`, `"Dossier zu "`). Quote every YAML scalar containing `: `. Keys and enum values stay English; titles and prose follow `AGENTS.md`. Provenance lives in body `## Citations` / `## Quellen`, never in frontmatter `sources:`.
+All managed notes carry `description`, `type`, `updated`, and `tags:` (project-defined semantic tag schema per `AGENTS.md`; standalone and embedded vaults do **not** add mandatory `project/<x>` tags or universal `topics: ["[[+<X>]]"]`). Legacy shared-vault projects (`Containertyp: vault`) retain `tags: [project/<x>]` and `topics:`. Apply `project-wiki`'s Progressive Disclosure `description:` rule at note creation: write one concise, self-contained sentence capturing subject, scope, or outcome without repeating `type:`, `case_id:`, or folder prefixes (no `"Case <ID> — "`, `"Case activity <ID> — "`, `"Artefakt zu <ID> — "`, `"Dossier zu "`). Quote every YAML scalar containing `: `. Keys and enum values stay English; titles and prose follow `AGENTS.md`. Provenance lives in body `## Citations` / `## Quellen`, never in frontmatter `sources:`.
 
 | Folder | `type:` | `status:` | Identity and links |
 |---|---|---|---|
-| `dossiers/` | `dossier` | `active`, `archived` | No `case_id`, no `dossier_id`; `topics: ["[[+<X>]]"]`; stays here while closed cases link it |
-| `cases/` (root) | `case` | `draft`, `open`, `active`, `blocked`, `closed`, `rejected` | Scalar `case_id`; `topics:` lists ≥1 dossier |
-| `cases/activities/` | `extract`, `research`, `analysis`, `note` | `current`, `superseded` | `<CASE-ID> <Type> <Title>.md` (Title Case: `Analysis`, `Research`, `Extract`, `Note`); scalar `case_id`; `topics: ["[[<CASE-ID> <Case Title>]]"]` |
-| `cases/artifacts/` | `artifact` | `draft`, `reviewed`, `final`, `superseded` | `<CASE-ID> <Title>.md`; scalar `case_id`; `reviewed_on:` when reviewed |
+| `dossiers/` | `dossier` | `active`, `archived` | No `case_id`, no `dossier_id`; linked directly from `+<X>.md`; stays here while closed cases link it |
+| `cases/` (root) | `case` | `draft`, `open`, `active`, `blocked`, `closed`, `rejected` | Scalar `case_id`; `dossiers:` lists ≥1 dossier |
+| `cases/activities/` | `extract`, `research`, `analysis`, `note` | `current`, `superseded` | `<CASE-ID> <Type> <Title>.md` (Title Case: `Analysis`, `Research`, `Extract`, `Note`); scalar `case_id`; body `Case: [[<CASE-ID> <Case Title>]]` |
+| `cases/artifacts/` | `artifact` | `draft`, `reviewed`, `final`, `superseded` | `<CASE-ID> <Title>.md`; scalar `case_id`; `dossiers:` mirrors parent Case's dossiers (optional); `reviewed_on:` when reviewed |
 
 - `case_id:` is the only identifier of a case. `dossier_id:` never exists. `case_id:` is absent in `dossiers/` and `sources/` (including `sources/communication/`).
-- Case ↔ Dossier is N:M: `topics:` on the case ↔ `## Cases` / `## Fälle` on the dossier.
+- Case ↔ Dossier is N:M: `dossiers:` on the case ↔ `## Cases` / `## Fälle` on the dossier.
 - Never embed `Draft`, `Entwurf`, `WIP`, or `Final` in `cases/artifacts/` filenames.
 - Templates live in `assets/`: `template-dossier`, `template-case` (with per-Case `this.file` embedded Base), `template-activity`, `template-artifact`, `template-utility`, `template-tasks.base`, `template-cases.base`. `scripts/render_tasks_digest.py` is deprecated / opt-in only for non-Obsidian Git-only viewers (`Tasks <X>.base` is the default). Communication notes are ingested into `sources/communication/` through `project-wiki`, with immediate Case link-on-ingest.
 

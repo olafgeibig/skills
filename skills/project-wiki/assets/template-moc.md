@@ -4,10 +4,7 @@ type: moc
 status: active
 created: {{YYYY-MM-DD}}
 updated: {{YYYY-MM-DD}}
-tags:
-  - project/{{x}}
-topics:
-  - "[[{{parent_index}}]]"
+tags: []   # project-defined tags per AGENTS.md (legacy shared vaults add project/{{x}} and topics: ["[[{{parent_index}}]]"])
 ---
 
 # {{Project}}

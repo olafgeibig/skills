@@ -13,7 +13,7 @@ For these projects, until the approved combined `EKB-012 + EKB-007` migration ru
 3. **No rollout on the side:** Do **not** initialize `backlog/`, do **not** rewrite `AGENTS.md`, and do **not** render a Backlog digest over the legacy `Aufgaben <X>.md`, until the approved combined migration runs (§4.1).
 4. Dossier and case work otherwise follows `SKILL.md` and `references/case-and-dossier-workflow.md`. Read-only assessments are always allowed.
 
-## 2. Set Up a New `dossier-project` (v4.6.0)
+## 2. Set Up a New `dossier-project` (v4.7.0)
 
 Preconditions: `Containertyp: standalone` (`Projektform: vault`) or `Containertyp: embedded` (`Projektform: hybrid`, vault in a subdirectory of the workdir). **Git is required:** the standalone vault or the enclosing workdir must be an initialized Git repository with a baseline commit, and the vault must be registered in TurboVault (for `standalone`, with `.turbovault.yaml` and `write_backend: git`).
 
@@ -35,7 +35,7 @@ Preconditions: `Containertyp: standalone` (`Projektform: vault`) or `Containerty
 Follow `hermes-projects` adoption rules. Never restructure existing notes without explicit user approval.
 
 1. Inventory existing notes with flat SQL (`WHERE path LIKE '<wiki_root_prefix>%' AND path NOT LIKE '<wiki_root_prefix>archive/%'`) and capture every page of `graph_report(kind="broken_links")` as `(source_file, target)` pairs.
-2. Propose a mapping grid: old path → target folder and filename, `case_id`, `status`, and dossier links in `topics:`. Check for vault-wide basename collisions and ban `Draft`, `Entwurf`, `WIP`, and `Final` in `cases/artifacts/` filenames.
+2. Propose a mapping grid: old path → target folder and filename, `case_id`, `status`, and dossier links in `dossiers:`. Check for vault-wide basename collisions and ban `Draft`, `Entwurf`, `WIP`, and `Final` in `cases/artifacts/` filenames.
 3. Wait for explicit approval, then apply moves and edits through TurboVault (`move_note`, `edit_note`, `update_frontmatter`).
 4. Run the lint cycle and compare the broken-link pairs against the baseline. Hand over for user inspection before calling the adoption complete.
 
@@ -57,7 +57,7 @@ Before proposing a conversion from another project type:
 1. **AGENTS.md:** Keep `Projekttyp: dossier-project`. Add `project-wiki` to `Mandatory skills`. Add `wiki_root`, `entry_hub`, `exclude_subpaths: [backlog/, cases/, dossiers/]`, and `backlog: enabled`. Keep the `hermes-projects` five-section shape; inventories nest as `###` under `## Setup`.
 2. **Backlog:** Initialize `backlog/` (§2 step 4). Create one milestone per active, open, or blocked case. Migrate open in-vault `- [ ]` tasks from `cases/*.md` into `backlog/` with `-m "<CASE-ID> <Title>"` and `--doc`, and link each task once to exactly one case. Remove the migrated checkboxes from `cases/*.md`. Replace `Aufgaben <X>.md` with `Tasks <X>.base` / `Aufgaben <X>.base` (or opt-in rendered digest only for non-Obsidian viewers).
 3. **Sources and knowledge:** Apply `project-wiki`'s migration across `sources/`, `knowledge/`, and `Knowledge <X>.base` in the same approved change, under `project-wiki`'s rules (without duplicating wiki migration rules here).
-4. **Conformity:** Quote every YAML scalar containing `: `. Remove `dossier_id:` everywhere. Replace list-valued `cases:`, `dossier:`, and `sources:` frontmatter with scalar `case_id:` and `topics:` dossier wikilinks. Convert trailing `Quellen:` footers to `## Quellen` / `## Citations`.
+4. **Conformity:** Quote every YAML scalar containing `: `. Remove `dossier_id:` everywhere. Replace list-valued `cases:`, `dossier:`, and `sources:` frontmatter with scalar `case_id:` and `dossiers:` dossier wikilinks. Convert trailing `Quellen:` footers to `## Quellen` / `## Citations`.
 5. **Verification:** Run the Workflow Lint and the Core Wiki Lint, confirm zero newly broken links across all `graph_report` pages, and hand over for an inspection round.
 
 ### 4.2 `knowledge-project → dossier-project` (e.g. `erbe-dieter`)

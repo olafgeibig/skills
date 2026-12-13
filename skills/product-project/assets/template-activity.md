@@ -6,10 +6,7 @@ status: current
 created: {{YYYY-MM-DD}}
 updated: {{YYYY-MM-DD}}
 superseded_by: ""
-tags:
-  - project/{{x}}
-topics:
-  - "[[{{CASE-ID}} {{Case Title}}]]"
+tags: []   # project-defined semantic tags per AGENTS.md
 ---
 
 # {{Title}}

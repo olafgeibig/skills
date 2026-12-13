@@ -15,10 +15,7 @@ sha256: ""                    # required for file/.eml-backed captures; omit for
 #   - "YYYY-MM-DD · sender · <Message-ID>"
 # attachment:                 # optional (communication only): wikilinks to sources/documents/ notes once sha256 matches
 #   - "[[YYYYMMDD Attachment Title]]"
-tags:
-  - project/{{x}}
-topics:
-  - "[[{{entry_hub}}]]"
+tags: []                      # project-defined semantic tags per AGENTS.md (legacy shared vaults add project/{{x}} and topics: ["[[{{entry_hub}}]]"])
 ---
 
 # {{Title}}

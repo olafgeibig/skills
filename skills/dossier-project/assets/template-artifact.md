@@ -7,13 +7,14 @@ created: {{YYYY-MM-DD}}
 updated: {{YYYY-MM-DD}}
 reviewed_on: ""
 superseded_by: ""
-tags:
-  - project/{{x}}
-topics:
-  - "[[{{CASE-ID}} {{Fall-Titel}}]]"
+tags: []   # project-defined semantic tags per AGENTS.md
+dossiers:
+  - "[[{{Dossier}}]]"
 ---
 
 # {{Titel ohne CASE-ID}}
+
+Case: [[{{CASE-ID}} {{Fall-Titel}}]]
 
 <!-- Datei: `cases/artifacts/<CASE-ID> <Titel>.md` (KEIN `Draft`/`Entwurf`/`WIP`/`Final` im Dateinamen!).
      `status: draft | reviewed | final | superseded` (Tier-2 Grounding Check vor `draft → reviewed` und vor externem Versand).

@@ -200,7 +200,7 @@ Expect 0 rows. An empty `case_id: ""` also counts as a violation: delete the lin
 
 **Check 5 — Completeness & backlinks.**
 
-- **Entry-hub indexing:** `<entry_hub>.md` (or a host hub) links every `knowledge/facts/` Synthesis Hub and `knowledge/masterdata/` note — **never** individual `knowledge/claims/` notes (preventing hub bloat). Fetch `<entry_hub>.md` outgoing links and compare against parent `fact` and `masterdata` basenames:
+- **Entry-hub indexing:** `<entry_hub>.md` (or a host hub) links every `knowledge/facts/` Synthesis Hub — **never** individual `knowledge/claims/` notes (preventing hub bloat). `.base`-navigated folders (`sources/` via `Sources <X>.base`, `knowledge/masterdata/` via `Knowledge <X>.base` `Masterdata` view) do **not** require `topics: ["[[<entry_hub>]]"]` or direct links from `<entry_hub>.md` in standalone/embedded vaults, though curated masterdata links remain allowed. Fetch `<entry_hub>.md` outgoing links and compare against parent `fact` basenames:
 
   ```sql
   SELECT source, target FROM links
@@ -379,7 +379,7 @@ Compare the two sets: every archived path must carry the tag. For each archived 
 - sources under this wiki (not excluded) → must be repointed; this is a failure until fixed;
 - sources under an `exclude_subpaths` entry → host-owned; list them as the fan-out list for the host (Reverse Fan-Out Procedure, Step 4).
 
-**Check 12 — Graph health (wiki root, no `exclude_subpaths` filter).** Consume **all pages** of `graph_report(kind="broken_links")` and `graph_report(kind="isolated_clusters")`. Keep entries whose path starts with `<wiki_root_prefix>` and does not start with `<wiki_root_prefix>archive/`. Do not filter out `exclude_subpaths`: broken links in host-owned notes under the wiki root are reported too, to the host. `find_stale_notes` is an advisory age signal over the same scope.
+**Check 12 — Graph health (wiki root, no `exclude_subpaths` filter).** Consume **all pages** of `graph_report(kind="broken_links")` and `graph_report(kind="isolated_clusters")`. Keep entries whose path starts with `<wiki_root_prefix>` and does not start with `<wiki_root_prefix>archive/`. Do not filter out `exclude_subpaths`: broken links in host-owned notes under the wiki root are reported too, to the host. When evaluating `isolated_clusters` / orphans in standalone or embedded vaults, do **not** flag `.base`-navigated folders (`sources/`, `knowledge/masterdata/`) as orphans merely for lacking `topics: ["[[<entry_hub>]]"]` — active graph integrity relies on `claims → fact`, `facts ← <entry_hub>.md`, `cases ↔ domains/dossiers`, and `sources ← citations`. `find_stale_notes` is an advisory age signal over the same scope.
 
 **Check 13 — `HeadingRef` integrity, section-anchor policy & basename clashes (wiki root, no `exclude_subpaths` filter).**
 

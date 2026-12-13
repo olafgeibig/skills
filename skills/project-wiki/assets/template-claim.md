@@ -17,10 +17,7 @@ generated:
   by: agent
   at: "{{YYYY-MM-DDTHH:MM:SSZ}}"
 verified: []
-tags:
-  - project/{{x}}
-topics:
-  - "[[{{entry_hub}}]]"
+tags: []                      # project-defined semantic tags per AGENTS.md (legacy shared vaults add project/{{x}} and topics: ["[[{{entry_hub}}]]"])
 ---
 
 # {{Short Claim Title}}

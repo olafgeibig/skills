@@ -4,10 +4,7 @@ type: utility
 status: active
 created: {{YYYY-MM-DD}}
 updated: {{YYYY-MM-DD}}
-tags:
-  - project/{{x}}
-topics:
-  - "[[+{{X}}]]"
+tags: []   # project-defined semantic tags per AGENTS.md
 ---
 
 # Chronology {{X}}

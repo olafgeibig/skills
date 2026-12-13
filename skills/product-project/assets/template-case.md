@@ -5,18 +5,18 @@ case_id: "{{CASE-ID}}"
 status: open
 created: {{YYYY-MM-DD}}
 updated: {{YYYY-MM-DD}}
-tags:
-  - project/{{x}}
-topics:
-  - "[[{{Epic Dossier}}]]"
+tags: []   # project-defined semantic tags per AGENTS.md
+domains:
+  - "[[{{Domain}}]]"
 ---
 
 # {{CASE-ID}} {{Title}}
 
 <!-- Product Case hub: cases/{{CASE-ID}} {{Title}}.md. Keep it slim and solution-free.
      status: draft (parked idea) | open | active | blocked | closed | rejected. closed and rejected stay in cases/.
-     Dossier line: include it only when dossiers: enabled, directly under H1, and mirror the Epic in topics:
-     Dossier: [[{{Epic Dossier}}]]   (N:M: Dossiers: [[A]], [[B]])
+     Domain line: include it only when domains: enabled, directly under H1, and mirror the Domain(s) in domains:
+     Domain: [[{{Domain}}]]   (N:M: Domains: [[A]], [[B]])
+     Omit domains: when domains: disabled (or for a Case not yet assigned to a Domain).
      Solution options belong to CON and EVA artifacts, not to this hub.
      Log lines use local time: YYYY-MM-DD HH:MM. Replace every {{placeholder}}. -->
 

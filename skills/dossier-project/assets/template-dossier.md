@@ -4,10 +4,7 @@ type: dossier
 status: active
 created: {{YYYY-MM-DD}}
 updated: {{YYYY-MM-DD}}
-tags:
-  - project/{{x}}
-topics:
-  - "[[+{{Projekt}}]]"
+tags: []   # project-defined semantic tags per AGENTS.md
 ---
 
 # {{Dossier-Titel}}
@@ -24,7 +21,7 @@ topics:
 
 ### Aktiv
 
-<!-- Ein Case darf in einem oder mehreren Dossiers erscheinen (N:M, gespiegelt in `cases/` `topics:`). -->
+<!-- Ein Case darf in einem oder mehreren Dossiers erscheinen (N:M, gespiegelt in `cases/` `dossiers:`). -->
 - [[{{CASE-ID}} {{Fall-Titel}}]] (`open`)
 
 ### Entwürfe

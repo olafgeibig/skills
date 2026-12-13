@@ -4,10 +4,7 @@ type: masterdata
 class: contact
 created: {{YYYY-MM-DD}}
 updated: {{YYYY-MM-DD}}
-tags:
-  - project/{{x}}
-topics:
-  - "[[{{entry_hub}}]]"
+tags: []                      # project-defined semantic tags per AGENTS.md (legacy shared vaults add project/{{x}} and topics: ["[[{{entry_hub}}]]"])
 ---
 
 # {{Topic}}

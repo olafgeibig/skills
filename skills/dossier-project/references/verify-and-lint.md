@@ -51,10 +51,10 @@ Expect 0 rows (`dossier_id:` is absent everywhere, `case_id:` is absent in `doss
 - Duplicate `case_id` among `type = 'case'` hubs → 0 rows (`GROUP BY case_id HAVING COUNT(*) > 1`).
 
 ### W4 — Completeness, backlinks, communication links & N:M symmetry
-For every hub from `SELECT path, case_id, status, topics FROM files WHERE path LIKE '<wiki_root_prefix>cases/%' AND path NOT LIKE '<wiki_root_prefix>archive/%' AND type = 'case'`:
+For every hub from `SELECT path, case_id, status, dossiers FROM files WHERE path LIKE '<wiki_root_prefix>cases/%' AND path NOT LIKE '<wiki_root_prefix>archive/%' AND type = 'case'`:
 - **Case → Child (outgoing):** Children = `SELECT path FROM files WHERE path LIKE '<wiki_root_prefix>cases/%' AND path NOT LIKE '<wiki_root_prefix>archive/%' AND case_id = '<ID>' AND type != 'case'`. Assert `children ⊆ get_links(case_path, direction="outgoing")`.
-- **Child → Case (incoming):** Assert `children ⊆ get_links(case_path, direction="incoming")`. Inspect each missing child's pointer or `topics:`.
-- **N:M Case ↔ Dossier:** `topics_dossiers` (dossier wikilinks in `topics:`) must be non-empty, and must equal `in_dossiers` = incoming links from `<wiki_root_prefix>dossiers/`. Confirm each dossier lists the case under `## Cases` / `## Fälle` with a section-scoped `read_note(heading_equals=...)`.
+- **Child → Case (incoming):** Assert `children ⊆ get_links(case_path, direction="incoming")`. Inspect each missing child's `Case:` pointer under H1.
+- **N:M Case ↔ Dossier:** `case_dossiers` (dossier wikilinks in `dossiers:`) must be non-empty, and must equal `in_dossiers` = incoming links from `<wiki_root_prefix>dossiers/`. Confirm each dossier lists the case under `## Cases` / `## Fälle` with a section-scoped `read_note(heading_equals=...)`. (Legacy unmigrated vaults may still use `topics:` until migrated.)
 - **Communication link-on-ingest:** Query `SELECT path FROM files WHERE path LIKE '<wiki_root_prefix>sources/communication/%' AND path NOT LIKE '<wiki_root_prefix>archive/%'`. Whenever this returns ≥ 1 row (else `not applicable`), assert via `links` / `get_links(path, direction="incoming")` that each note has ≥ 1 active incoming link with `source LIKE '<wiki_root_prefix>cases/%'` OR `source = '<wiki_root_prefix>+<X>.md'`.
 
 Report the outgoing check, the incoming check, the N:M check, and the communication link check as separate results.

@@ -5,9 +5,8 @@ case_id: "{{CASE-ID}}"
 status: open
 created: {{YYYY-MM-DD}}
 updated: {{YYYY-MM-DD}}
-tags:
-  - project/{{x}}
-topics:
+tags: []   # project-defined semantic tags per AGENTS.md
+dossiers:
   - "[[{{Dossier}}]]"
 ---
 
@@ -16,9 +15,9 @@ topics:
 Dossier: [[{{Dossier}}]]
 
 <!-- Dossier Case hub (slim aggregation/MoC hub; deep detail lives in cases/activities/ or cases/artifacts/).
-     - topics: at least one dossier wikilink (N:M). Two or more dossiers: topics lists all of them and the
+     - dossiers: at least one dossier wikilink (N:M). Two or more dossiers: dossiers lists all of them and the
        header reads `Dossiers: [[A]], [[B]]`. Mirror each dossier's `## Cases` / `## Fälle` entry.
-     - NO dossier_id, NO case_kind. Child files link back via topics: [[{{CASE-ID}} {{Title}}]].
+     - NO dossier_id, NO case_kind. Child files link back via `Case: [[{{CASE-ID}} {{Title}}]]`.
      - status: draft | open | active | blocked | closed | rejected. Closed and rejected cases stay in cases/.
      - ZERO `- [ ]` checkboxes in this file. Operative tasks live in backlog/ (milestone "{{CASE-ID}} {{Title}}").
      - Strict YAML: quote every scalar containing `: `.

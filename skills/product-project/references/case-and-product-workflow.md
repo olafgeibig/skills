@@ -1,20 +1,20 @@
 # Product Case & Artifact Workflow
 
-Use this reference for Case anatomy, Epic hubs, artifacts (CON, EVA, SPEC, general deliverables), activities, communication link-on-ingest, readiness triggers, and Case close and reopen. Ticket types, milestones, and backlog workflow rules live in `backlog.md`; Backlog CLI mechanics live in `backlog-use`. Lint lives in `verify-and-lint.md`.
+Use this reference for Case anatomy, Domain hubs (`domains/`), artifacts (CON, EVA, SPEC, general deliverables), activities, communication link-on-ingest, readiness triggers, and Case close and reopen. Ticket types, milestones, and backlog workflow rules live in `backlog.md`; Backlog CLI mechanics live in `backlog-use`. Lint lives in `verify-and-lint.md`.
 
 ## 1. Case Anatomy (`cases/<CASE-ID> <Title>.md`)
 
-Each Case is a slim hub with `type: case`, scalar `case_id:`, a `status:`, and `topics:`. Zero `- [ ]` checkboxes anywhere in the file.
+Each Case is a slim hub with `type: case`, scalar `case_id:`, a `status:`, and optional `domains:` (when `domains: enabled`). Zero `- [ ]` checkboxes anywhere in the file.
 
 ```text
 # <CASE-ID> <Title>
-Dossier: [[<Epic>]]                 (only when dossiers: enabled; N:M → Dossiers: [[A]], [[B]])
+Domain: [[<Domain>]]                (only when domains: enabled; N:M → Domains: [[A]], [[B]])
 
 ## Problem                          what is wrong or missing, 2–4 sentences, no solution
 ## Motivation                       why now; who is affected; what triggered the Case
 ## Acceptance Criteria              numbered 1. 2. …; never checkboxes
 ## Log                              newest first: - YYYY-MM-DD HH:MM — **<Type>** [[Link]] — event/outcome (no ticket status)
-## Deliverables                     links to cases/artifacts/ and promoted knowledge/facts/
+## Deliverables                     links to cases/artifacts/ and promoted knowledge/facts/ (plus per-Case embedded Base)
 ## Tasks                            checkbox-free wikilinks only: - [[<prefix>t-001 - <slug>|<PREFIX>T-001]] (no status)
 ```
 
@@ -22,15 +22,15 @@ Dossier: [[<Epic>]]                 (only when dossiers: enabled; N:M → Dossie
 - **Log timestamps** use local time, `YYYY-MM-DD HH:MM`, newest first. Types: Document, Transcript, Analysis, Concept, Evaluation, Spec, Artifact, Decision, Note. Log is hand-maintained; never auto-overwrite it.
 - **Status:** `draft` (parked idea, no deliverables), `open` (accepted), `active`, `blocked` (name the blocker and its date in the latest Log entry), `closed`, `rejected`. `closed` and `rejected` stay in `cases/`.
 - **Standing collection Cases** (for example `[[<PREFIX>-009 Chores and Maintenance]]` and `[[<PREFIX>-010 Bugs and Fixes]]`) stay `active` for the life of the project. Chore and bug tickets link in through `## Tasks`. They skip the Case-close checklist because they are not single matters.
-- The Case file carries its Epic only through `topics:` (and the `Dossier:` line) when dossiers are enabled. Otherwise `topics: ["[[+<X>]]"]`.
+- The Case file carries its Domain(s) through `domains:` (and the `Domain:` line) when `domains: enabled`. Omit `domains:` when disabled (or when a Case has no Domain yet). Standalone/embedded vaults do not use universal `topics: ["[[+<X>]]"]`.
 
-## 2. Epic Hubs (`dossiers/`, opt-in)
+## 2. Domain Hubs (`domains/`, opt-in)
 
-An Epic is a long-lived product-area hub: `dossiers/<Title>.md`, `type: dossier`, `status: active | archived`, no `case_id`, no checkboxes, no history.
+A Domain is a long-lived product-area hub: `domains/<Title>.md`, `type: domain`, `status: active | archived`, no `case_id`, no checkboxes, no history.
 
 - Sections: `## Cases` (`### Active`, `### Draft`, `### Closed`), `## Reference Knowledge` (curated `knowledge/facts/` and `knowledge/masterdata/` links), `## Key Documents` (CON and SPEC baselines).
-- N:M: a Case may appear in several Epics, and a Case lists every Epic in `topics:`. The Epic's `## Cases` section must list the Case (section-scoped check, `verify-and-lint.md` P6).
-- Retiring: set `status: archived` and keep the note in `dossiers/` while any Case still links it. Move it to `archive/` only at zero inbound links. Its milestone is archived only when all its tickets are Done.
+- N:M: a Case may appear in several Domains, and a Case lists every Domain in `domains:`. The Domain's `## Cases` section must list the Case (section-scoped check, `verify-and-lint.md` P6).
+- Retiring: set `status: archived` and keep the note in `domains/` while any Case still links it. Move it to `archive/` only at zero inbound links. Its milestone is archived only when all its tickets are Done.
 
 ## 3. Artifacts (`cases/artifacts/`)
 
@@ -43,8 +43,8 @@ All artifacts are `type: artifact`, carry scalar `case_id:`, and use `status: dr
 | Specification (SPEC) | `<CASE-ID> SPEC <Title>.md` | Optional. Only when CON and ticket ACs are not concrete enough: file manifest, schema diffs, verification commands. | `template-spec` |
 | General artifact | `<CASE-ID> <Title>.md` | Memos, assessments, responses outside CON, EVA, and SPEC. | `template-artifact` |
 
-- **H1:** CON, EVA, and SPEC use `# <Title>` with no CASE-ID. Directly below H1 comes the line `Case: [[<CASE-ID> <Case Title>]] · Dossier: [[<Epic>]]`. Drop the Dossier part when dossiers are disabled.
-- **Artifact → Dossier backlinks (when dossiers are enabled):** an artifact inherits its parent Case's Epics. Every Dossier listed in the parent Case's `topics:` must also appear in the artifact's `topics:`. Cases without Epics pass automatically.
+- **H1:** CON, EVA, and SPEC use `# <Title>` with no CASE-ID. Directly below H1 comes the line `Case: [[<CASE-ID> <Case Title>]] · Domain: [[<Domain>]]`. Drop the Domain part when `domains` is disabled.
+- **Artifact → Domain backlinks (when `domains` is enabled):** an artifact inherits its parent Case's Domains. Every Domain listed in the parent Case's `domains:` must also appear in the artifact's `domains:`. Cases without Domains pass automatically.
 - **Verification:** Tier-2 grounding (`project-wiki/references/verify-and-lint.md`) before `draft → reviewed` and before external dispatch. A CON is marked `reviewed` only after the user approves it.
 - **Activities** (`cases/activities/<CASE-ID> <Type> <Title>.md`, Title Case `<Type>`: `Analysis | Research | Extract | Note`, `type: extract | research | analysis | note`, `status: current | superseded`; disambiguate repeated topics via a title suffix such as `Smoke Test 2` or `Smoke Test 20261212`; legacy `<CASE-ID> YYYY-MM-DD <Title>.md` tolerated) hold derived case work. Routine one-line events earn a Log bullet instead of a note. Timeless syntheses compile into the wiki through `project-wiki`; case activities stay in `cases/activities/` (and admissible empirical sections serve as citations in `project-wiki` without duplicating verbose logs into `sources/`).
 
@@ -87,7 +87,7 @@ Product readiness triggers decide *when* workflow knowledge is ready to compile.
 
 Run the checklist before setting `status: closed` (or `rejected`):
 
-1. **Promised records exist and are linked.** Verify **Case → Child** (`get_links(case_path, direction="outgoing")` against the SQL child set) and **Child → Case** (`get_links(case_path, direction="incoming")` or the child's `topics:`) as two separate checks. Outgoing links prove hub coverage only.
+1. **Promised records exist and are linked.** Verify **Case → Child** (`get_links(case_path, direction="outgoing")` against the SQL child set) and **Child → Case** (`get_links(case_path, direction="incoming")` via the child's `Case:` link under H1) as two separate checks. Outgoing links prove hub coverage only.
 2. **Acceptance criteria.** Each numbered criterion is met, or the closing Log entry explains why it is not. For skill or schema changes, separate delivery from live rollout: retain the rollout tasks and name the target baseline. Narrowing acceptance requires user approval.
 3. **Tickets settled.** Every ticket linked from `## Tasks` is `Done` or re-linked to a successor Case through the Backlog CLI (`backlog-use`).
 4. **Readiness audit and State-Delta-Compile** (§5).
@@ -100,4 +100,4 @@ Closing statuses: `closed` states the resolved result or the successor Case. `re
 
 ## 7. Reopening
 
-Prepend a dated Log line stating the reason, set `status: active` (or `open`), and move the Case's Epic link back to `### Active` in each linked Epic. The prior closing line stays in the Log for continuity.
+Prepend a dated Log line stating the reason, set `status: active` (or `open`), and move the Case's Domain link back to `### Active` in each linked Domain. The prior closing line stays in the Log for continuity.

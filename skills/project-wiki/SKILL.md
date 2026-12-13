@@ -1,7 +1,7 @@
 ---
 name: project-wiki
 description: "Use when curating vault sources, claims, and facts."
-version: "3.3.0"
+version: "3.4.0"
 author: Olaf Geibig
 license: MIT
 metadata:
@@ -98,7 +98,7 @@ Paths are relative to `<wiki_root_prefix>`. All four `sources/` subfolders and `
 | `archive/` | as retired | as retired | Tag `archived`; excluded from normal retrieval |
 | root `<entry_hub>` | `moc` | — | Entry hub with `## Views` (linking `.base` files) plus parent `facts/` and `masterdata/` (never individual `claims/`) |
 
-Common to all wiki notes: `description`, `type`, `updated`, `tags: [project/<x>]`, and `topics: ["[[<entry_hub>]]"]`. `topics:` links MoCs, never tags.
+Common to all wiki notes: `description`, `type`, `updated`, and `tags:` (project-defined semantic tag schema per `Project AGENTS.md` or `conventions.md`; standalone and embedded vaults do **not** add mandatory `project/<x>` tags or universal `topics: ["[[<entry_hub>]]"]` on `sources/` and `knowledge/` notes). Legacy shared-vault projects (`Containertyp: vault`) retain `tags: [project/<x>]` and `topics: ["[[<entry_hub>]]"]` (`topics:` links MoCs, never tags).
 
 ### The inbox handover (capture skill → `sources/documents/`)
 
