@@ -6,7 +6,7 @@ Use this reference to set up a new `dossier-project` at a standalone or embedded
 
 **Scope:** Any project whose `AGENTS.md` declares `dossier-project (v3.0.0)` (or another `v3.0.x`) **without** `backlog: enabled` and **without** `project-wiki` under `Mandatory skills`.
 
-For these projects, until the approved combined `EKB-012 + EKB-007` migration runs:
+For these projects, until an approved migration to the current standalone/embedded + `project-wiki` baseline runs:
 
 1. **Implicit project-wiki:** Load `project-wiki` for `sources/` and `knowledge/` even though `Mandatory skills` does not list it. Unless `AGENTS.md` declares otherwise, bind `wiki_root` as the project declares it (legacy shared vault: `projects/<x>/`; `standalone`/`embedded`: `.` or `""`), `entry_hub: +<X>` (without `.md`), and `exclude_subpaths: [cases/, dossiers/, sources/raw/communication/]`.
 2. **Leave task surfaces untouched:** Keep in-vault `- [ ]` tasks inside `cases/` and the `Aufgaben <X>.md` task hub (the `template-task-hub` behaviour of `v3.0.x`) exactly as they are. Report them as **known legacy exceptions** in lint, not as failures.
@@ -52,7 +52,7 @@ Before proposing a conversion from another project type:
 5. Verify the resulting inventory and link delta, run both lints, and report migration completion separately from skill script tests; passing script tests does not establish that a live vault was migrated. Collect every broken-link page, deduplicate `(source_file, target)` pairs, and classify note links, conversion assets, and intentional out-of-vault references separately. Compare the sets with the baseline; do not infer that all remaining failures are image placeholders from a truncated page or suppress them solely by filename pattern. Check the actual referenced files before calling asset failures pre-existing or harmless.
 6. Read back the effective manuals at both workdir and vault level and confirm the new project type, companion skills, entry hub, and container bindings agree with the migrated structure. If a protected manual still needs user action, supply the smallest exact replacement and report a partial migration with that acceptance criterion outstanding; a proposed manual in chat is not an applied update. Keep the completion reply concise: result, verification scope, remaining blockers, and next decision.
 
-### 4.1 `dossier-project v3.0.x → v4.1.x` (legacy projects, e.g. `whv`)
+### 4.1 `dossier-project v3.0.x → v4.x` (legacy `v3.0.x` projects)
 
 1. **AGENTS.md:** Keep `Projekttyp: dossier-project`. Add `project-wiki` to `Mandatory skills`. Add `wiki_root`, `entry_hub`, `exclude_subpaths: [backlog/, cases/, dossiers/]`, and `backlog: enabled`. Keep the `hermes-projects` five-section shape; inventories nest as `###` under `## Setup`.
 2. **Backlog:** Initialize `backlog/` (§2 step 4). Create one milestone per active, open, or blocked case. Migrate open in-vault `- [ ]` tasks from `cases/*.md` into `backlog/` with `-m "<CASE-ID> <Title>"` and `--doc`, and link each task once to exactly one case. Remove the migrated checkboxes from `cases/*.md`. Replace `Aufgaben <X>.md` with `Tasks <X>.base` / `Aufgaben <X>.base` (or opt-in rendered digest only for non-Obsidian viewers).
@@ -60,7 +60,7 @@ Before proposing a conversion from another project type:
 4. **Conformity:** Quote every YAML scalar containing `: `. Remove `dossier_id:` everywhere. Replace list-valued `cases:`, `dossier:`, and `sources:` frontmatter with scalar `case_id:` and `dossiers:` dossier wikilinks. Convert trailing `Quellen:` footers to `## Quellen` / `## Citations`.
 5. **Verification:** Run the Workflow Lint and the Core Wiki Lint, confirm zero newly broken links across all `graph_report` pages, and hand over for an inspection round.
 
-### 4.2 `knowledge-project → dossier-project` (e.g. `erbe-dieter`)
+### 4.2 `knowledge-project → dossier-project` (legacy transitional projects)
 
 1. **AGENTS.md:** Switch `Projekttyp` to `dossier-project`. Set `Mandatory skills` to `hermes-projects`, `dossier-project`, `project-wiki`, `vault-ops`, `turbovault-use`. Declare `wiki_root`, `entry_hub`, `exclude_subpaths: [backlog/, cases/, dossiers/]`, `dossiers: enabled`, and `backlog: enabled`.
 2. **Backlog:** Same as §4.1 step 2. A `knowledge-project` already has `backlog/`; check it against `references/backlog.md` (prefix, milestones per case, no checkboxes outside `backlog/`).

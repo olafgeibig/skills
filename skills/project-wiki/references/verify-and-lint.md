@@ -144,7 +144,7 @@ WHERE path LIKE '<wiki_root_prefix>%'
   AND COALESCE(type, '') = ''
 ```
 
-Expect 0 rows. Inbox notes carry no classification or lifecycle frontmatter (`type`, `status`, `updated`); unclassified drops carry zero frontmatter, while a capture-skill note (`document-intake`) carries the source fields only — see *The inbox handover* in `SKILL.md`:
+Expect 0 rows. Inbox notes carry no classification or lifecycle frontmatter (`type`, `status`, `updated`); unclassified drops carry zero frontmatter, while a capture-skill note (`document-intake`) carries the source fields only — see *The Inbox Handover* in `references/ingest-and-compile.md` §2:
 
 ```sql
 SELECT path, type, status, updated FROM files
@@ -418,7 +418,7 @@ Compare the two sets: every archived path must carry the tag. For each archived 
 
 Report each check (1–14) as **passed**, **failed**, **not run**, or **not applicable**, with the exact tested scope. A partial predicate is not the full cycle. Schema integrity does not prove grounding, source authority, or human approval. Zero checkboxes are reported as "zero outside the excluded subpaths", never as "zero in the vault". Treat unverified configuration as an outstanding check.
 
-**Legacy `v3.0.x` Guard pass-through:** When a host workflow declares an active Legacy `v3.0.x` Guard (unmigrated project prior to the combined `EKB-012 + EKB-007` migration, or unmigrated `akademeia`-hosted project prior to Option B standalone migration), unmigrated `sources/raw/`, `sources/derived/`, `type: document | transcript`, and legacy `status`-only `fact` notes report under Checks 2, 4, 5, 6, 9, and 14 as `not applicable (legacy guard)` / `known legacy exceptions`, not `failed`.
+**Legacy `v3.0.x` Guard pass-through:** When a host workflow declares an active Legacy `v3.0.x` Guard (unmigrated legacy `v3.0.x` project, or unmigrated shared-vault project prior to Option B standalone migration), unmigrated `sources/raw/`, `sources/derived/`, `type: document | transcript`, and legacy `status`-only `fact` notes report under Checks 2, 4, 5, 6, 9, and 14 as `not applicable (legacy guard)` / `known legacy exceptions`, not `failed`.
 
 ---
 
