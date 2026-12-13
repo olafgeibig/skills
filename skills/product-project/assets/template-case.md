@@ -168,9 +168,28 @@ views:
         direction: ASC
       - property: ordinal
         direction: ASC
+```
+
+## Completed Tasks
+
+```base
+filters:
+  and:
+    - file.inFolder("{{wiki_root_prefix}}backlog/tasks")
+    - status == "Done"
+    - or:
+        - file.hasLink(this.file)
+        - title.startsWith(this.case_id)
+properties:
+  id:
+    displayName: ID
+  title:
+    displayName: Task
+  updated_date:
+    displayName: Completed
+views:
   - type: table
     name: "Done"
-    filters: status == "Done"
     order:
       - id
       - title
