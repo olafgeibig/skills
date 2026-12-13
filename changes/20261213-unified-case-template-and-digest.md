@@ -2,7 +2,7 @@
 change_id: 20261213-unified-case-template-and-digest
 date: 2026-12-13
 branch: edit/ekb-015-masterdata-product-refinements
-status: draft
+status: reviewed
 ticket: EKBT-007
 affected_skills:
   - product-project (2.9.0 -> 2.10.0)

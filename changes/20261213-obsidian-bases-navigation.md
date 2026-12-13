@@ -2,7 +2,7 @@
 change_id: 20261213-obsidian-bases-navigation
 date: 2026-12-13
 branch: edit/ekb-015-masterdata-product-refinements
-status: draft
+status: reviewed
 ticket: EKBT-013
 affected_skills:
   - project-wiki (3.2.0 -> 3.3.0)

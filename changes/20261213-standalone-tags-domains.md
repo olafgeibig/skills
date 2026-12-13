@@ -2,7 +2,7 @@
 change_id: 20261213-standalone-tags-domains
 date: 2026-12-13
 branch: edit/ekb-015-masterdata-product-refinements
-status: draft
+status: reviewed
 ticket: EKBT-026
 affected_skills:
   - hermes-projects (2.2.2 -> 2.3.0)

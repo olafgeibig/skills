@@ -2,7 +2,7 @@
 change_id: 20261208-turbovault-git-vaults
 date: 2026-12-08
 branch: edit/ekb-015-masterdata-product-refinements
-status: draft
+status: reviewed
 ticket: EKBT-029
 affected_skills:
   - turbovault-use (0.23.0 -> 0.24.0)

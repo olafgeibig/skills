@@ -2,7 +2,7 @@
 change_id: 20261211-dossier-project-standalone-embedded
 date: 2026-12-11
 branch: edit/ekb-015-masterdata-product-refinements
-status: draft
+status: reviewed
 ticket: EKBT-027
 affected_skills:
   - dossier-project (4.1.1 -> 4.3.1)

@@ -2,7 +2,7 @@
 change_id: 20261213-review-fixes-and-inbox-handover
 date: 2026-12-13
 branch: edit/ekb-015-masterdata-product-refinements
-status: draft
+status: reviewed
 ticket: EKBT-029
 affected_skills:
   - project-wiki (3.5.0 -> 3.5.0, review fixes & inbox handover doc)
