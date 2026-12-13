@@ -144,7 +144,7 @@ WHERE path LIKE '<wiki_root_prefix>%'
   AND COALESCE(type, '') = ''
 ```
 
-Expect 0 rows. Inbox must carry no frontmatter:
+Expect 0 rows. Inbox notes carry no classification or lifecycle frontmatter (`type`, `status`, `updated`); unclassified drops carry zero frontmatter, while a capture-skill note (`document-intake`) carries the source fields only — see *The inbox handover* in `SKILL.md`:
 
 ```sql
 SELECT path, type, status, updated FROM files
@@ -228,6 +228,8 @@ Expect 0 rows. An empty `case_id: ""` also counts as a violation: delete the lin
   ```
 
 **Check 6 — Gates, enums, `(status, review_state)` coupling, required fields & retired keys (`COALESCE`-safe).**
+
+Two fields carry no SQL predicate here because their shape is a list, so read them by eye when a raw note is suspected: `suggested_cases:` must be gone after ingest (it is a stage-1 proposal, not a source property) and `scan_issues:` must never be an empty list — a capture either has something to say or leaves the field out.
 
 ```sql
 SELECT path, type, raw_type, conversion_status, status, review_state, claim_id, evidence_quality, source_count, fact, stale_after, created, published, source_date, source, document_type, retrieved, reviewed_on, superseded_by, class, scope FROM files

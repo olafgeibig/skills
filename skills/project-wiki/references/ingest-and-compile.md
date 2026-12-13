@@ -8,10 +8,10 @@ All SQL below uses the Core scope predicate from `SKILL.md` (Binding Contract), 
 
 ### Intake Discipline (Inbox-First vs. Ad-Hoc)
 
-- **Default route:** `inbox/` drops (zero frontmatter) enter Triage, which classifies inputs and routes them across the three sink layers below.
+- **Default route:** `inbox/` drops (zero frontmatter) enter Triage, which classifies inputs and routes them across the three sink layers below. A note written by a capture skill (`document-intake`) is the exception: it already carries the source fields (`description`, `source`, `sha256`, `source_date`, optional `source_kind`/`scan_issues`, plus the stage-1-only `suggested_cases`), because that schema is owned here — see *The inbox handover* in `SKILL.md`.
 - **Ad-hoc direct creation:** allowed **only** when the user explicitly specifies the target sink/path. If the user asks to store something ad hoc without naming a target, ask whether to run Triage or which sink to target rather than guessing.
 - **Raw preservation & multi-sink fan-out:** substantive external inputs, communications, and braindumps are preserved immutably in `sources/` first and can feed **multiple sinks** in one triage pass (for example, one invoice → `sources/documents/` + a project accounting delta sink + `knowledge/claims/`/`facts/` or `backlog/`). Purely operational reminders with zero evidentiary value may route directly to `backlog/` without creating a `sources/braindumps/` stub.
-- If unsure, leave the item in `inbox/`. `inbox/` items carry no frontmatter.
+- If unsure, leave the item in `inbox/`. An unclassified `inbox/` item carries no frontmatter; a capture-skill note carries the source fields and nothing else.
 
 ### Composed Sink Registry
 
@@ -60,8 +60,8 @@ All four `sources/` subfolders (`documents/`, `communication/`, `online/`, `brai
   - `updated: YYYY-MM-DD` — standard note modification timestamp.
   - `source: "..."` — quoted relative original path (`document`, `.eml`), URL (`online`), or mailbox/recorder ref (`communication`, `braindump`). Never store an absolute path.
   - `sha256: "..."` — required when backed by a local file or `.eml` export (`cp -n` into the project's original store, run `shasum -a 256`); omit for pasted text, live URLs, or oral braindumps.
-  - Optional: `source_kind:` (free-form lowercase hint such as `contract`, `invoice`, `email`, `transcript`, `article`, `docs`, `repo`, `paper`, `api`, `monologue`, `grill-me`), and on `communication` only: `messages:` (thread identity/dedup list) and `attachment:` (wikilinks to `sources/documents/` notes once `sha256` matches).
-  - **Forbidden on `type: raw`:** zero `status:`, zero `review_state:`, zero `created:`, zero `published:`, zero `case_id:`, zero `dossier_id:`, zero `sources:` array, zero processing flags.
+  - Optional: `source_kind:` (free-form lowercase hint such as `contract`, `invoice`, `letter`, `bescheid`, `email`, `transcript`, `article`, `docs`, `repo`, `paper`, `api`, `monologue`, `grill-me`), `scan_issues:` (list of short strings naming what is doubtful about the capture — never empty; absence asserts a clean capture whose page image was read without finding), and on `communication` only: `messages:` (thread identity/dedup list) and `attachment:` (wikilinks to `sources/documents/` notes once `sha256` matches).
+  - **Forbidden on `type: raw`:** zero `status:`, zero `review_state:`, zero `created:`, zero `published:`, zero `case_id:`, zero `dossier_id:`, zero `document_type:`, zero `suggested_cases:`, zero `sources:` array, zero processing flags. The genre lives in `source_kind`, not in a second field.
 - **Name:** `YYYYMMDD <Short Title>.md` for `sources/{documents,communication,braindumps}/` (compact dashless `source_date`), and `<Short Title> YYYYMMDD.md` for `sources/online/` (compact dashless date suffix using `retrieved`, or `source_date` when appropriate, grouping multiple immutable snapshots of the same online resource alphabetically without overwriting prior citations). Never use a `<CASE-ID>` prefix; existing legacy `YYYY-MM-DD <Title>.md` filenames remain tolerated.
 - **Normalise the surface only:** keep the body verbatim. Check seals and signatures on the image, not only the OCR text. Render form checkboxes as `☐`/`☑`/`☒` glyphs, never as Markdown `- [ ]` task syntax.
 - **Immutable:** never edit a `sources/` note after ingest, and never archive one. Sole scoped exception (Hard Rule 5): a growing communication thread under `sources/communication/` may be regenerated in place from a complete newer `.eml` export via `scripts/eml_to_md.py` (`references/communication-ingest.md`, never deleting earlier messages). Find unprocessed sources through `get_links(raw_path, direction="incoming")`.

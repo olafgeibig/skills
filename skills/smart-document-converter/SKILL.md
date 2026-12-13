@@ -1,12 +1,13 @@
 ---
 name: smart-document-converter
 description: "Use when converting PDF/DOCX/HTML to Markdown (docling)."
-version: "1.1.1"
+version: "1.2.0"
 author: Olaf Geibig
 license: MIT
 compatibility: "macOS (ocrmac/Apple Vision OCR); requires docling CLI and poppler."
 metadata:
   source: https://github.com/olafgeibig/skills
+  scope: standalone
   hermes:
     category: personal
     tags:
@@ -80,6 +81,11 @@ Flags:
 - `--chunks --out <dir>` — RAG export (md + chunks.jsonl) into a **new**
   directory
 - `--strip-pua` — remove symbol-font glyphs, then re-verify the result
+- `--keep-task-checkboxes` — keep `- [ ]`/`- [x]` from a converted form. Default is
+  to render them as `☐`/`☒`: a printed checkbox is document content, and as task
+  syntax it turns every form into an Obsidian task and pollutes vault-wide task
+  queries. Never edit the finished note to undo this — fix the conversion, because
+  the next re-conversion would bring the tasks back.
 - `--ocr-mode` / `--pdf-backend` — override the automatic decisions
 - `--lang de-DE,en-US` / `--device mps|cpu` — OCR languages and
   accelerator; Intel Macs need `--device cpu`
