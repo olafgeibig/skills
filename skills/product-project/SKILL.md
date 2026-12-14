@@ -1,7 +1,7 @@
 ---
 name: product-project
 description: "Use when running a product project on Cases and Backlog."
-version: "2.10.0"
+version: "2.11.0"
 author: Olaf Geibig
 license: MIT
 metadata:
@@ -32,7 +32,7 @@ Project setup and Projektform belong to `hermes-projects`; generic note mechanic
 
 - Initialize, adopt, or migrate a product project (`product-project v1.0.x` or `knowledge-project`), or onboard sparse Knowledge: `references/init-project.md`
 - Open, shape, log, block, or close a Case (`<CASE-ID>`), or author its CON, EVA, SPEC, or general artifacts: `references/case-and-product-workflow.md`
-- Shape or move tickets, Domain milestones, drafts, or decisions in `backlog/`, or browse via `Tasks <X>.base` (opt-in `Tasks <X>.md` digest for non-Obsidian viewers): `references/backlog.md`; run every Backlog CLI write through `backlog-use`
+- Shape or move tickets, Case milestones, drafts, or decisions in `backlog/`, or browse via `Tasks <X>.base` (opt-in `Tasks <X>.md` digest for non-Obsidian viewers): `references/backlog.md`; run every Backlog CLI write through `backlog-use`
 - Run the Product Workflow Lint, Check 2b, or a constraint check against a Case: `references/verify-and-lint.md`
 - Source, fact, masterdata, grounding, and archive questions belong to `project-wiki`; this skill delegates them.
 
@@ -40,16 +40,15 @@ Not for `dossier-project` work (formal letter drafting, authority channels, coun
 
 ## Composition with `project-wiki`
 
-Mandatory skills in `AGENTS.md`: `hermes-projects`, `product-project`, `project-wiki`, `vault-ops`, `turbovault-use`.
+Mandatory skills in `AGENTS.md`: `hermes-projects`, `product-project`, `project-wiki`, `backlog-use`, `vault-ops`, `turbovault-use` (with adopted versions).
 
 | Owner | Scope |
 |---|---|
 | `project-wiki` | `sources/` (immutable raw schema, zero `case_id:`) and `Sources <X>.base`, `knowledge/` and `Knowledge <X>.base`, 3-layer Triage → Sinks base routing, grounding, human review gate, retrieval trust grading, Core Wiki Lint, archive isolation |
 | `product-project` | `cases/` (hubs, `activities/`, `artifacts/`) and `Cases <X>.base`, `backlog/` and `Tasks <X>.base` (opt-in `Tasks <X>.md`), `Chronology <X>.md`, opt-in `domains/` (Domain hubs, `type: domain`), Case link-on-ingest for `sources/communication/`, Product readiness triggers, Product Workflow Lint |
 
-- `inbox/` drops follow `project-wiki`'s 3-layer **Triage → Sinks** contract: Layer-1 wiki targets are routed by `project-wiki`, Layer-2 workflow sinks (`cases/`, `domains/`, `backlog/`) by this skill, and Layer-3 Delta Sinks per `Project AGENTS.md`.
-- `exclude_subpaths` in `AGENTS.md` lists `backlog/` and `cases/`, plus `domains/` when enabled (`sources/communication/` is owned by `project-wiki` and is never excluded). Core Wiki Lint then skips those workflow paths.
-- Binding parameters are `wiki_root` (`.` or `""` at vault root for `standalone`/`embedded`; `projects/<x>/` only in legacy shared vaults), `entry_hub` (`+<X>`, the note name without `.md`), and `exclude_subpaths`. The `wiki_root_prefix` is derived from `wiki_root`.
+- `inbox/` drops follow `project-wiki`'s 3-layer **Triage → Sinks** contract: Layer-1 wiki targets are routed by `project-wiki`, Layer-2 workflow sinks (`cases/`, `domains/`, `backlog/`) by this skill, and Layer-3 **Custom Sinks** per `Project AGENTS.md`.
+- `project-wiki` uses a positive-list Core Wiki Lint scope (`sources/`, `knowledge/`, `inbox/`, `<entry_hub>.md`, `Bookmarks %.md`), so `exclude_subpaths` is retired. For `standalone` vaults, `wiki_root` defaults implicitly to `.` and `entry_hub` defaults to `INDEX` (`INDEX.md`, `vault-ops` convention; legacy `+<X>.md` remains supported via override).
 
 ## Directory Structure
 
@@ -57,7 +56,7 @@ Use the vault root for `standalone` and `embedded`; `projects/<x>/` is a legacy 
 
 ```text
 <vault_root>/
-├── +<X>.md                 entry hub (project-wiki entry_hub; ## Views links .base files; Domains linked directly)
+├── INDEX.md                entry hub (project-wiki entry_hub; ## Views links .base files; Domains linked directly; legacy +<X>.md supported)
 ├── AGENTS.md               project manual
 ├── Tasks <X>.base          live Obsidian Base over backlog/tasks/ (Open, Human / My Tasks, Review, Done)
 ├── Cases <X>.base          live Obsidian Base over cases/ (Active Cases, All Cases, Artifacts, Activities)
@@ -66,14 +65,14 @@ Use the vault root for `standalone` and `embedded`; `projects/<x>/` is a legacy 
 ├── Chronology <X>.md       project milestones (DE: Chronologie <X>.md)
 ├── inbox/ sources/ knowledge/ archive/        project-wiki
 ├── backlog/                Backlog.md, CLI-owned writes, prefix <CASE_PREFIX>T
-├── domains/                opt-in Domain hubs (type: domain; 1 Domain = 1 milestone)
+├── domains/                opt-in Domain hubs (type: domain; filtered via 1 Backlog label per Domain)
 └── cases/
     ├── <CASE-ID> <Title>.md   Case hub (type: case)
     ├── activities/            <CASE-ID> <Type> <Title>.md (Analysis, Research, Extract, Digest, Note)
     └── artifacts/             CON, EVA, SPEC, general (<CASE-ID> ...)
 ```
 
-Standing collection Cases (for example `Chores and Maintenance`, `Bugs and Fixes`) live in `cases/` and stay active for the life of the project.
+`chore`, `bug`, and `task` tickets live directly in `backlog/` without a Case or milestone (standing collection Cases are retired; existing ones close as `status: closed` and stay in `cases/`).
 
 ## Case, Ticket & Artifact Contract
 
@@ -81,8 +80,8 @@ Standing collection Cases (for example `Chores and Maintenance`, `Bugs and Fixes
 - **Case hub:** Body Goal Statement (matching `description:`), `Domain:` backlink (when `domains: enabled`), `## Context`, `## Foundations`, numbered `## Acceptance Criteria` (`1.`, `2.`), Base-driven `## Timeline` (Artifacts + Activities sorted by date), dedicated `## Blocked By` Base (blocked / dependency-gated tasks with Case links), Base-driven `## Tasks` (2 open tabs: `In Progress`, `To Do`), dedicated `## Completed Tasks` Base (`Done`, newest first) at the bottom, and optional 2-line `## Outcome` on `closed`/`rejected`. Zero manual `## Status`, zero manual `## Log`, zero checkboxes, and zero solution design.
 - **Scope discipline:** Keep architectural extraction separate from behavioural redesign. Preserve the existing source schema and processing rules during a skill split unless the user explicitly includes their redesign. If an absorbed Case turns out to be an independent prerequisite or follow-up, reopen it, restore its ticket and dependency, and reset only artifacts whose approval no longer covers the changed scope to `draft`; preserve unaffected review history. This prevents a bounded workflow change from expanding into an intake or knowledge-model redesign.
 - **Concept readiness and coupled tickets:** Treat a request to read or assess readiness as read-only; agreement on a design direction does not authorize ticket reformatting or implementation. When several tickets change one shared model, prefer one governing CON with clearly owned sections, linked as documentation on every participating ticket. Preserve existing Case and milestone coupling, and add dependencies only for actual completion prerequisites, not merely conceptual overlap. Separate accepted requirements, design hypotheses, and pending empirical checks in the readiness answer; do not claim a retrieval or rendering trade-off is proven before testing it. For an authorized live prototype, name the exact target notes and affected views, preserve untouched controls, and distinguish measured behavior from projected costs. Keep proposed schemas and automation explicitly provisional: a successful prototype neither changes the governing skill standard nor proves an unimplemented renderer works. Mark a ticket criterion complete only when its entire outcome is verified; leave human UX checks and concept approval open until performed. See `references/case-and-product-workflow.md` §3 for the preparation sequence.
-- **Ticket types:** `feature` and `enhancement` get a dedicated Case; `chore` and `bug` are logged in standing collection Cases; `task` has no Case until promoted; unconfirmed ideas are drafts.
-- **Domain milestones** (only when `domains` is enabled): `1 Domain = 1 Milestone` with the same title. A multi-Domain ticket names the primary Domain as its milestone and links the others as references.
+- **Ticket types:** `feature` and `enhancement` get a dedicated Case (`1 Case = 1 Milestone`); `chore`, `bug`, and `task` live directly in `backlog/` without a Case or milestone (standing collection Cases are retired; existing ones close as `status: closed` in `cases/`); unconfirmed ideas are drafts.
+- **Case milestones & Domain labels:** `1 Case = 1 Milestone` (matching `dossier-project`). When `domains` is enabled, register 1 Backlog label per Domain in `backlog/config.yml` so Kanban filters across Cases belonging to that Domain.
 - **Artifacts** in `cases/artifacts/`: CON (`<CASE-ID> CON <Title>.md`), EVA (optional, `feature`), SPEC (optional), and general deliverables. H1 carries no CASE-ID. CON, EVA, and SPEC carry a `Case: … · Domain: …` line under H1 (drop `· Domain: …` when `domains` is disabled). An artifact's `domains:` mirror the Domains of its parent Case.
 - **Status:** Case `draft | open | active | blocked | closed | rejected`; artifact `draft | reviewed | final | superseded`; domain `active | archived`; `reviewed` requires `reviewed_on:`.
 
@@ -92,11 +91,11 @@ Rules 1–6 and 11 (epistemic review gate, citation and evidence rules, primary-
 
 7. **Concise completion replies, review disposition & solution-free Cases.** Keep Case hubs slim: problem, motivation, criteria, Log, deliverables, and task links. Solution design lives in CON, EVA, and SPEC artifacts. A completion reply names the Case and the requested artifact, their lifecycle and review status, and the next decision. It leaves file inventories and check-by-check output in the notes unless asked. It separates structural checks performed, grounding (`project-wiki` Tier-2), and human approval. A draft neither approves its recommendations nor authorizes implementation. Record an explicit disposition (accepted, deferred, rejected) for every review finding; check for baseline drift against current files before revising; re-review does not substitute for fixing a defect, and a smoke test does not substitute for a full lint.
 
-8. **Backlog write-ownership & Domain milestones.** Every change under `<wiki_root_prefix>backlog/` runs through the Backlog CLI; `backlog-use` owns commands, flags, quoting, and list semantics. TurboVault `write_note`, `edit_note`, `update_frontmatter`, and `move_note` never target backlog files; passive link updates triggered by moving a vault note are safe. With `domains` enabled, each Domain maps to exactly one milestone carrying the Domain's title (`1 Domain = 1 Milestone`). Milestone IDs are auto-assigned and never hand-edited. Modified-file entries are project-relative paths inside the project root (for example `cases/artifacts/<file>.md`), never absolute or `..`. Unreviewed proposals are staged as drafts and promoted only when their plan and criteria exist.
+8. **Backlog write-ownership & Case milestones.** Every change under `<wiki_root_prefix>backlog/` runs through the Backlog CLI; `backlog-use` owns commands, flags, quoting, and list semantics. TurboVault `write_note`, `edit_note`, `update_frontmatter`, and `move_note` never target backlog files; passive link updates triggered by moving a vault note are safe. Active Cases map `1 Case = 1 Milestone` (`<CASE-ID> <Title>`, matching `dossier-project`). Milestone IDs are auto-assigned and never hand-edited. When `domains` is enabled, register 1 Backlog label per Domain in `backlog/config.yml` for Kanban filtering across Cases. Modified-file entries are project-relative paths inside the project root (for example `cases/artifacts/<file>.md`), never absolute or `..`. Unreviewed proposals are staged as drafts and promoted only when their plan and criteria exist.
 
 9. **Epistemic state survives migration; rollouts are tracked separately; labels stay minimal.** A migration changes schema and path, not review state. Preserve `reviewed_on:` and artifact maturity. Never infer `reviewed` or `final` from age, from a closed parent Case, or from migration approval; list uncertain mappings for user review. A released skill is not an adopted one: retain live-project rollout tasks and name the target baseline. Register only the `step:*` labels, the skill-owned `fact-review` label (for bundled unmilestoned review task tickets from `project-wiki`'s Review-Escalation Hook), and the project's own workstream labels; keep ordinary work unlabelled. Step labels are mutually exclusive.
 
-10. **Closed Cases, rejected Cases, and archived Domains stay link-safe.** Never move a `closed` or `rejected` Case, its artifacts, or its activities into `archive/` (and `project-wiki` Hard Rule 5 forbids archiving any `sources/` note, including `sources/communication/`). An archived Domain stays in `domains/` while any Case links it, and moves only at zero inbound links. A milestone is archived only when its Domain is archived and every ticket in it is `Done`.
+10. **Closed Cases, rejected Cases, and archived Domains stay link-safe.** Never move a `closed` or `rejected` Case, its artifacts, or its activities into `archive/` (and `project-wiki` Hard Rule 5 forbids archiving any `sources/` note, including `sources/communication/`). An archived Domain stays in `domains/` while any Case links it, and moves only at zero inbound links. A Case milestone is archived via `backlog milestone archive` when its Case closes and every ticket in it is `Done` (preserving `milestone: m-N` on completed tasks for history).
 
 ## Readiness Triggers (Product)
 
@@ -141,7 +140,7 @@ Scripts live in `scripts/`: `render_tasks_digest.py` is **deprecated / opt-in on
 
 ## Verification
 
-- `AGENTS.md` read: `Projekttyp: product-project`, `Containertyp: standalone | embedded`, Git repository verified, `project-wiki` binding, `exclude_subpaths`, and the `domains` flag.
+- `AGENTS.md` read: `Projekttyp: product-project`, `Containertyp: standalone | embedded`, Git repository verified, `project-wiki` binding (implicit standalone defaults or explicit overrides), and the `domains` flag.
 - `query_base` evaluates `Tasks <X>.base` and `Cases <X>.base` cleanly.
 - Renderer tests pass (when opt-in script touched): `python3 scripts/test_render_tasks_digest.py`.
 - Product Workflow Lint results reported per check, with the rows returned.

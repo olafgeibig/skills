@@ -70,7 +70,7 @@ ORDER BY case_id
 - `status` ∈ `draft | open | active | blocked | closed | rejected`. `case_kind` must be absent.
 - **Case → Child** (`outgoing`): for each Case, the child set `SELECT path FROM files WHERE path LIKE '<wiki_root_prefix>cases/%' AND path NOT LIKE '<wiki_root_prefix>archive/%' AND case_id = '<ID>' AND type != 'case'` must be a subset of `get_links(case_path, direction="outgoing")`.
 - **Child → Case** (`incoming`): each child's `Case:` link under H1 must link the Case; verify it through the bulk `links` rows or `get_links(child, direction="outgoing")` pointing to the Case. Report P4a (outgoing) and P4b (incoming) as separate results.
-- **Communication link-on-ingest:** query `SELECT path FROM files WHERE path LIKE '<wiki_root_prefix>sources/communication/%' AND path NOT LIKE '<wiki_root_prefix>archive/%'`. Whenever this returns ≥ 1 row (else `not applicable`), assert via `links` / `get_links(path, direction="incoming")` that each note has ≥ 1 active incoming link with `source LIKE '<wiki_root_prefix>cases/%'` OR `source = '<wiki_root_prefix>+<X>.md'`.
+- **Communication link-on-ingest:** query `SELECT path FROM files WHERE path LIKE '<wiki_root_prefix>sources/communication/%' AND path NOT LIKE '<wiki_root_prefix>archive/%'`. Whenever this returns ≥ 1 row (else `not applicable`), assert via `links` / `get_links(path, direction="incoming")` that each note has ≥ 1 active incoming link with `source LIKE '<wiki_root_prefix>cases/%'` OR `source = '<wiki_root_prefix><entry_hub>.md'` (default `INDEX.md`).
 - `blocked` Cases name the blocker and its date in the latest Log entry.
 
 **P5 — Artifact → Domain backlinks (when `domains` is enabled).** For each active artifact in `cases/artifacts/` (status not `superseded`), `domains:` must include every Domain link present in its parent Case's `domains:`. Cases without Domains pass automatically. CON, EVA, and SPEC files also carry the `Case: … · Domain: …` line directly under H1; confirm it with a small `read_note` per file.
@@ -109,11 +109,11 @@ WHERE path LIKE '<wiki_root_prefix>cases/%'
 - `type` ∈ `feature | enhancement | chore | bug | task`; a missing type is a defect.
 - At most one `step:*` label. A ticket in `Review` carries exactly one (`fact-review` task tickets are exempt from `step:*` requirements and do not route through the `Review` column).
 - `feature` and `enhancement` tickets have a governing artifact in the Documentation field that exists, and their description links the Case.
-- With `domains` enabled, `feature` and `enhancement` tickets whose parent Case belongs to a Domain (`case.domains ∩ domains/` non-empty) resolve to a Domain milestone whose title matches that file in `domains/`. A milestone titled `<CASE-ID> …` is a legacy Case milestone and is a defect. Cases without a Domain and `task` tickets carry no milestone.
+- Active Cases map `1 Case = 1 Milestone` (`<CASE-ID> <Title>`, archived when the Case closes). `chore`, `bug`, and `task` tickets carry no Case and no milestone. When `domains` is enabled, Domain filtering uses 1 registered Backlog label per Domain.
 - Modified-file entries are project-relative paths inside the project root (for example `cases/artifacts/...md` or `domains/...md`) and exist. No absolute, `~`, or `..` paths.
 - Documentation and References entries resolve: vault notes as `[[Wikilinks]]`, file paths only for targets outside the vault.
 - Every `Done` ticket has checked acceptance criteria; a final summary is optional.
-- Archived milestones belong only to archived Domains whose tickets are all `Done`.
+- Archived milestones belong to closed/rejected Cases whose tickets are all `Done` (via `backlog milestone archive`, preserving `milestone: m-N` on completed tasks).
 
 **P10 — Check 2b: `backlog/decisions/` & empirical `cases/activities/` supersession.** This is the one check that reads `backlog/decisions/` alongside `cases/activities/`:
 

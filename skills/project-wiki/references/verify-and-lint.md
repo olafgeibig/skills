@@ -86,7 +86,7 @@ To scale human sign-off (`1–2 minutes` per Fact across ~4–6 claims without o
 
 ### Rules for Every Query
 
-1. **Scope:** every query starts from the Core scope predicate in `SKILL.md` (Binding Contract). Each `<subpath>` line repeats once per `exclude_subpaths` entry. Exceptions: Check 12 and Check 13 use the wiki-root scope without `exclude_subpaths`.
+1. **Scope:** every Core query uses the positive-list Core scope predicate in `SKILL.md` (Binding Contract) — covering `sources/`, `knowledge/`, `inbox/`, `<entry_hub>.md` (default `INDEX.md`), and `Bookmarks %.md`, excluding `archive/`. No `exclude_subpaths` list is needed; host-owned folders are ignored automatically. Exceptions: Check 12 and Check 13 scan `<wiki_root_prefix>%` minus `<wiki_root_prefix>archive/%` across the full project vault.
 2. **Flat single-table SQL only.** Never write nested `NOT IN (SELECT … FROM files)` subqueries, which hit GlueSQL's timeout on medium vaults. On mixed vaults, never run unguarded `['key']` or `LIKE` against nullable map/list columns (`generated`, `verified[]`): filter flat materialized scalars (`review_state`, `evidence_quality`, `stale_after`), or guard `generated['by']` / `CAST(verified AS TEXT)` with `CASE WHEN <col> IS NOT NULL THEN ... ELSE '' END` (or filter by `type = 'claim'` in a subquery first).
 3. **`COALESCE` null safety:** wrap optional columns as `COALESCE(<col>, '') = ''` or `COALESCE(<col>, 0) > 0`. Never write `(<col> IS NULL OR <col> = '')`, a bare `OR <col> > 0`, or a bare `<nullable_col> <= '...'` (use `COALESCE(stale_after, '9999-12-31') <= '<TODAY>'`; GlueSQL drops rows where a nullable `OR` branch evaluates `NULL <= ...`).
 
@@ -130,17 +130,15 @@ WHERE path LIKE '%'
 
 Checks 1–13 retain baseline numbering; Check 14 adds Claim-Hub & OKF integrity. Host-owned checks are not part of the core.
 
-**Check 1 — YAML parse guard & inbox hygiene.** Every non-inbox note has a `type:`. Notes missing it usually have an unquoted `: ` in a scalar, which makes TurboVault drop the frontmatter silently. Ignore `AGENTS.md`, `conventions.md`, and `INDEX.md` at the wiki root.
+**Check 1 — YAML parse guard & inbox hygiene.** Every non-inbox wiki note (including `<entry_hub>.md`, default `INDEX.md`, which carries `type: moc`) has a `type:`. Notes missing it usually have an unquoted `: ` in a scalar, which makes TurboVault drop the frontmatter silently.
 
 ```sql
 SELECT path, type FROM files
-WHERE path LIKE '<wiki_root_prefix>%'
+WHERE (path LIKE '<wiki_root_prefix>sources/%'
+    OR path LIKE '<wiki_root_prefix>knowledge/%'
+    OR path = '<wiki_root_prefix><entry_hub>.md'
+    OR path LIKE '<wiki_root_prefix>Bookmarks %.md')
   AND path NOT LIKE '<wiki_root_prefix>archive/%'
-  AND path NOT LIKE '<wiki_root_prefix><subpath>%'
-  AND path NOT LIKE '<wiki_root_prefix>inbox/%'
-  AND path NOT LIKE '<wiki_root_prefix>AGENTS.md'
-  AND path NOT LIKE '<wiki_root_prefix>conventions.md'
-  AND path NOT LIKE '<wiki_root_prefix>INDEX.md'
   AND COALESCE(type, '') = ''
 ```
 
@@ -159,17 +157,15 @@ Expect 0 rows.
 
 ```sql
 SELECT path, type, raw_type, conversion_status, status, review_state, claim_id, evidence_quality, fact, sources, description FROM files
-WHERE path LIKE '<wiki_root_prefix>%'
+WHERE (path LIKE '<wiki_root_prefix>sources/%'
+    OR path LIKE '<wiki_root_prefix>knowledge/%'
+    OR path = '<wiki_root_prefix><entry_hub>.md'
+    OR path LIKE '<wiki_root_prefix>Bookmarks %.md')
   AND path NOT LIKE '<wiki_root_prefix>archive/%'
-  AND path NOT LIKE '<wiki_root_prefix><subpath>%'
-  AND path NOT LIKE '<wiki_root_prefix>inbox/%'
-  AND path NOT LIKE '<wiki_root_prefix>AGENTS.md'
-  AND path NOT LIKE '<wiki_root_prefix>conventions.md'
-  AND path NOT LIKE '<wiki_root_prefix>INDEX.md'
 ORDER BY path
 ```
 
-The three root-manual exclusions mirror Check 1: those files are host-owned, carry no wiki `type:`, and belong to the host skill's manual audit, not to this matrix.
+Positive-list scoping automatically excludes host-owned files (`AGENTS.md`, `conventions.md`, `cases/`, `domains/`, `dossiers/`, `backlog/`, etc.).
 
 Compare in context against the matrix in `SKILL.md` (`sources IS NULL` across **every** active wiki note — provenance lives exclusively in body `## Citations`):
 
@@ -387,7 +383,7 @@ Compare the two sets: every archived path must carry the tag. For each archived 
 
 - sources under `<wiki_root_prefix>archive/` → ignore;
 - sources under this wiki (not excluded) → must be repointed; this is a failure until fixed;
-- sources under an `exclude_subpaths` entry → host-owned; list them as the fan-out list for the host (Reverse Fan-Out Procedure, Step 4).
+- active incoming links outside the wiki positive list (`sources/`, `knowledge/`, `inbox/`, `<entry_hub>.md`, `Bookmarks %.md`) → host-owned; list them as the fan-out list for the host (Reverse Fan-Out Procedure, Step 4).
 
 **Check 12 — Graph health (wiki root, no `exclude_subpaths` filter).** Consume **all pages** of `graph_report(kind="broken_links")` and `graph_report(kind="isolated_clusters")`. Keep entries whose path starts with `<wiki_root_prefix>` and does not start with `<wiki_root_prefix>archive/`. Do not filter out `exclude_subpaths`: broken links in host-owned notes under the wiki root are reported too, to the host. When evaluating `isolated_clusters` / orphans in standalone or embedded vaults, do **not** flag `.base`-navigated folders (`sources/`, `knowledge/masterdata/`) as orphans merely for lacking `topics: ["[[<entry_hub>]]"]` — active graph integrity relies on `claims → fact`, `facts ← <entry_hub>.md`, `cases ↔ domains/dossiers`, and `sources ← citations`. `find_stale_notes` is an advisory age signal over the same scope.
 

@@ -31,10 +31,13 @@ self-improvement phases. **Never copy existing canonical skills into `$HERMES_HO
    For larger or multi-skill changes (and always for `improve/*`), create/check out the branch in
    the canonical repository before editing.
 2. **Create the change doc.** Create `./changes/YYYYMMDD-<slug>.md` in the canonical repository
-   with frontmatter (`change_id`, `date`, `branch`, `status: draft`, `affected_skills`) and three
-   sections: **Goal Statement**, **Summary**, and **Conceptual Deltas** (abstract enough for a
-   later session to update concept docs without reading the raw diff). The `branch` prefix
-   (`edit/...` vs `improve/...`) records the change type — no separate `kind` field is needed.
+   with frontmatter (`change_id`, `date`, `branch`, `status: draft`, optional `ticket: <ID>` when
+   tracked in a project backlog, and `affected_skills` listing explicit version transitions
+   `<skill> (<old> -> <new>)` so future vault migrations can query every delta between an adopted
+   version and the current release) and three sections: **Goal Statement**, **Summary**, and
+   **Conceptual Deltas** (abstract enough for a later session to update concept docs without reading
+   the raw diff). The `branch` prefix (`edit/...` vs `improve/...`) records the change type — no
+   separate `kind` field is needed.
 3. **Unlock the target skill(s).** Provide a copy-paste block with one command per skill (the CLI
    accepts only one skill name per call):
    ```bash

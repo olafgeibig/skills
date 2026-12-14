@@ -1,6 +1,6 @@
 # Vault-Hosted `Backlog.md` Workflow — Dossier Flow (`<wiki_root_prefix>backlog/`)
 
-Use this reference whenever initializing, querying, editing, linking, or rendering operative tasks, docs, or decisions in `<wiki_root_prefix>backlog/`. Milestones here are **Case** milestones (1 Case = 1 milestone). Product Flow (`--type`, Domain milestones, `step:*` labels) belongs to `product-project`; do not mix the two models.
+Use this reference whenever initializing, querying, editing, linking, or rendering operative tasks, docs, or decisions in `<wiki_root_prefix>backlog/`. Milestones here are **Case** milestones (`1 Case = 1 Milestone`). Normal Case tasks stay untyped; `--type chore` is the unified unmilestoned housekeeping escape hatch (matching `product-project`, retiring `-l maintenance`). Product Flow `step:*` labels belong to `product-project`.
 
 ## 1. Placement & Initialization
 
@@ -21,9 +21,9 @@ backlog init "<Project Name>" \
 - **Collision-free IDs:** Appending `T` yields `EKBT-001` (subtasks `EKBT-001.01`), which never collides with vault `case_id`s such as `EKB-001`.
 - **Visible folder only:** Use `backlog/`, never `.backlog/`, which Obsidian Sync and mobile clients may skip.
 - **Obsidian Tasks Global Query:** Its query in `.obsidian/plugins/obsidian-tasks-plugin/data.json` must include `path does not include /backlog/`. Do **not** add `backlog/` to Obsidian's *Excluded files*, because that suppresses search, graph edges, and `move_note` link updates.
-- **Legacy projects:** A `v3.0.x` project without `backlog: enabled` does not initialize `backlog/` until the approved migration runs (`references/init-project.md` §1).
+- **Legacy projects:** A `v3.0.x` project without `project-wiki` under `Mandatory skills` does not initialize `backlog/` until the approved migration runs (`references/init-project.md` §1).
 
-## 2. Case Anchor (Milestones) & Unmilestoned Escape Hatches (`maintenance`, `fact-review`)
+## 2. Case Anchor (Milestones) & Unmilestoned Escape Hatches (`--type chore`, `fact-review`)
 
 - **Default rule (substantive work):** Every open or active vault case (`cases/<CASE-ID> <Title>.md`) has exactly one milestone, created with `backlog milestone add "<CASE-ID> <Title>" -d "Case: [[<CASE-ID> <Title>]]"`. This gives a per-case progress view and clean CLI filtering (`backlog task list -m <CASE-ID>`). Never encode `<CASE-ID>` into a task ID and never repeat it as a label. Link each task through the milestone, `--doc`, and a body wikilink:
   ```bash
@@ -34,9 +34,9 @@ backlog init "<Project Name>" \
   ```
 - **Milestone IDs are auto-assigned and immutable:** `backlog milestone add` generates `m-N`. Never rewrite the `id:` field in `backlog/milestones/*.md` to the case ID, because the ID↔file pairing breaks. The readable anchor is `title: "<CASE-ID> <Title>"`, which appears in the Milestones tab and resolves into `## [[<CASE-ID> <Title>]]` in the digest.
 - **Lifecycle sync:** On case rename (`move_note`), run `backlog milestone rename "<old>" "<new>"`. On case close or rejection, after all tasks are `Done` or re-linked, run `backlog milestone archive "<CASE-ID> <Title>"`.
-- **Escape hatches (`maintenance`, `fact-review`):**
-  - `maintenance` — small housekeeping with no document or evidence trail (e.g. *"update lint check"*, *"submit meter reading"*) may omit a case and milestone and carry `-l maintenance`. If a durable insight emerges, promote it through `project-wiki`'s readiness and compile flow (`project-wiki`'s `ingest-and-compile.md`).
-  - `fact-review` — standalone skill-owned unmilestoned escape hatch (no `--type`, no `-l maintenance` required) for items emitted by `project-wiki`'s **Review-Escalation Hook**. Create or update **one** open unmilestoned ticket with `-l fact-review` and `--ref` paths (reusing an existing open `fact-review` ticket rather than creating duplicates).
+- **Escape hatches (`--type chore`, `fact-review`):**
+  - `--type chore` — technical vault/migration housekeeping or small standalone maintenance with no Case or milestone (unified with `product-project`, retiring `-l maintenance`; never park open vault TODOs in `AGENTS.md`). If a durable insight emerges, promote it through `project-wiki`'s readiness and compile flow (`project-wiki`'s `ingest-and-compile.md`).
+  - `fact-review` — standalone skill-owned unmilestoned escape hatch for items emitted by `project-wiki`'s **Review-Escalation Hook**. Create or update **one** open unmilestoned ticket with `-l fact-review` and `--ref` paths (reusing an existing open `fact-review` ticket rather than creating duplicates).
 
 ## 3. Strict Write-Ownership & `move_note` Coexistence
 
@@ -96,7 +96,7 @@ Run `backlog` from the project root (`<vault_root>/<wiki_root_prefix>` — the v
    Use `--language de` for German projects (`Aufgaben <X>.md`). Pass `--include-done` only when a completed section is requested. The main tables show open tasks; the summary line shows the done count.
 2. Read the current `<wiki_root_prefix>Tasks <X>.md` (or `Aufgaben <X>.md`) with TurboVault `read_note` to obtain `expected_hash`, then write the stdout with TurboVault `write_note`.
 3. Refresh after substantive backlog updates, at case close, or on request. Verify zero `- [ ]` checkboxes in the rendered note.
-4. **Grouping:** Each open task is grouped under `## [[<CASE-ID> <Title>]]` when its milestone title starts with the case ID, resolved from `backlog/milestones/` and `cases/`. Tasks without a case milestone, including `-l maintenance` housekeeping and `-l fact-review` escalation tickets, fall under `## Maintenance / Unassigned` (DE: `## Wartung / Sonstige`). Context labels such as `@hamburg` never affect grouping.
+4. **Grouping:** Each open task is grouped under `## [[<CASE-ID> <Title>]]` when its milestone title starts with the case ID, resolved from `backlog/milestones/` and `cases/`. Tasks without a case milestone, including `--type chore` housekeeping and `-l fact-review` escalation tickets, fall under `## Maintenance / Unassigned` (DE: `## Wartung / Sonstige`). Context labels such as `@hamburg` never affect grouping.
 
 ## 7. Review Staging & Status Vocabulary
 
@@ -112,4 +112,4 @@ Three orthogonal knobs; keep their meanings distinct:
     - `@phone` — requires a phone call during business hours.
   - **Project-owned context labels** (declared concisely in `<wiki_root_prefix>AGENTS.md`): physical presence locations (`@hamburg`, `@wilhelmshaven`; name the unlabelled default desk or home location once in `AGENTS.md`), dossier slugs, and cross-cutting topics.
   - **Minimal vocabulary:** Identify real action constraints, name the unlabelled default once, then add durable workstream labels. A review context such as `@review` can be useful without physical contexts or dossiers. Do not manufacture `@waiting` or `@phone` usage where the project has no external waiting or calls. Do not treat a repository or tool boundary as a context unless it changes when work can be done.
-  - Attach labels alongside the milestone (`backlog task create "..." -m "<CASE-ID> <Title>" -l @hamburg`) and register only the applicable workflow labels plus the project contexts in `backlog/config.yml` `labels:`. Both `maintenance` and `fact-review` stay valid as standalone unmilestoned escape hatches alongside `labels:`.
+  - Attach labels alongside the milestone (`backlog task create "..." -m "<CASE-ID> <Title>" -l @hamburg`) and register only the applicable workflow labels plus the project contexts in `backlog/config.yml` `labels:`. Both `--type chore` and `-l fact-review` stay valid as standalone unmilestoned escape hatches.

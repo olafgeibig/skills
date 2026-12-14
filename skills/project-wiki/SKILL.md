@@ -1,7 +1,7 @@
 ---
 name: project-wiki
 description: "Use when curating vault sources, claims, and facts."
-version: "3.5.0"
+version: "3.6.0"
 author: Olaf Geibig
 license: MIT
 metadata:
@@ -49,32 +49,33 @@ Not for: case, dossier, backlog, or ticket workflows (host skill); the multi-dom
 
 ## Binding Contract
 
-The host skill writes these parameters under `## Setup` in `Project AGENTS.md`; this skill reads them.
+For `standalone` vaults, all defaults are implicit — `AGENTS.md` only needs to declare overrides (`embedded` vaults declare `wiki_root: <subdir>/`; legacy shared vaults declare `wiki_root: projects/<x>/` and `entry_hub: +<X>`).
 
-| Parameter | Shared vault (`akademeia`, `work`) | Standalone / embedded vault |
+| Parameter | Default (`standalone`) | Override (`embedded` / legacy shared vault) |
 |---|---|---|
-| `wiki_root` | `projects/<x>/` | `.` (or `""` at vault root) or `<subdir>/` |
-| `wiki_root_prefix` (derived) | `projects/<x>/` | `""` at vault root, else `<subdir>/` |
-| `entry_hub` | `+<X>` | `+<X>`, `INDEX`, or configured root MoC |
-| `exclude_subpaths` | host-owned subpaths, e.g. `[backlog/, cases/, dossiers/]` | `[backlog/, cases/]` or host-owned subdirs |
-| `parent_index` (template only) | sub-index the entry hub links to, e.g. `projects/INDEX` | omit |
+| `wiki_root` | `.` (implicit at vault root) | `<subdir>/` (`embedded`) or `projects/<x>/` (legacy) |
+| `wiki_root_prefix` (derived) | `""` at vault root | `<subdir>/` or `projects/<x>/` (never a leading slash) |
+| `entry_hub` | `INDEX` (`INDEX.md`, `vault-ops` convention; intentionally uppercase, not OKF §8 `index.md`) | `+<X>` (legacy) or configured root MoC name without `.md` |
+| `parent_index` (template only) | omit | sub-index the entry hub links to (legacy shared vaults) |
 
 Rules:
 
 - `entry_hub` is the note name without `.md`. Templates render it as `[[{{entry_hub}}]]`.
 - `wiki_root_prefix` is `wiki_root` plus a trailing slash, or the empty string when `wiki_root` is `.` or `""`. Never a leading slash.
-- **Core SQL scope (literal).** Every Core query starts from this predicate block, with one `AND path NOT LIKE '<wiki_root_prefix><subpath>%'` line per `exclude_subpaths` entry:
+- **Core SQL scope (positive list — no `exclude_subpaths` required).** Every Core query scopes exclusively to `project-wiki`'s own paths (`sources/`, `knowledge/`, `inbox/`, `<entry_hub>.md`, `Bookmarks %.md`), excluding `archive/`:
 
   ```sql
   SELECT path FROM files
-  WHERE path LIKE '<wiki_root_prefix>%'
+  WHERE (path LIKE '<wiki_root_prefix>sources/%'
+      OR path LIKE '<wiki_root_prefix>knowledge/%'
+      OR path LIKE '<wiki_root_prefix>inbox/%'
+      OR path = '<wiki_root_prefix><entry_hub>.md'
+      OR path LIKE '<wiki_root_prefix>Bookmarks %.md')
     AND path NOT LIKE '<wiki_root_prefix>archive/%'
-    AND path NOT LIKE '<wiki_root_prefix><subpath>%'
   ```
 
-  With an empty prefix this renders as `LIKE '%'` and `NOT LIKE 'archive/%'`. Narrower queries whose first `LIKE` already starts with `<wiki_root_prefix>` keep the `archive/` and `<subpath>` lines.
-- **Exception:** Check 12 (`graph_report`) and Check 13 (`HeadingRef`, basename clashes) use `<wiki_root_prefix>%` minus `<wiki_root_prefix>archive/%` **without** the `exclude_subpaths` lines.
-- **Vault-root caveat:** with an empty prefix the scope covers the entire vault. Put `wiki/` (owned by `vault-wiki`) and every other non-wiki area into `exclude_subpaths`.
+  Host-owned folders (`cases/`, `domains/`, `dossiers/`, `backlog/`, `wiki/`, or custom project folders) are automatically ignored without maintaining an `exclude_subpaths` list.
+- **Exception:** Check 12 (`graph_report`) and Check 13 (`HeadingRef`, basename clashes) scan `<wiki_root_prefix>%` minus `<wiki_root_prefix>archive/%` across the full project vault.
 - **Obsidian Bases:** `template-knowledge.base` renders `file.inFolder("<wiki_root_prefix>knowledge")` and `not file.inFolder("<wiki_root_prefix>archive")`, `template-sources.base` renders `file.inFolder("<wiki_root_prefix>sources")` and `not file.inFolder("<wiki_root_prefix>archive")`, and `template-fact.md` renders `file.inFolder("<wiki_root_prefix>knowledge/claims")`. With an empty prefix: `file.inFolder("knowledge")` / `file.inFolder("sources")` / `file.inFolder("knowledge/claims")`, no leading slash.
 - `LIKE` treats `_` as a wildcard. Avoid underscores in `wiki_root`, or the prefix matches neighbouring folders.
 
@@ -135,8 +136,8 @@ Numbering follows the `knowledge-project` baseline. Rules 7, 8, and 10 belong to
 
 These four hooks are the only exchange points between `project-wiki` and the host skill:
 
-1. **Inbox delegation hook:** Triages `inbox/` across 3 layers — Layer 1 Base Sinks (`sources/*`, `knowledge/*`, `Bookmarks <X>.md`) stay here; Layer 2 Workflow Sinks (`cases/`, `dossiers/`, `domains/`, `backlog/`, `exclude_subpaths`) pass to host; Layer 3 Project Delta Sinks follow `Project AGENTS.md`. Unsure items stay in `inbox/`.
-2. **Reverse fan-out hook (wiki → host):** On update/deprecation of `knowledge/facts/`, `knowledge/claims/`, or `sources/`: run `get_links(path, direction="incoming")`, drop `archive/`, update dependent `knowledge/` notes here, and hand remaining `exclude_subpaths` hits to the host.
+1. **Inbox delegation hook:** Triages `inbox/` across 3 layers — Layer 1 Base Sinks (`sources/*`, `knowledge/*`, `Bookmarks <X>.md`) stay here; Layer 2 Workflow Sinks (`cases/`, `dossiers/`, `domains/`, `backlog/`) pass to host; Layer 3 **Custom Sinks** (project-specific extra directories/files such as JSON/CSV lookup ledgers) follow `Project AGENTS.md`. Unsure items stay in `inbox/`.
+2. **Reverse fan-out hook (wiki → host):** On update/deprecation of `knowledge/facts/`, `knowledge/claims/`, or `sources/`: run `get_links(path, direction="incoming")`, drop `archive/`, update dependent `knowledge/` notes here, and hand any remaining active incoming links outside the wiki positive list to the host.
 3. **External supersession hook (host → wiki):** Host passes `superseded`/`rejected`/`deprecated` decisions or empirical activities; Check 7 marks active dependent claims (and affected parent Facts) `review_state: stale` (or `disputed` on conflict) without altering prose until human re-review.
 4. **Review-Escalation Hook (wiki → host):** Emits `{items: [{path, reason: stale | disputed | aging_unverified | grounding_gap | incomplete_raw | expired_stale_after, summary}]}`; Backlog hosts bundle into at most one open unmilestoned `fact-review` ticket.
 
@@ -164,7 +165,7 @@ Scripts live in `scripts/`: `eml_to_md.py` (`python3 scripts/test_eml_to_md.py`)
 
 ## Verification
 
-- `Project AGENTS.md` declares `wiki_root`, `entry_hub`, and `exclude_subpaths`, and lists both host skill and `project-wiki` under `Mandatory skills`. Standalone vaults carry `.turbovault.yaml`.
+- `Project AGENTS.md` lists both host skill and `project-wiki` under `Mandatory Skills` (and declares `wiki_root` / `entry_hub` overrides when non-default). Standalone vaults carry `.turbovault.yaml`.
 - Core Wiki Lint (Checks 1–14) ran with rendered predicates; `validate_vault(checks=["sources", "stale", "lifecycle"])` and `okf_validate` (where applicable) report 0 drift defects.
 - `query_base(path="<wiki_root_prefix>Knowledge <X>.base", view="Review Queue")` and `"Claims"` evaluate cleanly and match Check 9.
 - `graph_report(kind="broken_links")` shows no broken links in wiki-scope notes.

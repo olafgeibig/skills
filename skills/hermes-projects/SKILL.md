@@ -1,7 +1,7 @@
 ---
 name: hermes-projects
 description: "Use when structuring a project that Hermes works in."
-version: "2.3.0"
+version: "2.4.0"
 author: Olaf Geibig
 license: MIT
 metadata:
@@ -60,7 +60,7 @@ Projektform is a decision, not an accident. Write it into the project's `AGENTS.
 - **The router is optional, but discovery decides.** Keep it only when an agent that has just the vault must be able to find the workdir. Otherwise drop it: the MoC carries one line instead — `Projektverzeichnis: das Workdir, sein AGENTS.md ist das Betriebshandbuch; diese Notizen sind seine Wissensquelle` — and the manual names the vault notes worth reading. Two files describing the same project drift apart.
 - **`vault` form:** the vault project directory *is* the project directory, so its `AGENTS.md` is the manual.
 
-Both use the same five sections — `Purpose`, `Setup`, `Important resources`, `Rules`, `Extending the rules` — from `assets/project-AGENTS.md.example`. The five sections are semantic: their headings follow the vault's language and the wording of sibling project manuals (`Zweck`, `Wichtige Ressourcen`, `Regeln`, `Regeln erweitern` where the vault is German). Read one or two sibling `AGENTS.md` files first and match their idiom — heading language, `Projektverzeichnis:`/`Projekttyp:` line format — instead of introducing a new one. Around 30–40 lines: the file is read on every entry, so everything longer belongs in `conventions.md` or in the Projektskill.
+Both use the same core sections — `Purpose`, `Setup`, optional `Important resources`, `Rules`, `Extending the rules` — from `assets/project-AGENTS.md.example`. Omit `Important resources` when a project has no custom pointers beyond its governing skill's standard structure. The sections are semantic: their headings follow the vault's language and the wording of sibling project manuals (`Zweck`, `Wichtige Ressourcen`, `Regeln`, `Regeln erweitern` where the vault is German). Read one or two sibling `AGENTS.md` files first and match their idiom — heading language, plain `Key: value` or bulleted `- \`Key\`: \`value\`` setup format — instead of introducing a new one. Around 30–40 lines: the file is read on every entry, so everything longer belongs in `conventions.md` or in the Projektskill.
 
 **One manual, plus `conventions.md` when it earns its place.** `AGENTS.md` is the contract; `conventions.md` takes every rule that does not fit a page. Create it with the first rule that overflows and link it from `AGENTS.md` in the same change — the link is what makes the file editable: an agent told to extend the rules opens the file it was pointed at instead of growing the manual. Shape it from `assets/project-conventions.md.example` — in a vault it is a note (frontmatter, `topics`, MoC entry in the same change), in a workdir a plain markdown file. Never scaffold an empty file or leave a dangling link.
 
@@ -138,13 +138,13 @@ For a requested rename, follow `skill-governance`; do not rename a released pack
 
 Asked whether a project's `AGENTS.md` still matches these conventions, the deliverable is the audit plus a proposed patch — check first, rewrite only after approval. Read the manual, the `conventions.md` beside it, and every note that points at the manual, then work the list in order:
 
-1. **Five sections, in order, about a page.** A missing `Project directory: …` line is the most common gap: nothing else states which file *is* the manual.
-2. **Projektform stated literally** (`Projektform: hybrid`) together with the Projekttyp and — where a vault is involved — its Containertyp: consistent with the file tree and the rest of the file, and matching what the type's skill declares. If the form claim itself is wrong, rewrite rather than patch around it.
+1. **Core sections, in order, about a page.** `Purpose`, `Setup`, optional `Important resources`, `Rules`, `Extending the rules`. For `embedded` or legacy shared-vault (`projects/<x>/`) projects, a missing `Projektverzeichnis:` / `Project directory:` line is a defect; for `Containertyp: standalone`, the vault root (`.`) is implicit and `Projektverzeichnis:` may be omitted.
+2. **Projektform stated literally** (`Projektform: hybrid` or `- \`Projektform\`: \`hybrid\``) together with the Projekttyp and — where a vault is involved — its Containertyp: consistent with the file tree and the rest of the file, and matching what the type's skill declares. If the form claim itself is wrong, rewrite rather than patch around it.
 3. **Instance data not restated.** Reference the authoritative machine inventory; name only the logical machines relevant to the project. A manual that calls one machine "the work laptop" is a second place to edit.
 4. **Every cross-reference resolves.** The longest-lived defect is a note claiming "the table of installations lives in `AGENTS.md`" while the manual has no such table: each file reads correctly alone, so only a grep finds it. Grep the project for `AGENTS.md`, `conventions`, and the MoC link, and test every claim against the file's actual content.
 5. **`conventions.md` is a real link, not a code span**, from the `Extending the rules` section — the agent told to extend the rules must be able to follow it.
-6. **Important resources carry a reason** (`open before …`) and a stated selection rule. The MoC is the index; a second complete list is the defect.
-7. **Rules state the publication position** even when it is "nothing publishes", and name the `wiki/` ownership boundary where the vault has one.
+6. **Important resources (when present) carry a reason** (`open before …`) and a stated selection rule. Omit the section when no project-specific resources exist beyond the governing skill's standard files; never duplicate the MoC.
+7. **Rules (or Setup) state the publication position** even when it is "nothing publishes", and name the `wiki/` ownership boundary where the vault has one.
 
 Report as a numbered list with `file:line` and, for each, the exact replacement; distinguish what is wrong from what is merely terse. Apply after approval — through TurboVault for a vault-side file — and read each edit back. A validator warning on a correct `[text](https://…)` link is a false positive: say so instead of rewriting it.
 

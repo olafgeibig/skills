@@ -23,8 +23,8 @@ Domain: [[<Domain>]]                (only when domains: enabled; N:M → Domains
 
 - **Zero premature solution design, zero manual Status/Log.** The Case states goal, context, foundations, and criteria; operative status lives in `## Tasks` and chronology lives in `## Timeline` (legacy Cases with an existing `## Log` remain tolerated until migrated). Options, architecture, and component design belong to CON and EVA artifacts.
 - **Status:** `draft` (parked idea, no deliverables), `open` (accepted), `active`, `blocked` (tracked via a blocked task in `## Tasks`), `closed`, `rejected` (add concise `## Outcome`). `closed` and `rejected` stay in `cases/`.
-- **Standing collection Cases** (for example `[[<PREFIX>-009 Chores and Maintenance]]` and `[[<PREFIX>-010 Bugs and Fixes]]`) stay `active` for the life of the project. Chore and bug tickets link in through `## Tasks`. They skip the Case-close checklist because they are not single matters.
-- The Case file carries its Domain(s) through `domains:` (and the `Domain:` line) when `domains: enabled`. Omit `domains:` when disabled (or when a Case has no Domain yet). Standalone/embedded vaults do not use universal `topics: ["[[+<X>]]"]`.
+- **No standing collection Cases:** `chore` and `bug` tickets live directly in `backlog/` without a Case or milestone. Existing legacy collection Cases (e.g. `Chores and Maintenance`, `Bugs and Fixes`) close cleanly as `status: closed` and stay in `cases/` per Hard Rule 10.
+- The Case file carries its Domain(s) through `domains:` (and the `Domain:` line) when `domains: enabled`. Omit `domains:` when disabled (or when a Case has no Domain yet). Standalone/embedded vaults do not use universal `topics: ["[[<entry_hub>]]"]`.
 
 ## 2. Domain Hubs (`domains/`, opt-in)
 
