@@ -1,6 +1,6 @@
 # Vault-Hosted `Backlog.md` Workflow — Dossier Flow (`<wiki_root_prefix>backlog/`)
 
-Use this reference whenever initializing, querying, editing, linking, or rendering operative tasks, docs, or decisions in `<wiki_root_prefix>backlog/`. Milestones here are **Case** milestones (1 Case = 1 milestone). Product Flow (`--type`, Domain milestones, `step:*` labels) belongs to `product-project`; do not mix the two models.
+Use this reference whenever initializing, querying, editing, linking, or rendering operative tasks, docs, or decisions in `<wiki_root_prefix>backlog/`. Milestones here are **Case** milestones (`1 Case = 1 Milestone`). Normal Case tasks stay untyped; `--type chore` is the unified unmilestoned housekeeping escape hatch (matching `product-project`, retiring `-l maintenance`). Product Flow `step:*` labels belong to `product-project`.
 
 ## 1. Placement & Initialization
 
@@ -34,9 +34,9 @@ backlog init "<Project Name>" \
   ```
 - **Milestone IDs are auto-assigned and immutable:** `backlog milestone add` generates `m-N`. Never rewrite the `id:` field in `backlog/milestones/*.md` to the case ID, because the ID↔file pairing breaks. The readable anchor is `title: "<CASE-ID> <Title>"`, which appears in the Milestones tab and resolves into `## [[<CASE-ID> <Title>]]` in the digest.
 - **Lifecycle sync:** On case rename (`move_note`), run `backlog milestone rename "<old>" "<new>"`. On case close or rejection, after all tasks are `Done` or re-linked, run `backlog milestone archive "<CASE-ID> <Title>"`.
-- **Escape hatches (`maintenance`, `fact-review`):**
-  - `maintenance` — small housekeeping with no document or evidence trail (e.g. *"update lint check"*, *"submit meter reading"*) may omit a case and milestone and carry `-l maintenance`. If a durable insight emerges, promote it through `project-wiki`'s readiness and compile flow (`project-wiki`'s `ingest-and-compile.md`).
-  - `fact-review` — standalone skill-owned unmilestoned escape hatch (no `--type`, no `-l maintenance` required) for items emitted by `project-wiki`'s **Review-Escalation Hook**. Create or update **one** open unmilestoned ticket with `-l fact-review` and `--ref` paths (reusing an existing open `fact-review` ticket rather than creating duplicates).
+- **Escape hatches (`--type chore`, `fact-review`):**
+  - `--type chore` — technical vault/migration housekeeping or small standalone maintenance with no Case or milestone (unified with `product-project`, retiring `-l maintenance`; never park open vault TODOs in `AGENTS.md`). If a durable insight emerges, promote it through `project-wiki`'s readiness and compile flow (`project-wiki`'s `ingest-and-compile.md`).
+  - `fact-review` — standalone skill-owned unmilestoned escape hatch for items emitted by `project-wiki`'s **Review-Escalation Hook**. Create or update **one** open unmilestoned ticket with `-l fact-review` and `--ref` paths (reusing an existing open `fact-review` ticket rather than creating duplicates).
 
 ## 3. Strict Write-Ownership & `move_note` Coexistence
 

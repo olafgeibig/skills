@@ -2,7 +2,7 @@
 
 Use this reference when triaging `inbox/`, ingesting `sources/`, or compiling `knowledge/facts/` and `knowledge/claims/`. Wiki notes carry no `case_id`, no `dossier_id`, and no `scope`. Binding parameters, folder matrix, OKF v0.3 rules, and the four host-routing hooks are defined in `SKILL.md`. Masterdata: `references/masterdata.md`. Archiving and fan-out: `references/archive-and-revise.md`. Grounding, Core Wiki Lint (Checks 1–14), and retrieval trust: `references/verify-and-lint.md`.
 
-All SQL below uses the Core scope predicate from `SKILL.md` (Binding Contract), rendered literally. A `<subpath>` line repeats once per `exclude_subpaths` entry.
+All SQL below uses the positive-list Core scope predicate from `SKILL.md` (Binding Contract).
 
 ## 1. Three-Layer Triage → Sinks
 
@@ -19,7 +19,7 @@ All SQL below uses the Core scope predicate from `SKILL.md` (Binding Contract), 
 |---|---|---|---|
 | **1. Base Sinks** | `project-wiki` | `sources/{documents,communication,online,braindumps}/`, `knowledge/{facts,claims,masterdata}/`, `Bookmarks <X>.md` | Always active wherever `project-wiki` is bound; zero `cases/` or `backlog/` assumptions |
 | **2. Workflow Sinks** | Host `Projektskill` (`dossier-project`, `product-project`, `cs-project`) via Inbox Delegation Hook | Case hubs, `cases/activities/`, `cases/artifacts/`, `dossiers/`, `domains/`, `backlog/` (or host-specific KB sinks) | Selected by the host skill when `inbox/` or `sources/` yields case-, deliverable-, or task-bound material |
-| **3. Project Delta Sinks** | `Project AGENTS.md` (overflow → `conventions.md`) | Project-local structured targets (for example invoice/bank reconciliation ledgers or registers) | Declared concisely as `Input → Zielablage → Regel/Skript`; originals stay immutable in `sources/` |
+| **3. Custom Sinks** | `Project AGENTS.md` (overflow → `conventions.md`) | Project-local structured targets (for example invoice/bank reconciliation JSON/CSV ledgers or extra project folders) | Declared concisely as `Input → Zielablage → Regel/Skript` (extending the standard wiki directory structure); originals stay immutable in `sources/` |
 
 ### Layer-1 Base Sink Routing
 

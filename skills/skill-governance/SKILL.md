@@ -1,7 +1,7 @@
 ---
 name: skill-governance
 description: "Use for skill ownership, locking, lifecycle, and audits."
-version: "3.1.0"
+version: "3.2.0"
 author: Olaf Geibig
 license: MIT
 metadata:

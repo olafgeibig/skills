@@ -27,36 +27,27 @@ which sync clients may skip).
 
 Every ticket carries exactly one type: `feature | enhancement | chore | bug | task`.
 
-| Type | Flow | Case coupling | Domain milestone |
+| Type | Flow | Case coupling | Case milestone |
 |---|---|---|---|
-| `feature` | Case → optional Analysis → CON(s) → optional EVA → optional SPEC → Implementation → Closure | Dedicated vault Case; one ticket with step-level acceptance criteria | Primary Domain when `domains/` is enabled and the Case links a Domain |
-| `enhancement` | Case → CON → optional SPEC → Implementation → Closure | Dedicated vault Case; one ticket with step-level acceptance criteria | Primary Domain when `domains/` is enabled and the Case links a Domain |
-| `chore` | Direct implementation, logged | Standing collection Case (for example `[[<PREFIX>-009 Chores and Maintenance]]`); scope lives in the ticket | Optional |
-| `bug` | Reproduce, fix, verify | Standing collection Case (for example `[[<PREFIX>-010 Bugs and Fixes]]`); repro lives in the ticket | Optional |
+| `feature` | Case → optional Analysis → CON(s) → optional EVA → optional SPEC → Implementation → Closure | Dedicated vault Case; one ticket with step-level acceptance criteria | `<CASE-ID> <Title>` (`1 Case = 1 Milestone`) |
+| `enhancement` | Case → CON → optional SPEC → Implementation → Closure | Dedicated vault Case; one ticket with step-level acceptance criteria | `<CASE-ID> <Title>` (`1 Case = 1 Milestone`) |
+| `chore` | Direct implementation, housekeeping | No vault Case (standing collection Cases retired; existing ones close as `status: closed` in `cases/`) | None |
+| `bug` | Reproduce, fix, verify | No vault Case (standing collection Cases retired; repro and fix live in the ticket) | None |
 | `task` | Standalone idea or reminder | No vault Case until promoted to `feature` or `enhancement` | None |
 
-- A feature or enhancement without a Case is a defect. A `task` never receives a Case by default.
+- A feature or enhancement without a Case is a defect. `chore`, `bug`, and `task` never require a Case.
 - An unconfirmed `task` idea is staged as a draft (§6). Create its Case first, then promote it and
   set the confirmed type.
 
-## 3. Domain Milestones (`domains/` enabled)
+## 3. Case Milestones & Domain Labels
 
-When `domains: enabled`, **1 Domain = 1 Milestone** and the milestone title equals the Domain filename
-stem exactly.
+Active Cases map **1 Case = 1 Milestone** (`<CASE-ID> <Title>`, matching `dossier-project`).
 
-- Create the milestone together with the Domain, with a description that links the Domain hub.
-- Require a Domain milestone only when the parent Case actually links a Domain in `domains/`. During
-  partial adoption, a Case without a Domain remains unassigned; do not invent a Domain or milestone
-  merely because `domains: enabled`.
-- Multi-Domain Cases: name the primary Domain as the milestone and link each further Domain as a
-  reference.
-- `chore` and `bug` tickets may carry a Domain milestone or none. `task` tickets carry no milestone.
-  Domain-less projects omit milestones entirely.
+- Create the milestone when the Case opens, and archive it via `backlog milestone archive` when the Case closes (preserving `milestone: m-N` on completed tasks for history).
+- `chore`, `bug`, and `task` tickets carry no milestone.
+- When `domains: enabled`, register 1 Backlog label per Domain in `backlog/config.yml` so the Kanban board filters across Cases belonging to that Domain.
 - Milestone IDs are auto-assigned and immutable. Never edit an `id:` in `backlog/milestones/`; the
   readable anchor is the title.
-- Rename a Domain only together with its milestone, in the same change.
-- Archive a milestone only when the Domain is `status: archived` and every ticket in it is `Done` or
-  re-linked.
 
 ## 4. Step Tracking, Review Gate & Labels
 

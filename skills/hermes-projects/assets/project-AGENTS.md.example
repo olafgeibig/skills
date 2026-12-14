@@ -7,10 +7,10 @@ are produced, say where they are produced and where they end up.}}
 
 ## Setup
 
-Projektform: {{workdir | vault | hybrid}}
-Projekttyp: {{flat | dossier-project | authoring-project | cs-project}}
-Containertyp: {{vault | workdir | standalone}} — only where the project has a vault
-Projektverzeichnis: {{this directory | the workdir — its AGENTS.md is the operating manual}}
+- `Projektform`: `{{workdir | vault | hybrid}}`
+- `Projekttyp`: `{{flat | dossier-project | product-project | authoring-project | cs-project}}`
+- `Containertyp`: `{{standalone | embedded | vault | workdir}}` — only where the project has a vault
+- `Projektverzeichnis`: `{{required for embedded or legacy shared-vault projects; implicit '.' for standalone}}`
 
 - **Notes:** this directory — entry `{{+MoC}}`
 - **Workdir** (per machine): `{{machine}}` → `{{/absolute/path}}` · `{{machine}}` → not present
@@ -30,7 +30,7 @@ not already name it. Use its logical machine names; resolve the current machine 
 router, never both. Name a registered vault in the workdir manual; resolve its path with
 `list_vaults`. Omit this block if the project has no machine-dependent paths.}}
 
-## Important resources
+## Important resources *(optional — omit if no custom pointers beyond standard skill files)*
 
 - `{{+MoC}}` — every note in this directory
 - `{{note}}` — {{why an agent should open it before deciding something}}

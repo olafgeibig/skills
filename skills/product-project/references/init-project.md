@@ -25,18 +25,18 @@ Preconditions: `Containertyp: standalone` (`Projektform: vault`) or `Containerty
 ## 2. Mandatory Skills & Binding (`AGENTS.md` `## Setup`)
 
 ```text
-Projektform: vault | hybrid
-Containertyp: standalone | embedded
-Projekttyp: product-project
-Mandatory skills: hermes-projects, product-project, project-wiki, vault-ops, turbovault-use
-wiki_root: .                        (wiki_root_prefix is derived from it; projects/<x>/ legacy only)
-entry_hub: +<X>
-exclude_subpaths: [backlog/, cases/]
-  + domains/                        when domains: enabled
-domains: disabled | enabled
+- Projektform: vault | hybrid
+- Containertyp: standalone | embedded
+- Projekttyp: product-project
+- case_prefix: <PREFIX>
+- domains: disabled | enabled
+- publication: none | <target>
 ```
 
-- `project-wiki` owns `sources/` (including `sources/communication/`) and `knowledge/`. Its Core lint skips every `exclude_subpaths` entry, so the Case and backlog content is never linted against wiki rules.
+- `Mandatory Skills`: `hermes-projects`, `product-project`, `project-wiki`, `backlog-use`, `vault-ops`, `turbovault-use` (with adopted versions). Optional skills (`document-intake`, `smart-document-converter`) go under `### Optional Skills`.
+- For `standalone` vaults, `wiki_root: .` and `entry_hub: INDEX` (`INDEX.md`, `vault-ops` convention) are implicit defaults; declare `wiki_root` only for `embedded` or legacy shared-vault (`projects/<x>/`) layouts.
+- `project-wiki` scopes Core Wiki Lint via a positive list (`sources/`, `knowledge/`, `inbox/`, `<entry_hub>.md`, `Bookmarks %.md`), so `exclude_subpaths` is retired.
+- Existing standing collection Cases (`chore`/`bug` hubs from earlier versions) close cleanly as `status: closed` and remain in `cases/` per Hard Rule 10.
 
 ## 3. Adopt a `flat` Project
 
