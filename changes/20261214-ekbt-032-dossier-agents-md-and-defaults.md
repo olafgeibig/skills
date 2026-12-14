@@ -2,7 +2,7 @@
 change_id: 20261214-ekbt-032-dossier-agents-md-and-defaults
 date: 2026-12-14
 branch: edit/ekbt-031-032-agents-md-and-defaults
-status: draft
+status: reviewed
 ticket: EKBT-032
 affected_skills:
   - dossier-project (4.8.0 -> 4.9.0)

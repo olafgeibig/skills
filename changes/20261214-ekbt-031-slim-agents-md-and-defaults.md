@@ -2,7 +2,7 @@
 change_id: 20261214-ekbt-031-slim-agents-md-and-defaults
 date: 2026-12-14
 branch: edit/ekbt-031-032-agents-md-and-defaults
-status: draft
+status: reviewed
 ticket: EKBT-031
 affected_skills:
   - hermes-projects (2.3.0 -> 2.4.0)
