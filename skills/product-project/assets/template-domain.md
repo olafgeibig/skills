@@ -9,8 +9,8 @@ tags: []   # project-defined semantic tags per AGENTS.md
 
 # {{Domain Title}}
 
-<!-- Long-lived product-area Domain hub (domains/ when domains: enabled). Filename = title = milestone title.
-     1 Domain = 1 Backlog milestone with this exact title (create it through the Backlog CLI; see `backlog-use`).
+<!-- Long-lived product-area Domain hub (domains/ when domains: enabled).
+     Register 1 Backlog label per Domain in backlog/config.yml for Kanban filtering across Cases (1 Case = 1 Milestone).
      status: active | archived. Keep an archived Domain in domains/ while any Case links it; move it to archive/ only at 0 inbound links.
      No history, no Summary log, zero checkboxes. Canonical Case sections are English. -->
 

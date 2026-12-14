@@ -27,4 +27,6 @@ Eliminate boilerplate and duplicated skill rules from `product-project` `AGENTS.
 ## Conceptual Deltas
 
 - **Positive-list wiki scope:** `project-wiki` only lints its own paths (`sources/`, `knowledge/`, `inbox/`, `<entry_hub>.md`, `Bookmarks %.md`), removing the need for `exclude_subpaths` across all host skills.
-- **Milestone symmetry:** `product-project` now uses `1 Case = 1 Milestone` (matching `dossier-project`), with optional Domain filtering via Backlog labels.
+- **Uppercase `INDEX.md` default:** Standalone/embedded vaults default to `INDEX.md` (`vault-ops` convention, intentionally not OKF §8 lowercase `index.md` to avoid catalog-check friction with Bases/Domains).
+- **Custom Sinks:** Layer-3 project-local sinks (e.g. bank statements → JSON/CSV) are renamed from `Delta Sinks` to `Custom Sinks` in `project-wiki` and host skills.
+- **Milestone symmetry & retiring standing collection Cases:** `product-project` now uses `1 Case = 1 Milestone` (matching `dossier-project`), with optional Domain filtering via Backlog labels, and `chore`/`bug` tickets live directly in `backlog/` without standing collection Cases.

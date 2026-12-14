@@ -43,12 +43,9 @@ Not for software delivery (`product-project`), standalone deliverables (`authori
 
 `project-wiki` is required under `Mandatory skills`. It owns `inbox/` wiki targets, `sources/` (immutable raw schema, zero `case_id:`, and `Sources <X>.base`), `knowledge/` (and `Knowledge <X>.base`), archive isolation, grounding and review gating, retrieval trust grading, and Core Wiki Lint. This skill never applies its own rules to those folders.
 
-`AGENTS.md` binds the companion under `## Setup`:
+For `standalone` vaults, `project-wiki` bindings use implicit defaults (`wiki_root: .`, `entry_hub: INDEX` / `INDEX.md`, positive-list Core Wiki Lint scope without `exclude_subpaths`). Declare `wiki_root` or `entry_hub` in `AGENTS.md` only as overrides (`embedded` vaults or legacy `+<X>.md` hubs).
 
-- `wiki_root: .` (or `""` at vault root for `standalone`/`embedded`; `projects/<x>/` only in legacy shared vaults) and `entry_hub: +<X>` (the note name without `.md`; `project-wiki` renders it as `[[{{entry_hub}}]]`)
-- `exclude_subpaths: [backlog/, cases/, dossiers/]`
-
-Inbox drops follow `project-wiki`'s 3-layer **Triage → Sinks** contract: Layer-1 wiki targets are routed by `project-wiki`, Layer-2 workflow sinks (`cases/`, `dossiers/`, `backlog/`) by this skill, and Layer-3 Delta Sinks per `Project AGENTS.md`.
+Inbox drops follow `project-wiki`'s 3-layer **Triage → Sinks** contract: Layer-1 wiki targets are routed by `project-wiki`, Layer-2 workflow sinks (`cases/`, `dossiers/`, `backlog/`) by this skill, and Layer-3 **Custom Sinks** per `Project AGENTS.md`.
 
 ## Directory Structure
 
@@ -56,7 +53,7 @@ Use the vault root for `standalone` and `embedded`; `projects/<x>/` is a legacy 
 
 ```text
 <vault_root>/
-├── +<X>.md                 # type: moc — entry hub (## Views links .base files; Dossiers, Knowledge, Cases)
+├── INDEX.md                # type: moc — entry hub (## Views links .base files; Dossiers, Knowledge, Cases; legacy +<X>.md supported)
 ├── AGENTS.md               # project manual (Projekttyp, bindings, Mandatory skills)
 ├── Tasks <X>.base          # live Obsidian Base over backlog/tasks/ (Priority / Due Soon, All Open, Done)
 ├── Cases <X>.base          # live Obsidian Base over cases/ (Active Cases, All Cases, Artifacts, Activities)

@@ -86,7 +86,7 @@ To scale human sign-off (`1–2 minutes` per Fact across ~4–6 claims without o
 
 ### Rules for Every Query
 
-1. **Scope:** every query starts from the Core scope predicate in `SKILL.md` (Binding Contract). Each `<subpath>` line repeats once per `exclude_subpaths` entry. Exceptions: Check 12 and Check 13 use the wiki-root scope without `exclude_subpaths`.
+1. **Scope:** every Core query uses the positive-list Core scope predicate in `SKILL.md` (Binding Contract) — covering `sources/`, `knowledge/`, `inbox/`, `<entry_hub>.md` (default `INDEX.md`), and `Bookmarks %.md`, excluding `archive/`. No `exclude_subpaths` list is needed; host-owned folders are ignored automatically. Exceptions: Check 12 and Check 13 scan `<wiki_root_prefix>%` minus `<wiki_root_prefix>archive/%` across the full project vault.
 2. **Flat single-table SQL only.** Never write nested `NOT IN (SELECT … FROM files)` subqueries, which hit GlueSQL's timeout on medium vaults. On mixed vaults, never run unguarded `['key']` or `LIKE` against nullable map/list columns (`generated`, `verified[]`): filter flat materialized scalars (`review_state`, `evidence_quality`, `stale_after`), or guard `generated['by']` / `CAST(verified AS TEXT)` with `CASE WHEN <col> IS NOT NULL THEN ... ELSE '' END` (or filter by `type = 'claim'` in a subquery first).
 3. **`COALESCE` null safety:** wrap optional columns as `COALESCE(<col>, '') = ''` or `COALESCE(<col>, 0) > 0`. Never write `(<col> IS NULL OR <col> = '')`, a bare `OR <col> > 0`, or a bare `<nullable_col> <= '...'` (use `COALESCE(stale_after, '9999-12-31') <= '<TODAY>'`; GlueSQL drops rows where a nullable `OR` branch evaluates `NULL <= ...`).
 

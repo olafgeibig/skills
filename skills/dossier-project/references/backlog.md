@@ -21,9 +21,9 @@ backlog init "<Project Name>" \
 - **Collision-free IDs:** Appending `T` yields `EKBT-001` (subtasks `EKBT-001.01`), which never collides with vault `case_id`s such as `EKB-001`.
 - **Visible folder only:** Use `backlog/`, never `.backlog/`, which Obsidian Sync and mobile clients may skip.
 - **Obsidian Tasks Global Query:** Its query in `.obsidian/plugins/obsidian-tasks-plugin/data.json` must include `path does not include /backlog/`. Do **not** add `backlog/` to Obsidian's *Excluded files*, because that suppresses search, graph edges, and `move_note` link updates.
-- **Legacy projects:** A `v3.0.x` project without `backlog: enabled` does not initialize `backlog/` until the approved migration runs (`references/init-project.md` §1).
+- **Legacy projects:** A `v3.0.x` project without `project-wiki` under `Mandatory skills` does not initialize `backlog/` until the approved migration runs (`references/init-project.md` §1).
 
-## 2. Case Anchor (Milestones) & Unmilestoned Escape Hatches (`maintenance`, `fact-review`)
+## 2. Case Anchor (Milestones) & Unmilestoned Escape Hatches (`--type chore`, `fact-review`)
 
 - **Default rule (substantive work):** Every open or active vault case (`cases/<CASE-ID> <Title>.md`) has exactly one milestone, created with `backlog milestone add "<CASE-ID> <Title>" -d "Case: [[<CASE-ID> <Title>]]"`. This gives a per-case progress view and clean CLI filtering (`backlog task list -m <CASE-ID>`). Never encode `<CASE-ID>` into a task ID and never repeat it as a label. Link each task through the milestone, `--doc`, and a body wikilink:
   ```bash
@@ -96,7 +96,7 @@ Run `backlog` from the project root (`<vault_root>/<wiki_root_prefix>` — the v
    Use `--language de` for German projects (`Aufgaben <X>.md`). Pass `--include-done` only when a completed section is requested. The main tables show open tasks; the summary line shows the done count.
 2. Read the current `<wiki_root_prefix>Tasks <X>.md` (or `Aufgaben <X>.md`) with TurboVault `read_note` to obtain `expected_hash`, then write the stdout with TurboVault `write_note`.
 3. Refresh after substantive backlog updates, at case close, or on request. Verify zero `- [ ]` checkboxes in the rendered note.
-4. **Grouping:** Each open task is grouped under `## [[<CASE-ID> <Title>]]` when its milestone title starts with the case ID, resolved from `backlog/milestones/` and `cases/`. Tasks without a case milestone, including `-l maintenance` housekeeping and `-l fact-review` escalation tickets, fall under `## Maintenance / Unassigned` (DE: `## Wartung / Sonstige`). Context labels such as `@hamburg` never affect grouping.
+4. **Grouping:** Each open task is grouped under `## [[<CASE-ID> <Title>]]` when its milestone title starts with the case ID, resolved from `backlog/milestones/` and `cases/`. Tasks without a case milestone, including `--type chore` housekeeping and `-l fact-review` escalation tickets, fall under `## Maintenance / Unassigned` (DE: `## Wartung / Sonstige`). Context labels such as `@hamburg` never affect grouping.
 
 ## 7. Review Staging & Status Vocabulary
 
@@ -112,4 +112,4 @@ Three orthogonal knobs; keep their meanings distinct:
     - `@phone` — requires a phone call during business hours.
   - **Project-owned context labels** (declared concisely in `<wiki_root_prefix>AGENTS.md`): physical presence locations (`@hamburg`, `@wilhelmshaven`; name the unlabelled default desk or home location once in `AGENTS.md`), dossier slugs, and cross-cutting topics.
   - **Minimal vocabulary:** Identify real action constraints, name the unlabelled default once, then add durable workstream labels. A review context such as `@review` can be useful without physical contexts or dossiers. Do not manufacture `@waiting` or `@phone` usage where the project has no external waiting or calls. Do not treat a repository or tool boundary as a context unless it changes when work can be done.
-  - Attach labels alongside the milestone (`backlog task create "..." -m "<CASE-ID> <Title>" -l @hamburg`) and register only the applicable workflow labels plus the project contexts in `backlog/config.yml` `labels:`. Both `maintenance` and `fact-review` stay valid as standalone unmilestoned escape hatches alongside `labels:`.
+  - Attach labels alongside the milestone (`backlog task create "..." -m "<CASE-ID> <Title>" -l @hamburg`) and register only the applicable workflow labels plus the project contexts in `backlog/config.yml` `labels:`. Both `--type chore` and `-l fact-review` stay valid as standalone unmilestoned escape hatches.

@@ -113,7 +113,7 @@ WHERE path LIKE '<wiki_root_prefix>cases/%'
 - Modified-file entries are project-relative paths inside the project root (for example `cases/artifacts/...md` or `domains/...md`) and exist. No absolute, `~`, or `..` paths.
 - Documentation and References entries resolve: vault notes as `[[Wikilinks]]`, file paths only for targets outside the vault.
 - Every `Done` ticket has checked acceptance criteria; a final summary is optional.
-- Archived milestones belong only to archived Domains whose tickets are all `Done`.
+- Archived milestones belong to closed/rejected Cases whose tickets are all `Done` (via `backlog milestone archive`, preserving `milestone: m-N` on completed tasks).
 
 **P10 — Check 2b: `backlog/decisions/` & empirical `cases/activities/` supersession.** This is the one check that reads `backlog/decisions/` alongside `cases/activities/`:
 

@@ -1,24 +1,24 @@
 # Initialize, Adopt, Migrate, or Onboard a `product-project`
 
-Use this reference when creating a `product-project` at a standalone or embedded vault root, adopting a `flat` project, migrating a `product-project v1.0.x` or `knowledge-project` onto `v2.10.0`, or onboarding sparse Knowledge via `grill-me`. Every migration is **read-only first**: assess, present the approval list, then write only after explicit approval.
+Use this reference when creating a `product-project` at a standalone or embedded vault root, adopting a `flat` project, migrating a `product-project v1.0.x` or `knowledge-project` onto `v2.11.0`, or onboarding sparse Knowledge via `grill-me`. Every migration is **read-only first**: assess, present the approval list, then write only after explicit approval.
 
-## 1. Set Up a New `product-project` (v2.10.0)
+## 1. Set Up a New `product-project` (v2.11.0)
 
 Preconditions: `Containertyp: standalone` (`Projektform: vault`) or `Containertyp: embedded` (`Projektform: hybrid`, vault in a subdirectory of a Git workdir). **Git is required:** the standalone vault or the enclosing workdir must be an initialized Git repository with a baseline commit, and the vault must be registered in TurboVault (for `standalone`, with `.turbovault.yaml` and `write_backend: git`). Shared-vault `projects/<x>/` setups are legacy only.
 
 1. Confirm the active vault (`list_vaults`, `get_vault_context`) and verify Git is initialized (`git status`).
 2. Choose a `case_prefix` (2–5 uppercase ASCII letters, unique across the project/vault, e.g. `EKB`). `Backlog.md` appends `T` to form the task prefix. Confirm the documentation language (YAML keys and values stay English).
-3. Decide the opt-in module in `AGENTS.md`: `domains` (Domain hubs, `type: domain`, `1 Domain = 1 Milestone`, default `disabled`). Communication intake (`sources/communication/`) is owned by `project-wiki`.
-4. Bind `project-wiki` in `AGENTS.md` `## Setup`: `wiki_root: .` (or `""` at vault root; `projects/<x>/` only in legacy shared vaults), `entry_hub: +<X>` (without `.md`), and `exclude_subpaths` (§2).
+3. Decide the opt-in module in `AGENTS.md`: `domains` (Domain hubs, `type: domain`, filtered via 1 Backlog label per Domain; default `disabled`). Communication intake (`sources/communication/`) is owned by `project-wiki`.
+4. For `standalone` vaults, `project-wiki` bindings (`wiki_root: .`, `entry_hub: INDEX`, positive-list Core Wiki Lint scope without `exclude_subpaths`) are implicit defaults; declare `wiki_root` or `entry_hub` in `AGENTS.md` only as overrides (`embedded` or legacy shared vaults).
 5. Create the root files at `<wiki_root_prefix>` (vault root for `standalone`/`embedded`):
    - `AGENTS.md` from `assets/project-AGENTS.md`. (For `embedded`, keep the enclosing workdir's `AGENTS.md` as the workdir manual and link to the vault's `AGENTS.md` per `hermes-projects`.)
-   - `+<X>.md` from `project-wiki`'s MoC template (`type: moc`, `## Views` linking all `.base` files, Knowledge, Cases, and direct links to Domains when enabled).
+   - `INDEX.md` (legacy `+<X>.md` supported) from `project-wiki`'s MoC template (`type: moc`, `## Views` linking all `.base` files, Knowledge, Cases, and direct links to Domains when enabled).
    - `Chronology <X>.md` (DE: `Chronologie <X>.md`) from `assets/template-utility.md`, variant A.
    - `Tasks <X>.base` and `Cases <X>.base` from `assets/template-tasks.base` and `assets/template-cases.base`.
    - `Knowledge <X>.base`, `Sources <X>.base`, and `.turbovault.yaml` via `project-wiki` using the project's `wiki_root_prefix` binding.
    - `Bookmarks <X>.md` (optional) via `project-wiki`.
 6. Initialize `<wiki_root_prefix>backlog/` per `backlog.md` §1. `Tasks <X>.base` is the default live task surface; render `Tasks <X>.md` via `scripts/render_tasks_digest.py` (`backlog.md` §10) only if the project explicitly opts in for non-Obsidian Git-only viewers.
-7. Create Domain hubs only when `domains: enabled`, from `assets/template-domain.md`, with one milestone per Domain (`backlog.md` §3).
+7. Create Domain hubs only when `domains: enabled`, from `assets/template-domain.md`, with 1 registered Backlog label per Domain (`backlog.md` §3).
 8. **No empty folders.** Create `sources/`, `knowledge/`, `cases/`, `cases/activities/`, `cases/artifacts/`, `domains/`, and `archive/` only with their first note.
 9. Read back `AGENTS.md` and `+<X>.md`, then run the Product Workflow Lint (`verify-and-lint.md`) and the `project-wiki` Core Wiki Lint.
 
@@ -66,7 +66,7 @@ Read-only assessment first. Use a single flat inventory, then read every suspect
 7. **Backlog board.** Set `statuses` to `["To Do", "In Progress", "Review", "Done"]` in `backlog/config.yml`, and remove labels the project no longer uses.
 8. **Task surface & Bases.** Create `Tasks <X>.base`, `Cases <X>.base`, and `Sources <X>.base` (linking them under `## Views` in `+<X>.md`). Replace `Tasks <X>.md` with `Tasks <X>.base`, or re-render it only when opting into the deprecated Markdown digest (`backlog.md` §10).
 9. **Knowledge-side mappings** (`sources/`, `knowledge/`, and `Knowledge <X>.base` updates) belong to `project-wiki`. Apply them in the same approved batch; do not duplicate wiki migration rules here.
-10. **Rewrite `AGENTS.md`** to the `## Setup` shape in §2, keeping the `hermes-projects` five-section layout.
+10. **Rewrite `AGENTS.md`** to the `## Setup` shape in §2, keeping the `hermes-projects` core sections (`## Important Resources` optional).
 11. Show the complete approval list: ambiguous mappings, date gaps, status decisions, and removed tickets. Apply only after approval, via TurboVault `move_note` and targeted frontmatter edits. Read back every migrated target to check status, dates, provenance, and links. Remove `cases/product/` only when it is empty.
 12. Run the Product Workflow Lint and the `project-wiki` Core Wiki Lint, and report structural conformity separately from grounding and human review status.
 

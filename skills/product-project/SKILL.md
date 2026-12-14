@@ -32,7 +32,7 @@ Project setup and Projektform belong to `hermes-projects`; generic note mechanic
 
 - Initialize, adopt, or migrate a product project (`product-project v1.0.x` or `knowledge-project`), or onboard sparse Knowledge: `references/init-project.md`
 - Open, shape, log, block, or close a Case (`<CASE-ID>`), or author its CON, EVA, SPEC, or general artifacts: `references/case-and-product-workflow.md`
-- Shape or move tickets, Domain milestones, drafts, or decisions in `backlog/`, or browse via `Tasks <X>.base` (opt-in `Tasks <X>.md` digest for non-Obsidian viewers): `references/backlog.md`; run every Backlog CLI write through `backlog-use`
+- Shape or move tickets, Case milestones, drafts, or decisions in `backlog/`, or browse via `Tasks <X>.base` (opt-in `Tasks <X>.md` digest for non-Obsidian viewers): `references/backlog.md`; run every Backlog CLI write through `backlog-use`
 - Run the Product Workflow Lint, Check 2b, or a constraint check against a Case: `references/verify-and-lint.md`
 - Source, fact, masterdata, grounding, and archive questions belong to `project-wiki`; this skill delegates them.
 
@@ -56,7 +56,7 @@ Use the vault root for `standalone` and `embedded`; `projects/<x>/` is a legacy 
 
 ```text
 <vault_root>/
-├── +<X>.md                 entry hub (project-wiki entry_hub; ## Views links .base files; Domains linked directly)
+├── INDEX.md                entry hub (project-wiki entry_hub; ## Views links .base files; Domains linked directly; legacy +<X>.md supported)
 ├── AGENTS.md               project manual
 ├── Tasks <X>.base          live Obsidian Base over backlog/tasks/ (Open, Human / My Tasks, Review, Done)
 ├── Cases <X>.base          live Obsidian Base over cases/ (Active Cases, All Cases, Artifacts, Activities)
@@ -65,14 +65,14 @@ Use the vault root for `standalone` and `embedded`; `projects/<x>/` is a legacy 
 ├── Chronology <X>.md       project milestones (DE: Chronologie <X>.md)
 ├── inbox/ sources/ knowledge/ archive/        project-wiki
 ├── backlog/                Backlog.md, CLI-owned writes, prefix <CASE_PREFIX>T
-├── domains/                opt-in Domain hubs (type: domain; 1 Domain = 1 milestone)
+├── domains/                opt-in Domain hubs (type: domain; filtered via 1 Backlog label per Domain)
 └── cases/
     ├── <CASE-ID> <Title>.md   Case hub (type: case)
     ├── activities/            <CASE-ID> <Type> <Title>.md (Analysis, Research, Extract, Digest, Note)
     └── artifacts/             CON, EVA, SPEC, general (<CASE-ID> ...)
 ```
 
-Standing collection Cases (for example `Chores and Maintenance`, `Bugs and Fixes`) live in `cases/` and stay active for the life of the project.
+`chore`, `bug`, and `task` tickets live directly in `backlog/` without a Case or milestone (standing collection Cases are retired; existing ones close as `status: closed` and stay in `cases/`).
 
 ## Case, Ticket & Artifact Contract
 
@@ -91,11 +91,11 @@ Rules 1–6 and 11 (epistemic review gate, citation and evidence rules, primary-
 
 7. **Concise completion replies, review disposition & solution-free Cases.** Keep Case hubs slim: problem, motivation, criteria, Log, deliverables, and task links. Solution design lives in CON, EVA, and SPEC artifacts. A completion reply names the Case and the requested artifact, their lifecycle and review status, and the next decision. It leaves file inventories and check-by-check output in the notes unless asked. It separates structural checks performed, grounding (`project-wiki` Tier-2), and human approval. A draft neither approves its recommendations nor authorizes implementation. Record an explicit disposition (accepted, deferred, rejected) for every review finding; check for baseline drift against current files before revising; re-review does not substitute for fixing a defect, and a smoke test does not substitute for a full lint.
 
-8. **Backlog write-ownership & Domain milestones.** Every change under `<wiki_root_prefix>backlog/` runs through the Backlog CLI; `backlog-use` owns commands, flags, quoting, and list semantics. TurboVault `write_note`, `edit_note`, `update_frontmatter`, and `move_note` never target backlog files; passive link updates triggered by moving a vault note are safe. With `domains` enabled, each Domain maps to exactly one milestone carrying the Domain's title (`1 Domain = 1 Milestone`). Milestone IDs are auto-assigned and never hand-edited. Modified-file entries are project-relative paths inside the project root (for example `cases/artifacts/<file>.md`), never absolute or `..`. Unreviewed proposals are staged as drafts and promoted only when their plan and criteria exist.
+8. **Backlog write-ownership & Case milestones.** Every change under `<wiki_root_prefix>backlog/` runs through the Backlog CLI; `backlog-use` owns commands, flags, quoting, and list semantics. TurboVault `write_note`, `edit_note`, `update_frontmatter`, and `move_note` never target backlog files; passive link updates triggered by moving a vault note are safe. Active Cases map `1 Case = 1 Milestone` (`<CASE-ID> <Title>`, matching `dossier-project`). Milestone IDs are auto-assigned and never hand-edited. When `domains` is enabled, register 1 Backlog label per Domain in `backlog/config.yml` for Kanban filtering across Cases. Modified-file entries are project-relative paths inside the project root (for example `cases/artifacts/<file>.md`), never absolute or `..`. Unreviewed proposals are staged as drafts and promoted only when their plan and criteria exist.
 
 9. **Epistemic state survives migration; rollouts are tracked separately; labels stay minimal.** A migration changes schema and path, not review state. Preserve `reviewed_on:` and artifact maturity. Never infer `reviewed` or `final` from age, from a closed parent Case, or from migration approval; list uncertain mappings for user review. A released skill is not an adopted one: retain live-project rollout tasks and name the target baseline. Register only the `step:*` labels, the skill-owned `fact-review` label (for bundled unmilestoned review task tickets from `project-wiki`'s Review-Escalation Hook), and the project's own workstream labels; keep ordinary work unlabelled. Step labels are mutually exclusive.
 
-10. **Closed Cases, rejected Cases, and archived Domains stay link-safe.** Never move a `closed` or `rejected` Case, its artifacts, or its activities into `archive/` (and `project-wiki` Hard Rule 5 forbids archiving any `sources/` note, including `sources/communication/`). An archived Domain stays in `domains/` while any Case links it, and moves only at zero inbound links. A milestone is archived only when its Domain is archived and every ticket in it is `Done`.
+10. **Closed Cases, rejected Cases, and archived Domains stay link-safe.** Never move a `closed` or `rejected` Case, its artifacts, or its activities into `archive/` (and `project-wiki` Hard Rule 5 forbids archiving any `sources/` note, including `sources/communication/`). An archived Domain stays in `domains/` while any Case links it, and moves only at zero inbound links. A Case milestone is archived via `backlog milestone archive` when its Case closes and every ticket in it is `Done` (preserving `milestone: m-N` on completed tasks for history).
 
 ## Readiness Triggers (Product)
 
@@ -140,7 +140,7 @@ Scripts live in `scripts/`: `render_tasks_digest.py` is **deprecated / opt-in on
 
 ## Verification
 
-- `AGENTS.md` read: `Projekttyp: product-project`, `Containertyp: standalone | embedded`, Git repository verified, `project-wiki` binding, `exclude_subpaths`, and the `domains` flag.
+- `AGENTS.md` read: `Projekttyp: product-project`, `Containertyp: standalone | embedded`, Git repository verified, `project-wiki` binding (implicit standalone defaults or explicit overrides), and the `domains` flag.
 - `query_base` evaluates `Tasks <X>.base` and `Cases <X>.base` cleanly.
 - Renderer tests pass (when opt-in script touched): `python3 scripts/test_render_tasks_digest.py`.
 - Product Workflow Lint results reported per check, with the rows returned.
