@@ -1,0 +1,35 @@
+{
+  "profiles": {
+    "volksbank-csv": {
+      "format": "csv",
+      "delimiter": ";",
+      "encoding": ["utf-8-sig", "cp1252"],
+      "decimal_separator": ",",
+      "thousands_separator": ".",
+      "row_order": "descending",
+      "source_date_formats": ["%d.%m.%Y", "%Y-%m-%d"],
+      "columns": {
+        "account_iban": "IBAN Auftragskonto",
+        "booked_on": "Buchungstag",
+        "valued_on": "Valutadatum",
+        "booking_text": "Buchungstext",
+        "purpose": "Verwendungszweck",
+        "counterparty_name": "Name Zahlungsbeteiligter",
+        "counterparty_iban": "IBAN Zahlungsbeteiligter",
+        "creditor_id": "Glaeubiger ID",
+        "mandate_ref": "Mandatsreferenz",
+        "bank_category": "Gekennzeichneter Umsatz",
+        "amount": "Betrag",
+        "currency": "Waehrung",
+        "balance_after": "Saldo nach Buchung"
+      },
+      "ignore": [
+        "Bezeichnung Auftragskonto",
+        "BIC Auftragskonto",
+        "Bankname Auftragskonto",
+        "BIC (SWIFT-Code) Zahlungsbeteiligter",
+        "Bemerkung"
+      ]
+    }
+  }
+}

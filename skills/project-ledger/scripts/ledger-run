@@ -1,0 +1,53 @@
+#!/bin/sh
+# Resolve a Python >= 3.9 without machine-specific paths.
+# Order: LEDGER_PYTHON -> Hermes bundled interpreter -> $HERMES_HOME legacy venv
+#        -> python3 on PATH.
+set -eu
+
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+
+find_python() {
+    if [ -n "${LEDGER_PYTHON:-}" ] && [ -x "$LEDGER_PYTHON" ]; then
+        if "$LEDGER_PYTHON" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 9) else 1)' >/dev/null 2>&1; then
+            printf '%s\n' "$LEDGER_PYTHON"
+            return 0
+        fi
+    fi
+
+    if command -v hermes >/dev/null 2>&1; then
+        h=$(command -v hermes)
+        while [ -L "$h" ]; do
+            t=$(readlink "$h")
+            case "$t" in
+                /*) h="$t" ;;
+                *) h="$(dirname "$h")/$t" ;;
+            esac
+        done
+        root=$(CDPATH= cd -- "$(dirname -- "$h")/.." 2>/dev/null && pwd || true)
+        if [ -n "$root" ]; then
+            for cand in "$root"/tools/python-*/bin/python3 "$root/venv/bin/python" "$root/venv/bin/python3"; do
+                if [ -x "$cand" ] && "$cand" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 9) else 1)' >/dev/null 2>&1; then
+                    printf '%s\n' "$cand"
+                    return 0
+                fi
+            done
+        fi
+    fi
+
+    for cand in "${HERMES_HOME:-$HOME/.hermes}/hermes-agent/venv/bin/python" python3; do
+        if [ -x "$cand" ] || command -v "$cand" >/dev/null 2>&1; then
+            if "$cand" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 9) else 1)' >/dev/null 2>&1; then
+                printf '%s\n' "$cand"
+                return 0
+            fi
+        fi
+    done
+    return 1
+}
+
+PYTHON=$(find_python) || {
+    printf '%s\n' 'ledger: no Python >= 3.9 found (set LEDGER_PYTHON)' >&2
+    exit 2
+}
+
+exec "$PYTHON" "$SCRIPT_DIR/ledger.py" "$@"
