@@ -1,8 +1,8 @@
 # Initialize, Adopt, Migrate, or Onboard a `product-project`
 
-Use this reference when creating a `product-project` at a standalone or embedded vault root, adopting a `flat` project, migrating a `product-project v1.0.x` or `knowledge-project` onto `v2.11.0`, or onboarding sparse Knowledge via `grill-me`. Every migration is **read-only first**: assess, present the approval list, then write only after explicit approval.
+Use this reference when creating a `product-project` at a standalone or embedded vault root, adopting a `flat` project, migrating a `product-project v1.0.x` or `knowledge-project` onto `v2.12.0`, or onboarding sparse Knowledge via `grill-me`. Every migration is **read-only first**: assess, present the approval list, then write only after explicit approval.
 
-## 1. Set Up a New `product-project` (v2.11.0)
+## 1. Set Up a New `product-project` (v2.12.0)
 
 Preconditions: `Containertyp: standalone` (`Projektform: vault`) or `Containertyp: embedded` (`Projektform: hybrid`, vault in a subdirectory of a Git workdir). **Git is required:** the standalone vault or the enclosing workdir must be an initialized Git repository with a baseline commit, and the vault must be registered in TurboVault (for `standalone`, with `.turbovault.yaml` and `write_backend: git`). Shared-vault `projects/<x>/` setups are legacy only.
 
@@ -33,7 +33,7 @@ Preconditions: `Containertyp: standalone` (`Projektform: vault`) or `Containerty
 - publication: none | <target>
 ```
 
-- `Mandatory Skills`: `hermes-projects`, `product-project`, `project-wiki`, `backlog-use`, `vault-ops`, `turbovault-use` (with adopted versions). Optional skills (`document-intake`, `smart-document-converter`) go under `### Optional Skills`.
+- `Mandatory Skills`: `hermes-projects`, `product-project`, `project-wiki`, `backlog-use`, `vault-ops`, `turbovault-use` (with adopted versions). Optional skills (`document-intake`, `smart-document-converter`) go under `### Optional Skills`. When the project uses money records, add `project-ledger` under `Mandatory Skills` with config only (archive project key/path, path deviations; generic conventions stay in the skill; interpreter is resolved by the skill launcher, optional `LEDGER_PYTHON` env override).
 - For `standalone` vaults, `wiki_root: .` and `entry_hub: INDEX` (`INDEX.md`, `vault-ops` convention) are implicit defaults; declare `wiki_root` only for `embedded` or legacy shared-vault (`projects/<x>/`) layouts.
 - `project-wiki` scopes Core Wiki Lint via a positive list (`sources/`, `knowledge/`, `inbox/`, `<entry_hub>.md`, `Bookmarks %.md`), so `exclude_subpaths` is retired.
 - Existing standing collection Cases (`chore`/`bug` hubs from earlier versions) close cleanly as `status: closed` and remain in `cases/` per Hard Rule 10.

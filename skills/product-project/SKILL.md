@@ -1,7 +1,7 @@
 ---
 name: product-project
 description: "Use when running a product project on Cases and Backlog."
-version: "2.11.0"
+version: "2.12.0"
 author: Olaf Geibig
 license: MIT
 metadata:
@@ -17,6 +17,7 @@ metadata:
     related_skills:
       - hermes-projects
       - project-wiki
+      - project-ledger
       - backlog-use
       - vault-ops
       - turbovault-use
@@ -47,7 +48,8 @@ Mandatory skills in `AGENTS.md`: `hermes-projects`, `product-project`, `project-
 | `project-wiki` | `sources/` (immutable raw schema, zero `case_id:`) and `Sources <X>.base`, `knowledge/` and `Knowledge <X>.base`, 3-layer Triage → Sinks base routing, grounding, human review gate, retrieval trust grading, Core Wiki Lint, archive isolation |
 | `product-project` | `cases/` (hubs, `activities/`, `artifacts/`) and `Cases <X>.base`, `backlog/` and `Tasks <X>.base` (opt-in `Tasks <X>.md`), `Chronology <X>.md`, opt-in `domains/` (Domain hubs, `type: domain`), Case link-on-ingest for `sources/communication/`, Product readiness triggers, Product Workflow Lint |
 
-- `inbox/` drops follow `project-wiki`'s 3-layer **Triage → Sinks** contract: Layer-1 wiki targets are routed by `project-wiki`, Layer-2 workflow sinks (`cases/`, `domains/`, `backlog/`) by this skill, and Layer-3 **Custom Sinks** per `Project AGENTS.md`.
+- `inbox/` drops follow `project-wiki`'s 3-layer **Triage → Sinks** contract: Layer-1 wiki targets are routed by `project-wiki`, Layer-2 workflow sinks (`cases/`, `domains/`, `backlog/`) by this skill, and Layer-3 **Custom Sinks** per `Project AGENTS.md`; for money records the custom sink is `project-ledger` (a voucher references its `sources/documents/` note after Layer-1 triage; bank exports live under `archive/<project>/ledger/`).
+- **Optional companion `project-ledger`:** monetary records — accounts, bank statements, transactions, vouchers, and matches — live outside the epistemic wiki in `ledger/journal.jsonl` (committed) with a derived, gitignored `ledger/ledger.db`. Bind it in `AGENTS.md` with config only (archive project key/path, path deviations); generic conventions live in the `project-ledger` skill (interpreter resolved by its launcher, optional `LEDGER_PYTHON` override); when active, list `project-ledger` under `Mandatory skills` with its version.
 - `project-wiki` uses a positive-list Core Wiki Lint scope (`sources/`, `knowledge/`, `inbox/`, `<entry_hub>.md`, `Bookmarks %.md`), so `exclude_subpaths` is retired. For `standalone` vaults, `wiki_root` defaults implicitly to `.` and `entry_hub` defaults to `INDEX` (`INDEX.md`, `vault-ops` convention; legacy `+<X>.md` remains supported via override).
 
 ## Directory Structure

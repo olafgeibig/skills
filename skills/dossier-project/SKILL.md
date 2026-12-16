@@ -1,7 +1,7 @@
 ---
 name: dossier-project
 description: "Use when running a dossier-project on dossiers and cases."
-version: "4.9.0"
+version: "4.10.0"
 author: Olaf Geibig
 license: MIT
 metadata:
@@ -17,6 +17,7 @@ metadata:
     related_skills:
       - hermes-projects
       - project-wiki
+      - project-ledger
       - backlog-use
       - vault-ops
       - turbovault-use
@@ -45,7 +46,11 @@ Not for software delivery (`product-project`), standalone deliverables (`authori
 
 For `standalone` vaults, `project-wiki` bindings use implicit defaults (`wiki_root: .`, `entry_hub: INDEX` / `INDEX.md`, positive-list Core Wiki Lint scope without `exclude_subpaths`). Declare `wiki_root` or `entry_hub` in `AGENTS.md` only as overrides (`embedded` vaults or legacy `+<X>.md` hubs).
 
-Inbox drops follow `project-wiki`'s 3-layer **Triage → Sinks** contract: Layer-1 wiki targets are routed by `project-wiki`, Layer-2 workflow sinks (`cases/`, `dossiers/`, `backlog/`) by this skill, and Layer-3 **Custom Sinks** per `Project AGENTS.md`.
+Inbox drops follow `project-wiki`'s 3-layer **Triage → Sinks** contract: Layer-1 wiki targets are routed by `project-wiki`, Layer-2 workflow sinks (`cases/`, `dossiers/`, `backlog/`) by this skill, and Layer-3 **Custom Sinks** per `Project AGENTS.md`; for money records the custom sink is `project-ledger` (a voucher references its `sources/documents/` note after Layer-1 triage; bank exports live under `archive/<project>/ledger/`).
+
+## Optional Companion: project-ledger
+
+`project-ledger` is the optional companion for monetary records — accounts, bank statements, transactions, vouchers, and matches — kept outside the epistemic wiki in `ledger/journal.jsonl` (committed) with a derived, gitignored `ledger/ledger.db`. Bind it in the project `AGENTS.md` with config only (archive project key/path, path deviations); its generic conventions, CLI, and invariants live in the `project-ledger` skill (interpreter resolved by its launcher, optional `LEDGER_PYTHON` override). When active, list `project-ledger` under `Mandatory skills` with its version.
 
 ## Directory Structure
 
