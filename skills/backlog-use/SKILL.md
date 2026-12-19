@@ -1,14 +1,14 @@
 ---
 name: backlog-use
 description: "Use when working on Backlog.md tickets through the CLI."
-version: "0.5.0"
+version: "0.5.1"
 author: Olaf Geibig
 license: MIT
 metadata:
-  source: profile-local, not published
+  source: https://github.com/olafgeibig/skills
   scope: standalone
   hermes:
-    category: local
+    category: personal
     tags:
       - backlog
       - tasks
